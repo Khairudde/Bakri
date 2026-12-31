@@ -239,7 +239,10 @@ public final class SignalEngine {
     }
 
     public static boolean shouldNotify(String str, String str2, boolean z) {
-        return z && str != null && isActionable(str2) && !str2.equals(str);
+        if (!isActionable(str2)) {
+            return false;
+        }
+        return str == null || !str2.equals(str);
     }
 
     private static Result hold(double d, String str) {

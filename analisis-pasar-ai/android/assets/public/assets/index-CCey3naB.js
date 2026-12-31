@@ -16618,12 +16618,11 @@ function br(e) {
 function xr(e) {
   var t, n;
   return !e.signalChanges ||
-    br(e.previous) ||
     ((t = e.next) !== `BUY` &&
       t !== `STRONG BUY` &&
       t !== `SELL` &&
       t !== `STRONG SELL`) ||
-    e.previous === e.next ||
+    (e.previous != null && e.previous === e.next) ||
     ((n = e.risk),
     ![n.entryMid, n.stopLoss, n.takeProfit1].every((e) => Number.isFinite(e)))
     ? !1
@@ -16814,7 +16813,7 @@ function li(e, t) {
   let n = ci(e, t);
   return `${String(n.hour).padStart(2, `0`)}:${String(n.minute).padStart(2, `0`)}`;
 }
-var ui = `market_signals_v2`,
+var ui = `market_signals_v3`,
   di = !1,
   fi = !1,
   pi = 2300;
@@ -16828,7 +16827,6 @@ async function mi() {
         importance: 5,
         visibility: 1,
         vibration: !0,
-        sound: `default`,
       }),
       !0)),
     (fi ||=
@@ -16839,7 +16837,6 @@ async function mi() {
         importance: 4,
         visibility: 1,
         vibration: !0,
-        sound: `default`,
       }),
       !0)));
 }
@@ -16861,7 +16858,7 @@ async function gi() {
 }
 async function _i(e, t, n, r) {
   return h.isNativePlatform()
-    ? (await gi())
+    ? (await hi())
       ? (await mi(),
         (pi += 1),
         await ii.schedule({
@@ -16872,7 +16869,6 @@ async function _i(e, t, n, r) {
               body: t,
               channelId: ui,
               extra: n,
-              schedule: { at: new Date(Date.now() + 250) },
             },
           ],
         }),
@@ -36936,7 +36932,7 @@ function bx(e, t) {
                               source: o.source,
                             }),
                             u = wi.current[i.id] ?? null;
-                          if (((wi.current[i.id] = l.bias), br(u))) continue;
+                          wi.current[i.id] = l.bias;
                           let d = ei(l.risk, a);
                           if (
                             xr({
