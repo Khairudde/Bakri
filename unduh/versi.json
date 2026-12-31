@@ -1,6 +1,6 @@
 {
-  "versionName": "2.12.11",
-  "versionCode": 36,
-  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/entry-zona-satu-harga-5320/unduh/analisis-pasar-ai-v2.12.11.apk",
-  "catatan": "Rencana terkunci memakai satu harga entry. Tampilan live tetap menampilkan rentang zona. Pengaturan punya tombol Update."
+  "versionName": "2.12.12",
+  "versionCode": 37,
+  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/ai-jebakan-rencana-518c/unduh/analisis-pasar-ai-v2.12.12.apk",
+  "catatan": "Jika kunci AI terisi, rencana baru hanya dirilis setelah AI memeriksa candle. Setup jebakan tidak masuk tab rencana terkunci. Jika AI gagal, rencana baru tidak dirilis. Mesin teknikal tetap jalan jika kunci kosong."
 }
