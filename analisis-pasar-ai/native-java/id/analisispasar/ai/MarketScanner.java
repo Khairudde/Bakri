@@ -26,7 +26,7 @@ import org.json.JSONObject;
 /* loaded from: classes.dex */
 public final class MarketScanner {
     private static final int SCAN_BATCH = 8;
-    public static final String SIGNAL_CHANNEL = "market_signals_v2";
+    public static final String SIGNAL_CHANNEL = "market_signals_v3";
 
     private MarketScanner() {
     }

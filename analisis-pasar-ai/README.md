@@ -1,4 +1,4 @@
-# Analisis Pasar AI — source v2.12.9
+# Analisis Pasar AI — source v2.12.10
 
 Source yang bisa diedit, diekstrak dari APK **v2.12.8**. Folder ini terpisah dari backend Gradio (`app.py`) dan halaman `unduh/`.
 
@@ -22,7 +22,7 @@ Perilaku yang dipertahankan dari v2.12.8:
 - WebView: `BridgeActivity` inflate `CapacitorWebView` langsung (`capacitor_bridge_layout_main`).
 - Manifest: FGS `specialUse` pada `MarketMonitorService` **dan** `androidx.work.impl.foreground.SystemForegroundService`, plus `WorkManagerInitializer`.
 
-Teks UI masih menulis `v2.12.2` seperti di v2.12.8. `versionName` APK adalah `2.12.9` (`versionCode` 34).
+Teks UI masih menulis `v2.12.2` seperti di v2.12.8. `versionName` APK adalah `2.12.10` (`versionCode` 35). Notifikasi momentum dikirim saat sinyal BUY/SELL tampil (termasuk pengamatan pertama), jika toggle aktif.
 
 ## Build APK
 
@@ -38,7 +38,7 @@ export ANDROID_HOME="$HOME/android-sdk"
 bash scripts/build-apk.sh
 ```
 
-Keluaran: `analisis-pasar-ai/build/analisis-pasar-ai-v2.12.9.apk`.
+Keluaran: `analisis-pasar-ai/build/analisis-pasar-ai-v2.12.10.apk`.
 
 Alur: cek JS → salin `web/` ke `android/assets/` → `apktool b` → zipalign → apksigner v2/v3.
 
@@ -46,4 +46,4 @@ Edit harian cukup di `web/assets/index-CCey3naB.js` (sinyal/UI) atau `android/An
 
 ## Pasang
 
-Tanda tangan sama dengan v2.12.3–2.12.8. Jika versi itu terpasang: pasang di atasnya, **tidak perlu uninstall**. Uninstall dulu hanya jika yang terpasang v2.12.2 asli (sertifikat beda).
+Tanda tangan sama dengan v2.12.3–2.12.9. Jika versi itu terpasang: pasang di atasnya, **tidak perlu uninstall**. Uninstall dulu hanya jika yang terpasang v2.12.2 asli (sertifikat beda).

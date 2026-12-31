@@ -3371,7 +3371,7 @@
     .line 496
     new-instance v2, Landroidx/core/app/NotificationCompat$Builder;
 
-    const-string v3, "market_signals_v2"
+    const-string v3, "market_signals_v3"
 
     invoke-direct {v2, p0, v3}, Landroidx/core/app/NotificationCompat$Builder;-><init>(Landroid/content/Context;Ljava/lang/String;)V
 

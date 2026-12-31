@@ -6,7 +6,7 @@
 # static fields
 .field private static final SCAN_BATCH:I = 0x8
 
-.field public static final SIGNAL_CHANNEL:Ljava/lang/String; = "market_signals_v2"
+.field public static final SIGNAL_CHANNEL:Ljava/lang/String; = "market_signals_v3"
 
 
 # direct methods
@@ -50,7 +50,7 @@
     :cond_1
     new-instance v0, Landroid/app/NotificationChannel;
 
-    const-string v1, "market_signals_v2"
+    const-string v1, "market_signals_v3"
 
     const-string v2, "Sinyal Trading"
 
@@ -3260,7 +3260,7 @@
     .line 467
     new-instance v3, Landroidx/core/app/NotificationCompat$Builder;
 
-    const-string v4, "market_signals_v2"
+    const-string v4, "market_signals_v3"
 
     invoke-direct {v3, p0, v4}, Landroidx/core/app/NotificationCompat$Builder;-><init>(Landroid/content/Context;Ljava/lang/String;)V
 

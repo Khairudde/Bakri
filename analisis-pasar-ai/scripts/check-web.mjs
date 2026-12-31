@@ -12,6 +12,9 @@ const checks = [
   ["bukan assignment l=at(i) tanpa let", !/(^|[^.\w])l\s*=\s*at\(i\)/.test(js.replace(/let l\s*=\s*at\(i\)/g, ""))],
   ["buyScore 2.2 (bukan 1.5)", /buyScore:\s*2\.2/.test(js) && !/buyScore:\s*1\.5/.test(js)],
   ["function ft ada", /function ft\(/.test(js)],
+  ["sinyal pertama boleh notifikasi", !/br\(u\)\)\) continue/.test(js)],
+  ["channel sinyal v3", /market_signals_v3/.test(js)],
+  ["notifikasi langsung tanpa jeda 250ms", !/Date\.now\(\) \+ 250/.test(js)],
 ];
 
 let failed = false;
