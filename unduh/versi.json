@@ -1,6 +1,6 @@
 {
-  "versionName": "2.12.13",
-  "versionCode": 38,
-  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/update-dalam-app-439b/unduh/analisis-pasar-ai-v2.12.13.apk",
-  "catatan": "Tombol Update mengunduh di dalam aplikasi. Android tetap meminta konfirmasi pasang. Setelah terpasang, buka ulang aplikasi."
+  "versionName": "2.12.14",
+  "versionCode": 39,
+  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/notifikasi-sleep-poco-cf7d/unduh/analisis-pasar-ai-v2.12.14.apk",
+  "catatan": "Notifikasi momentum tetap dikirim saat layar mati. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
 }
