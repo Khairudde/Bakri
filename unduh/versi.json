@@ -1,6 +1,6 @@
 {
-  "versionName": "2.12.12",
-  "versionCode": 37,
-  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/ai-jebakan-rencana-518c/unduh/analisis-pasar-ai-v2.12.12.apk",
-  "catatan": "Jika kunci AI terisi, rencana baru hanya dirilis setelah AI memeriksa candle. Setup jebakan tidak masuk tab rencana terkunci. Jika AI gagal, rencana baru tidak dirilis. Mesin teknikal tetap jalan jika kunci kosong."
+  "versionName": "2.12.13",
+  "versionCode": 38,
+  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/update-dalam-app-439b/unduh/analisis-pasar-ai-v2.12.13.apk",
+  "catatan": "Tombol Update mengunduh di dalam aplikasi. Android tetap meminta konfirmasi pasang. Setelah terpasang, buka ulang aplikasi."
 }
