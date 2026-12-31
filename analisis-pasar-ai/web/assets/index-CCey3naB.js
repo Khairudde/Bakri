@@ -16241,6 +16241,77 @@ function L(e, t) {
     maximumFractionDigits: t,
   }).format(e);
 }
+function angkaHarga(e) {
+  let t = typeof e == `number` ? e : Number(e);
+  return Number.isFinite(t) && t > 0 ? t : null;
+}
+function hargaEntryRencana(e) {
+  if (!e) return null;
+  let t = angkaHarga(e.triggerPrice);
+  if (t != null) return t;
+  let n = angkaHarga(e.entry);
+  if (n != null) return n;
+  let r = String(e.orderKind ?? ``),
+    i =
+      e.side === `short` || r.startsWith(`SELL`)
+        ? angkaHarga(e.entryLow)
+        : angkaHarga(e.entryHigh);
+  return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
+}
+var APA_VERSI = `2.12.11`,
+  APA_KODE = 36,
+  SUMBER_VERSI = [
+    `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
+    `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/entry-zona-satu-harga-5320/unduh/versi.json`,
+  ];
+function bandingVersi(e, t) {
+  let n = String(e || ``)
+      .split(`.`)
+      .map((e) => Number(e) || 0),
+    r = String(t || ``)
+      .split(`.`)
+      .map((e) => Number(e) || 0),
+    i = Math.max(n.length, r.length);
+  for (let e = 0; e < i; e += 1) {
+    let t = (n[e] ?? 0) - (r[e] ?? 0);
+    if (t) return t;
+  }
+  return 0;
+}
+async function ambilVersiTerbaru() {
+  let e = null;
+  for (let t of SUMBER_VERSI) {
+    try {
+      let n = await fetch(`${t}?t=${Date.now()}`, { cache: `no-store` });
+      if (!n.ok) continue;
+      let r = await n.json(),
+        i = typeof r?.versionName == `string` ? r.versionName.trim() : ``,
+        a = typeof r?.apkUrl == `string` ? r.apkUrl.trim() : ``;
+      if (!i || !/^https:\/\//.test(a)) continue;
+      let o = {
+        versionName: i,
+        versionCode: Number(r.versionCode) || 0,
+        apkUrl: a,
+        catatan: typeof r.catatan == `string` ? r.catatan : ``,
+      };
+      (!e ||
+        o.versionCode > e.versionCode ||
+        (o.versionCode === e.versionCode &&
+          bandingVersi(o.versionName, e.versionName) > 0)) &&
+        (e = o);
+    } catch {}
+  }
+  return e;
+}
+function bukaTautanLuar(e) {
+  let t = document.createElement(`a`);
+  (t.href = e),
+    (t.target = `_blank`),
+    (t.rel = `noopener noreferrer`),
+    document.body.appendChild(t),
+    t.click(),
+    t.remove();
+}
 function yt(e) {
   return e === null || Number.isNaN(e)
     ? `—`
@@ -18391,7 +18462,7 @@ function ll(e) {
   let t = e.side === `long` ? `BUY` : `SELL`;
   return {
     title: nn(e.symbol, e.method, `aktif`, t),
-    body: `Harga menyentuh Entry ${G(e.entry, e.decimals)} · SL ${G(e.stopLoss, e.decimals)} · TP1 ${G(e.takeProfit1, e.decimals)}`,
+    body: `Harga menyentuh Entry ${G(hargaEntryRencana(e), e.decimals)} · SL ${G(e.stopLoss, e.decimals)} · TP1 ${G(e.takeProfit1, e.decimals)}`,
   };
 }
 function ul(e, t) {
@@ -18401,18 +18472,18 @@ function ul(e, t) {
   if (t === `sl`)
     return {
       title: n,
-      body: `SL ${G(e.stopLoss, e.decimals)} tersentuh · Entry ${G(e.entry, e.decimals)}`,
+      body: `SL ${G(e.stopLoss, e.decimals)} tersentuh · Entry ${G(hargaEntryRencana(e), e.decimals)}`,
     };
   if (t === `habis`)
     return {
       title: n,
-      body: `Batas waktu habis · Entry ${G(e.entry, e.decimals)} · SL ${G(e.stopLoss, e.decimals)}`,
+      body: `Batas waktu habis · Entry ${G(hargaEntryRencana(e), e.decimals)} · SL ${G(e.stopLoss, e.decimals)}`,
     };
   let r =
     t === `tp1` ? e.takeProfit1 : t === `tp2` ? e.takeProfit2 : e.takeProfit3;
   return {
     title: n,
-    body: `${t.toUpperCase()} ${G(r, e.decimals)} · Entry ${G(e.entry, e.decimals)}`,
+    body: `${t.toUpperCase()} ${G(r, e.decimals)} · Entry ${G(hargaEntryRencana(e), e.decimals)}`,
   };
 }
 function dl(e, t, n, r) {
@@ -18785,7 +18856,7 @@ async function tu(e, t, n, r, i) {
         `Order: ${r.orderKind}`,
         `Status: ${r.status}`,
         `Grade: ${r.grade}`,
-        `Zona entry: ${G(r.entryLow, r.decimals)} – ${G(r.entryHigh, r.decimals)}`,
+        `Entry: ${G(hargaEntryRencana(r), r.decimals)}`,
         `SL: ${G(r.stopLoss, r.decimals)}`,
         `TP1: ${G(r.takeProfit1, r.decimals)}`,
         `TP2: ${G(r.takeProfit2, r.decimals)}`,
@@ -19106,8 +19177,8 @@ function nu({
               className: `mt-2 grid grid-cols-2 gap-1.5`,
               children: [
                 H.jsx(ru, {
-                  label: `ENTRY / ZONA ENTRY`,
-                  value: `${G(e.entryLow, D)} – ${G(e.entryHigh, D)}`,
+                  label: `ENTRY`,
+                  value: G(hargaEntryRencana(e), D),
                 }),
                 H.jsx(ru, {
                   label: `STOP LOSS`,
@@ -19145,7 +19216,7 @@ function nu({
             }),
             H.jsx(`p`, {
               className: `mt-1 text-[10px] text-slate-400`,
-              children: `R:R dari mid zona entry, SL, dan TP1.`,
+              children: `Entry adalah harga yang disentuh pasar. R:R dari SL dan TP1.`,
             }),
           ],
         }),
@@ -21783,13 +21854,12 @@ async function Cp(e, t) {
     `Timeframe entry: ${t.timeframe}`,
     `Timeframe tren: ${t.trendTimeframe}`,
     `Anda hanya boleh memilih level dari kandidat mesin. Jangan menciptakan Entry, SL, atau TP baru.`,
-    `Kandidat entry: ${t.entryLow}, ${t.entry}, ${t.entryHigh}`,
+    `Kandidat entry: ${t.entry}`,
     `Kandidat SL: ${t.stopLoss}`,
     `Kandidat TP: ${t.takeProfit1}, ${t.takeProfit2}, ${t.takeProfit3}`,
     `Order: ${t.orderKind}`,
     `Grade: ${t.grade}`,
-    `Zona entry: ${G(t.entryLow, t.decimals)} – ${G(t.entryHigh, t.decimals)}`,
-    `Entry: ${G(t.entry, t.decimals)}`,
+    `Entry: ${G(hargaEntryRencana(t), t.decimals)}`,
     `Pemicu: ${G(t.triggerPrice, t.decimals)}`,
     `SL: ${G(t.stopLoss, t.decimals)}`,
     `TP1: ${G(t.takeProfit1, t.decimals)}`,
@@ -22182,7 +22252,7 @@ async function nm(e) {
         notes: [
           `Metode ${r.label}: tren ${r.trendTimeframe} ${l === `long` ? `naik` : `turun`}, entry ${t.entryTimeframe} searah.`,
           `SL di luar swing terakhir dengan buffer ATR. TP mengikuti support/resistance atau kelipatan ATR.`,
-          `R:R ke TP1 ${te.toFixed(2)} dihitung dari mid zona entry, SL, dan TP1.`,
+          `R:R ke TP1 ${te.toFixed(2)} dihitung dari SL dan TP1.`,
         ],
         rules: [
           `Masuk hanya setelah pemicu ${ie} tercapai.`,
@@ -23072,6 +23142,70 @@ function fh(e) {
   try {
     uh(sh(e));
   } catch {}
+}
+function PembaruanAplikasi() {
+  let [e, t] = l.useState(APA_VERSI),
+    [n, r] = l.useState(``),
+    [i, a] = l.useState(!1),
+    [o, s] = l.useState(null);
+  l.useEffect(() => {
+    let e = window.Capacitor?.Plugins?.App;
+    e?.getInfo?.()
+      .then((e) => {
+        e?.version && t(String(e.version));
+      })
+      .catch(() => void 0);
+  }, []);
+  async function c() {
+    a(!0), r(`Mengecek versi terbaru…`), s(null);
+    try {
+      let n = await ambilVersiTerbaru();
+      if (!n) throw Error(`Info versi belum bisa dibaca. Coba lagi nanti.`);
+      let i =
+        (n.versionCode > 0 && n.versionCode > APA_KODE) ||
+        bandingVersi(n.versionName, e) > 0;
+      if (!i) {
+        r(`Aplikasi sudah versi terbaru (${e}).`);
+        return;
+      }
+      s(n),
+        r(
+          `Versi ${n.versionName} tersedia. Unduhan dibuka. Setelah file selesai, buka APK dan konfirmasi pasang di Android.`,
+        ),
+        bukaTautanLuar(n.apkUrl);
+    } catch (e) {
+      r(e instanceof Error ? e.message : `Gagal mengecek versi.`);
+    } finally {
+      a(!1);
+    }
+  }
+  return H.jsxs(`div`, {
+    className: `card space-y-3 p-4`,
+    children: [
+      H.jsx(`h3`, { className: `font-semibold`, children: `Pembaruan Aplikasi` }),
+      H.jsx(`p`, {
+        className: `muted text-sm leading-relaxed`,
+        children: `Versi terpasang ${e}. Tombol Update mengecek versi terbaru lalu mengunduh APK. Android tetap meminta konfirmasi sebelum memasang.`,
+      }),
+      H.jsx(`button`, {
+        type: `button`,
+        className: `rounded-full bg-sky-400 px-4 py-2 text-sm font-medium text-slate-950 disabled:opacity-50`,
+        disabled: i,
+        onClick: () => void c(),
+        children: i ? `Mengecek…` : `Update`,
+      }),
+      n &&
+        H.jsx(`p`, {
+          className: `text-sm leading-relaxed text-sky-100`,
+          children: n,
+        }),
+      o?.catatan &&
+        H.jsx(`p`, {
+          className: `muted text-xs leading-relaxed`,
+          children: o.catatan,
+        }),
+    ],
+  });
 }
 function ph({ settings: e, onChange: t }) {
   let [n, r] = l.useState(!1),
@@ -37261,7 +37395,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.2`,
+                              children: `Pasar langsung · v2.12.11`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -38365,10 +38499,11 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.2 memakai data pasar publik tanpa kunci API. Kunci LLM opsional disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
+                                        children: `Versi 2.12.11 memakai data pasar publik tanpa kunci API. Kunci LLM opsional disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
                                       }),
                                     ],
                                   }),
+                                  H.jsx(PembaruanAplikasi, {}),
                                   H.jsx(wh, {
                                     value: x,
                                     marketType: y,
