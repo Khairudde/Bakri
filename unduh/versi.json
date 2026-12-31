@@ -1,6 +1,6 @@
 {
-  "versionName": "2.12.14",
-  "versionCode": 39,
-  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/notifikasi-sleep-poco-cf7d/unduh/analisis-pasar-ai-v2.12.14.apk",
-  "catatan": "Notifikasi momentum tetap dikirim saat layar mati. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
+  "versionName": "2.12.15",
+  "versionCode": 40,
+  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/broker-mt5-sumber-harga-9c7a/unduh/analisis-pasar-ai-v2.12.15.apk",
+  "catatan": "Mode MT5: broker tanpa MT5 abu-abu. Harga dan chart mengikuti broker yang dipilih. Login MT5 disimpan di HP. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
 }
