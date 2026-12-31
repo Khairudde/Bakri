@@ -333,7 +333,7 @@
     .line 39
     invoke-interface {p0}, Lid/analisispasar/ai/MarketMonitorScanCycle$Host;->scan()V
     :try_end_b
-    .catch Ljava/lang/Exception; {:try_start_5 .. :try_end_b} :catch_2e
+    .catch Ljava/lang/Throwable; {:try_start_5 .. :try_end_b} :catch_2e
     .catchall {:try_start_5 .. :try_end_b} :catchall_1c
 
     .line 43

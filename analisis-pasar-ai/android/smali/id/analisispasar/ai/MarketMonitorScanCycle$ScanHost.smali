@@ -148,7 +148,7 @@
 
     invoke-static {v2}, Lid/analisispasar/ai/MarketScanner;->scanOnce(Landroid/content/Context;)V
     :try_end_13
-    .catch Ljava/lang/Exception; {:try_start_e .. :try_end_13} :catch_14
+    .catch Ljava/lang/Throwable; {:try_start_e .. :try_end_13} :catch_14
 
     .line 175
     goto :goto_15
@@ -164,7 +164,7 @@
 
     invoke-static {v2, v0, v1}, Lid/analisispasar/ai/LockedPlanMonitor;->evaluateAll(Landroid/content/Context;J)V
     :try_end_1a
-    .catch Ljava/lang/Exception; {:try_start_15 .. :try_end_1a} :catch_1b
+    .catch Ljava/lang/Throwable; {:try_start_15 .. :try_end_1a} :catch_1b
 
     .line 179
     goto :goto_1c

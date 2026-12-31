@@ -16258,10 +16258,11 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.15`,
-  APA_KODE = 40,
+var APA_VERSI = `2.12.16`,
+  APA_KODE = 41,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
+    `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/crash-launch-f57a/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/broker-mt5-sumber-harga-9c7a/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/notifikasi-sleep-poco-cf7d/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/update-dalam-app-439b/unduh/versi.json`,
@@ -37970,7 +37971,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.15`,
+                              children: `Pasar langsung · v2.12.16`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -39074,7 +39075,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.15 memakai data pasar publik tanpa kunci API. Harga dan candle mengikuti broker yang dipilih. Login MT5 (server, login, password) disimpan hanya di HP ini. Jika kunci LLM diisi, AI memeriksa candle sebelum rencana dirilis. Setup yang dinilai jebakan tidak masuk tab rencana terkunci. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
+                                        children: `Versi 2.12.16 memakai data pasar publik tanpa kunci API. Harga dan candle mengikuti broker yang dipilih. Login MT5 (server, login, password) disimpan hanya di HP ini. Jika kunci LLM diisi, AI memeriksa candle sebelum rencana dirilis. Setup yang dinilai jebakan tidak masuk tab rencana terkunci. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
                                       }),
                                     ],
                                   }),

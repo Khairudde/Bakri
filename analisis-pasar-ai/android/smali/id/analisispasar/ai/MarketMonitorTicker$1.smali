@@ -72,7 +72,7 @@
     .line 29
     invoke-static {v0}, Lid/analisispasar/ai/MarketMonitorScanCycle;->run(Landroid/content/Context;)V
     :try_end_1d
-    .catch Ljava/lang/Exception; {:try_start_d .. :try_end_1d} :catch_1e
+    .catch Ljava/lang/Throwable; {:try_start_d .. :try_end_1d} :catch_1e
 
     .line 31
     goto :goto_1f
