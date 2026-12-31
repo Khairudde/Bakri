@@ -1,0 +1,427 @@
+package id.analisispasar.ai;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Build;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/**
+ * Gerbang AI sebelum rencana baru dirilis ke tab rencana terkunci.
+ * Kunci kosong: biarkan mesin teknikal. Gagal/timeout/jebakan: jangan rilis rencana trading.
+ */
+public final class AiPlanGate {
+    static final String PREFS_KEY = "aiSettings";
+    private static final ThreadLocal<Context> BOUND = new ThreadLocal<Context>();
+    private static final int TIMEOUT_MS = 12000;
+
+    private AiPlanGate() {}
+
+    public static void bind(Context context) {
+        BOUND.set(context);
+    }
+
+    public static void unbind() {
+        BOUND.remove();
+    }
+
+    public static boolean saveSettings(Context context, String json) {
+        if (context == null) return false;
+        try {
+            SharedPreferences.Editor editor = MarketMonitorStore.prefs(context).edit();
+            editor.putString(PREFS_KEY, json == null ? "{}" : json);
+            return editor.commit();
+        } catch (Exception unused) {
+            return false;
+        }
+    }
+
+    public static JSONObject applyRenewed(JSONObject plan, List<SignalEngine.Candle> candles) {
+        if (plan == null) return null;
+        Context context = BOUND.get();
+        if (context == null) return plan;
+        try {
+            String status = plan.optString("status", "");
+            if ("hold".equals(status)) return plan;
+            JSONObject settings = loadSettings(context);
+            if (!hasKey(settings)) return plan;
+            JSONObject verdict = askAi(settings, plan, candles);
+            if (verdict == null) {
+                return hold(plan, "Pemeriksaan AI gagal. Rencana baru tidak dirilis.");
+            }
+            if (isTrap(verdict)) {
+                String reason = verdict.optString("alasan", "").trim();
+                if (reason.isEmpty()) reason = "AI menilai setup ini jebakan. Rencana tidak dirilis.";
+                else reason = "AI menilai jebakan: " + reason;
+                return hold(plan, reason);
+            }
+            JSONObject released = applyLevels(plan, verdict);
+            if (released == null) {
+                return hold(plan, "Level dari AI tidak lolos validasi. Rencana baru tidak dirilis.");
+            }
+            if (notificationsEnabled(context)) notifyReleased(context, released);
+            return released;
+        } catch (Exception unused) {
+            return hold(plan, "Pemeriksaan AI gagal. Rencana baru tidak dirilis.");
+        }
+    }
+
+    static JSONObject loadSettings(Context context) {
+        try {
+            String raw = MarketMonitorStore.prefs(context).getString(PREFS_KEY, "{}");
+            if (raw == null || raw.trim().isEmpty()) return new JSONObject();
+            return new JSONObject(raw);
+        } catch (Exception unused) {
+            return new JSONObject();
+        }
+    }
+
+    static boolean notificationsEnabled(Context context) {
+        try {
+            String raw = MarketMonitorStore.prefs(context).getString("config", "{}");
+            JSONObject config = new JSONObject(raw == null || raw.trim().isEmpty() ? "{}" : raw);
+            return config.optBoolean("enabled", false);
+        } catch (Exception unused) {
+            return false;
+        }
+    }
+
+    static boolean hasKey(JSONObject settings) {
+        if (settings == null) return false;
+        String provider = settings.optString("provider", "openai");
+        if ("gemini".equals(provider)) return settings.optString("geminiKey", "").trim().length() > 0;
+        if ("koboillm".equals(provider)) return settings.optString("koboillmKey", "").trim().length() > 0;
+        if ("custom".equals(provider)) {
+            return settings.optString("customKey", "").trim().length() > 0
+                    && settings.optString("customBaseUrl", "").trim().length() > 0
+                    && settings.optString("customModel", "").trim().length() > 0;
+        }
+        return settings.optString("openaiKey", "").trim().length() > 0;
+    }
+
+    static boolean isTrap(JSONObject verdict) {
+        if (verdict.optBoolean("jebakan", false)) return true;
+        String flag = verdict.optString("jebakan", "").trim().toLowerCase(Locale.US);
+        if ("true".equals(flag) || "ya".equals(flag) || "yes".equals(flag) || "1".equals(flag)) return true;
+        String keputusan = verdict.optString("keputusan", "").trim().toLowerCase(Locale.US);
+        return keputusan.contains("jebakan")
+                || keputusan.contains("tunggu")
+                || keputusan.contains("tolak")
+                || "trap".equals(keputusan);
+    }
+
+    static JSONObject askAi(JSONObject settings, JSONObject plan, List<SignalEngine.Candle> candles) throws Exception {
+        String prompt = buildPrompt(plan, candles);
+        String provider = settings.optString("provider", "openai");
+        String text;
+        if ("gemini".equals(provider)) {
+            text = callGemini(settings.optString("geminiKey", "").trim(), prompt);
+        } else {
+            text = callOpenAiCompatible(settings, prompt);
+        }
+        return parseVerdict(text);
+    }
+
+    static String buildPrompt(JSONObject plan, List<SignalEngine.Candle> candles) {
+        StringBuilder candleText = new StringBuilder();
+        if (candles != null) {
+            int start = Math.max(0, candles.size() - 16);
+            for (int i = start; i < candles.size(); i++) {
+                SignalEngine.Candle c = candles.get(i);
+                if (c == null) continue;
+                if (candleText.length() > 0) candleText.append(" | ");
+                candleText.append(c.time).append(':')
+                        .append(c.open).append('/')
+                        .append(c.high).append('/')
+                        .append(c.low).append('/')
+                        .append(c.close);
+            }
+        }
+        return "Anda analis pasar. Nilai candle, tentukan apakah setup ini jebakan atau peluang asli. "
+                + "Jika peluang asli, tentukan sisi open posisi, harga entry, SL, dan TP. "
+                + "Jangan menjanjikan akurasi atau keuntungan. Jangan memakai HTML.\n"
+                + "Aset: " + plan.optString("symbol") + "\n"
+                + "Metode: " + plan.optString("method") + "\n"
+                + "Timeframe entry: " + plan.optString("timeframe") + "\n"
+                + "Timeframe tren: " + plan.optString("trendTimeframe") + "\n"
+                + "Sisi mesin: " + plan.optString("side") + "\n"
+                + "Order mesin: " + plan.optString("orderKind") + "\n"
+                + "Zona mesin: " + plan.optDouble("entryLow") + " - " + plan.optDouble("entryHigh") + "\n"
+                + "Entry mesin: " + plan.optDouble("entry") + "\n"
+                + "SL mesin: " + plan.optDouble("stopLoss") + "\n"
+                + "TP mesin: " + plan.optDouble("takeProfit1") + ", " + plan.optDouble("takeProfit2") + ", " + plan.optDouble("takeProfit3") + "\n"
+                + "Candle (waktu:open/high/low/close): " + candleText + "\n"
+                + "Balas HANYA JSON valid tanpa markdown:\n"
+                + "{\"jebakan\":false,\"keputusan\":\"rilis\",\"alasan\":\"...\",\"side\":\"long|short\",\"orderKind\":\"BUY|SELL|BUY LIMIT|SELL LIMIT|BUY STOP|SELL STOP\",\"entry\":0,\"stopLoss\":0,\"takeProfit1\":0,\"takeProfit2\":0,\"takeProfit3\":0,\"notes\":[\"...\"],\"rules\":[\"...\"]}\n"
+                + "jebakan true jika false break, stop hunt, atau setup tanggung. keputusan rilis hanya jika peluang asli.";
+    }
+
+    static String callOpenAiCompatible(JSONObject settings, String prompt) throws Exception {
+        String provider = settings.optString("provider", "openai");
+        String base;
+        String key;
+        String model;
+        if ("koboillm".equals(provider)) {
+            base = trimSlash(settings.optString("koboillmBaseUrl", "https://api.koboillm.com/v1"));
+            key = settings.optString("koboillmKey", "").trim();
+            model = settings.optString("koboillmModel", "openai/gpt-4o-mini").trim();
+        } else if ("custom".equals(provider)) {
+            base = trimSlash(settings.optString("customBaseUrl", ""));
+            key = settings.optString("customKey", "").trim();
+            model = settings.optString("customModel", "").trim();
+        } else {
+            base = trimSlash(settings.optString("openaiBaseUrl", "https://api.openai.com/v1"));
+            key = settings.optString("openaiKey", "").trim();
+            model = settings.optString("openaiModel", "gpt-4o-mini").trim();
+        }
+        if (base.isEmpty() || key.isEmpty() || model.isEmpty()) throw new IllegalStateException("Kunci AI belum lengkap");
+        JSONObject body = new JSONObject();
+        body.put("model", model);
+        body.put("temperature", 0.1);
+        JSONArray messages = new JSONArray();
+        messages.put(new JSONObject().put("role", "system").put("content", "Balas hanya JSON. Jangan menjanjikan keuntungan."));
+        messages.put(new JSONObject().put("role", "user").put("content", prompt));
+        body.put("messages", messages);
+        String raw = httpPost(base + "/chat/completions", body.toString(), "Bearer " + key);
+        JSONObject parsed = new JSONObject(raw);
+        JSONArray choices = parsed.optJSONArray("choices");
+        if (choices == null || choices.length() == 0) throw new IllegalStateException("AI tidak mengembalikan jawaban");
+        JSONObject message = choices.getJSONObject(0).optJSONObject("message");
+        String content = message == null ? "" : message.optString("content", "");
+        if (content.trim().isEmpty()) throw new IllegalStateException("AI tidak mengembalikan jawaban");
+        return content;
+    }
+
+    static String callGemini(String key, String prompt) throws Exception {
+        if (key.isEmpty()) throw new IllegalStateException("Kunci API Gemini belum diisi");
+        JSONObject body = new JSONObject();
+        JSONArray contents = new JSONArray();
+        JSONObject partWrap = new JSONObject();
+        JSONArray parts = new JSONArray();
+        parts.put(new JSONObject().put("text", prompt));
+        partWrap.put("parts", parts);
+        contents.put(partWrap);
+        body.put("contents", contents);
+        String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + key;
+        String raw = httpPost(url, body.toString(), null);
+        JSONObject parsed = new JSONObject(raw);
+        JSONArray candidates = parsed.optJSONArray("candidates");
+        if (candidates == null || candidates.length() == 0) throw new IllegalStateException("Gemini tidak mengembalikan jawaban");
+        JSONObject content = candidates.getJSONObject(0).optJSONObject("content");
+        JSONArray partsOut = content == null ? null : content.optJSONArray("parts");
+        if (partsOut == null || partsOut.length() == 0) throw new IllegalStateException("Gemini tidak mengembalikan jawaban");
+        String text = partsOut.getJSONObject(0).optString("text", "");
+        if (text.trim().isEmpty()) throw new IllegalStateException("Gemini tidak mengembalikan jawaban");
+        return text;
+    }
+
+    static String httpPost(String url, String body, String authorization) throws Exception {
+        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        conn.setConnectTimeout(TIMEOUT_MS);
+        conn.setReadTimeout(TIMEOUT_MS);
+        conn.setRequestMethod("POST");
+        conn.setDoOutput(true);
+        conn.setRequestProperty("Content-Type", "application/json");
+        conn.setRequestProperty("Accept", "application/json");
+        if (authorization != null) conn.setRequestProperty("Authorization", authorization);
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        conn.setFixedLengthStreamingMode(bytes.length);
+        OutputStream out = conn.getOutputStream();
+        out.write(bytes);
+        out.close();
+        int code = conn.getResponseCode();
+        InputStream stream = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+        String raw = readAll(stream);
+        conn.disconnect();
+        if (code < 200 || code >= 300) throw new IllegalStateException("HTTP " + code);
+        return raw;
+    }
+
+    static String readAll(InputStream stream) throws Exception {
+        if (stream == null) return "";
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[4096];
+        int n;
+        while ((n = stream.read(buf)) >= 0) out.write(buf, 0, n);
+        stream.close();
+        return new String(out.toByteArray(), StandardCharsets.UTF_8);
+    }
+
+    static JSONObject parseVerdict(String text) {
+        if (text == null) return null;
+        String cleaned = text.replace("```json", "").replace("```", "").trim();
+        int start = cleaned.indexOf('{');
+        int end = cleaned.lastIndexOf('}');
+        if (start < 0 || end <= start) return null;
+        try {
+            return new JSONObject(cleaned.substring(start, end + 1));
+        } catch (Exception unused) {
+            return null;
+        }
+    }
+
+    static JSONObject applyLevels(JSONObject plan, JSONObject verdict) throws Exception {
+        String side = verdict.optString("side", plan.optString("side", "long")).trim().toLowerCase(Locale.US);
+        if (!"short".equals(side)) side = "long";
+        double entry = number(verdict, "entry", plan.optDouble("entry"));
+        double stop = number(verdict, "stopLoss", number(verdict, "sl", plan.optDouble("stopLoss")));
+        double tp1 = number(verdict, "takeProfit1", number(verdict, "tp1", plan.optDouble("takeProfit1")));
+        double tp2 = number(verdict, "takeProfit2", number(verdict, "tp2", plan.optDouble("takeProfit2")));
+        double tp3 = number(verdict, "takeProfit3", number(verdict, "tp3", plan.optDouble("takeProfit3")));
+        if (!(entry > 0 && stop > 0 && tp1 > 0 && tp2 > 0 && tp3 > 0)) return null;
+        double low = Math.min(plan.optDouble("entryLow", entry), entry);
+        double high = Math.max(plan.optDouble("entryHigh", entry), entry);
+        if ("long".equals(side)) {
+            if (!(stop < low && tp1 > high && tp2 > tp1 && tp3 > tp2)) return null;
+        } else {
+            if (!(stop > high && tp1 < low && tp2 < tp1 && tp3 < tp2)) return null;
+        }
+        String method = plan.optString("method", "intraday");
+        double stopPct = Math.abs(stop - entry) / entry * 100.0;
+        double targetPct = Math.abs(tp3 - entry) / entry * 100.0;
+        if (stopPct > maxStopPct(method) + 1e-9) return null;
+        if (targetPct > maxTargetPct(method) + 1e-9) return null;
+        double risk = Math.abs(entry - stop);
+        double reward = Math.abs(tp1 - entry);
+        double rr = risk > 0 ? reward / risk : 0;
+        if (rr + 1e-8 < 1.8) return null;
+        String order = verdict.optString("orderKind", "").trim().toUpperCase(Locale.US);
+        if (!validOrder(order)) order = "long".equals(side) ? "BUY" : "SELL";
+        plan.put("side", side);
+        plan.put("orderKind", order);
+        plan.put("entry", entry);
+        plan.put("triggerPrice", entry);
+        plan.put("entryLow", low);
+        plan.put("entryHigh", high);
+        plan.put("stopLoss", stop);
+        plan.put("takeProfit1", tp1);
+        plan.put("takeProfit2", tp2);
+        plan.put("takeProfit3", tp3);
+        plan.put("riskReward", rr);
+        plan.put("source", "ai");
+        plan.put("sourceLabel", "AI");
+        plan.put("summaryLocked", true);
+        JSONArray notes = verdict.optJSONArray("notes");
+        if (notes != null && notes.length() > 0) plan.put("notes", notes);
+        JSONArray rules = verdict.optJSONArray("rules");
+        if (rules != null && rules.length() > 0) plan.put("rules", rules);
+        String alasan = verdict.optString("alasan", "").trim();
+        if (!alasan.isEmpty()) plan.put("refreshNote", alasan);
+        return plan;
+    }
+
+    static JSONObject hold(JSONObject plan, String reason) {
+        try {
+            long now = plan.optLong("lockedAt", System.currentTimeMillis());
+            plan.put("status", "hold");
+            plan.put("holdReason", reason);
+            plan.put("expiresAt", now + 120000L);
+            plan.put("orderKind", "BUY STOP");
+            plan.put("side", "long");
+            plan.put("grade", "D");
+            plan.put("entryLow", 0);
+            plan.put("entryHigh", 0);
+            plan.put("entry", 0);
+            plan.put("triggerPrice", 0);
+            plan.put("stopLoss", 0);
+            plan.put("takeProfit1", 0);
+            plan.put("takeProfit2", 0);
+            plan.put("takeProfit3", 0);
+            plan.put("riskReward", 0);
+            plan.put("source", "ai");
+            plan.put("sourceLabel", "AI");
+            plan.put("summaryLocked", true);
+            JSONArray notes = new JSONArray();
+            notes.put(reason);
+            plan.put("notes", notes);
+            JSONArray rules = new JSONArray();
+            rules.put("Jangan merilis rencana sebelum AI menyatakan peluang asli.");
+            plan.put("rules", rules);
+            return plan;
+        } catch (Exception unused) {
+            return plan;
+        }
+    }
+
+    static void notifyReleased(Context context, JSONObject plan) {
+        try {
+            String key = plan.optString("key") + ":" + plan.optLong("lockedAt") + ":rilis";
+            if (!AlertDedupe.claim(context, key, System.currentTimeMillis())) return;
+            String symbol = plan.optString("symbol", "");
+            String method = plan.optString("method", "intraday").toUpperCase(Locale.US);
+            String side = "short".equals(plan.optString("side")) ? "SELL" : "BUY";
+            String title = symbol + " · " + method + " · rencana " + side;
+            String body = "Entry " + plan.optDouble("entry")
+                    + " · SL " + plan.optDouble("stopLoss")
+                    + " · TP1 " + plan.optDouble("takeProfit1");
+            NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (manager == null) return;
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel channel = new NotificationChannel(
+                        "market_signals_v3", "Sinyal Trading", NotificationManager.IMPORTANCE_HIGH);
+                manager.createNotificationChannel(channel);
+            }
+            Intent intent = new Intent(context, MainActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+            PendingIntent pending = PendingIntent.getActivity(
+                    context, AlertDedupe.notificationId(key), intent, flags);
+            Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(context, "market_signals_v3")
+                    : new Notification.Builder(context);
+            builder.setSmallIcon(android.R.drawable.stat_notify_more)
+                    .setContentTitle(title)
+                    .setContentText(body)
+                    .setStyle(new Notification.BigTextStyle().bigText(body))
+                    .setAutoCancel(true)
+                    .setContentIntent(pending);
+            manager.notify(AlertDedupe.notificationId(key), builder.build());
+        } catch (Exception unused) {
+        }
+    }
+
+    static double number(JSONObject obj, String key, double fallback) {
+        if (obj == null || !obj.has(key) || obj.isNull(key)) return fallback;
+        double value = obj.optDouble(key, Double.NaN);
+        return Double.isFinite(value) && value > 0 ? value : fallback;
+    }
+
+    static boolean validOrder(String order) {
+        return "BUY".equals(order) || "SELL".equals(order)
+                || "BUY LIMIT".equals(order) || "SELL LIMIT".equals(order)
+                || "BUY STOP".equals(order) || "SELL STOP".equals(order);
+    }
+
+    static double maxStopPct(String method) {
+        if ("scalping".equals(method)) return 2.0;
+        if ("swing".equals(method)) return 12.0;
+        return 5.0;
+    }
+
+    static double maxTargetPct(String method) {
+        if ("scalping".equals(method)) return 7.0;
+        if ("swing".equals(method)) return 36.0;
+        return 16.0;
+    }
+
+    static String trimSlash(String value) {
+        if (value == null) return "";
+        String trimmed = value.trim();
+        while (trimmed.endsWith("/")) trimmed = trimmed.substring(0, trimmed.length() - 1);
+        return trimmed;
+    }
+}

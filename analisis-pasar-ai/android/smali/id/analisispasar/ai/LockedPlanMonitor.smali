@@ -196,6 +196,8 @@
 
     .line 34
     :cond_0
+    invoke-static {v0}, Lid/analisispasar/ai/AiPlanGate;->bind(Landroid/content/Context;)V
+
     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
 
     move-result-wide v3
@@ -1397,6 +1399,8 @@
 
     invoke-virtual {v1}, Ljava/lang/ThreadLocal;->remove()V
 
+    invoke-static {}, Lid/analisispasar/ai/AiPlanGate;->unbind()V
+
     .line 142
     throw v0
 
@@ -1406,6 +1410,8 @@
     sget-object v0, Lid/analisispasar/ai/LockedPlanMonitor;->CANDLE_LIMIT:Ljava/lang/ThreadLocal;
 
     invoke-virtual {v0}, Ljava/lang/ThreadLocal;->remove()V
+
+    invoke-static {}, Lid/analisispasar/ai/AiPlanGate;->unbind()V
 
     :goto_17
     return-void
@@ -4770,6 +4776,10 @@
     move-object v7, p3
 
     invoke-static/range {v0 .. v9}, Lid/analisispasar/ai/LockedPlanMethodEngine;->toPlan(Lorg/json/JSONObject;Lid/analisispasar/ai/LockedPlanMethodEngine$Decision;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Lid/analisispasar/ai/SignalEngine$Candle;)Lorg/json/JSONObject;
+
+    move-result-object v0
+
+    invoke-static {v0, p2}, Lid/analisispasar/ai/AiPlanGate;->applyRenewed(Lorg/json/JSONObject;Ljava/util/List;)Lorg/json/JSONObject;
 
     move-result-object v0
 
