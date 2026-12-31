@@ -1,0 +1,11 @@
+{
+  "name": "analisis-pasar-ai",
+  "private": true,
+  "version": "2.12.9",
+  "description": "Source Analisis Pasar AI (Capacitor web + Android smali) dari APK v2.12.8",
+  "scripts": {
+    "check": "node scripts/check-web.mjs",
+    "sync": "bash scripts/sync-web.sh",
+    "build": "bash scripts/build-apk.sh"
+  }
+}

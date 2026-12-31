@@ -1,0 +1,49 @@
+# Analisis Pasar AI — source v2.12.9
+
+Source yang bisa diedit, diekstrak dari APK **v2.12.8**. Folder ini terpisah dari backend Gradio (`app.py`) dan halaman `unduh/`.
+
+**Tidak menjanjikan win rate 80%.** Filter sinyal mengikuti v2.12.8 (dilonggarkan agar BUY/SELL bisa tampil; kualitas live tetap bergantung pair, TF, dan apakah pemicu ditunggu).
+
+## Apa yang jadi source
+
+| Bagian | Lokasi | Bisa diedit? |
+|---|---|---|
+| UI React/Vite (HTML, CSS, JS) | `web/` | Ya. Bundle sudah di-beautify. |
+| Snapshot minified v2.12.8 | `web/original-v2.12.8/` | Cadangan, bukan input build. |
+| Konfigurasi Capacitor | `capacitor.config.json`, `capacitor.plugins.json` | Ya. |
+| Manifest, resource, ikon, layout WebView | `android/AndroidManifest.xml`, `android/res/` | Ya. |
+| Native DEX (Capacitor, AndroidX, WorkManager, plugin MarketMonitor) | `android/smali/` | Ya, sebagai smali. |
+| Java hasil decompile (baca saja) | `native-java/` | Referensi. **Tidak** dikompilasi. Rebuild Java penuh terlalu berisiko. |
+
+Perilaku yang dipertahankan dari v2.12.8:
+
+- Sinyal JS: `buyScore` scalping 2.2 (bukan 1.5), `function ft`, candle terakhir dipotong, React lokal `let l = at(i)` (setara `let l=at(i)` di bundle minified).
+- Native: `SignalEngine` ADX 16, R:R 1.55, vote BUY ≥ 2.
+- WebView: `BridgeActivity` inflate `CapacitorWebView` langsung (`capacitor_bridge_layout_main`).
+- Manifest: FGS `specialUse` pada `MarketMonitorService` **dan** `androidx.work.impl.foreground.SystemForegroundService`, plus `WorkManagerInitializer`.
+
+Teks UI masih menulis `v2.12.2` seperti di v2.12.8. `versionName` APK adalah `2.12.9` (`versionCode` 34).
+
+## Build APK
+
+Butuh: Java 21, Node, apktool 2.12.1, Android build-tools (`zipalign`, `apksigner`, `aapt`).
+
+```bash
+cd analisis-pasar-ai
+export KEYSTORE=/path/ke/analisis-pasar-ai-patch.keystore
+export KEYSTORE_PASS='...'
+export KEY_ALIAS=analisispasar
+export APKTOOL_JAR=/path/ke/apktool_2.12.1.jar
+export ANDROID_HOME="$HOME/android-sdk"
+bash scripts/build-apk.sh
+```
+
+Keluaran: `analisis-pasar-ai/build/analisis-pasar-ai-v2.12.9.apk`.
+
+Alur: cek JS → salin `web/` ke `android/assets/` → `apktool b` → zipalign → apksigner v2/v3.
+
+Edit harian cukup di `web/assets/index-CCey3naB.js` (sinyal/UI) atau `android/AndroidManifest.xml`. Jangan ubah `let l = at(i)` menjadi assignment tanpa `let`.
+
+## Pasang
+
+Tanda tangan sama dengan v2.12.3–2.12.8. Jika versi itu terpasang: pasang di atasnya, **tidak perlu uninstall**. Uninstall dulu hanya jika yang terpasang v2.12.2 asli (sertifikat beda).

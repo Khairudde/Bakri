@@ -1,0 +1,73 @@
+.class public final Lid/analisispasar/ai/LockedPlanEngine$Evaluation;
+.super Ljava/lang/Object;
+.source "LockedPlanEngine.java"
+
+
+# annotations
+.annotation system Ldalvik/annotation/EnclosingClass;
+    value = Lid/analisispasar/ai/LockedPlanEngine;
+.end annotation
+
+.annotation system Ldalvik/annotation/InnerClass;
+    accessFlags = 0x19
+    name = "Evaluation"
+.end annotation
+
+
+# instance fields
+.field public final activated:Z
+
+.field public final finished:Ljava/lang/String;
+
+.field public final notifyActivation:Z
+
+.field public final notifyTp:I
+
+.field public final plan:Lorg/json/JSONObject;
+
+
+# direct methods
+.method public constructor <init>(Lorg/json/JSONObject;ZLjava/lang/String;Z)V
+    .locals 6
+
+    const/4 v5, 0x0
+
+    move-object v0, p0
+
+    move-object v1, p1
+
+    move v2, p2
+
+    move-object v3, p3
+
+    move v4, p4
+
+    .line 31
+    invoke-direct/range {v0 .. v5}, Lid/analisispasar/ai/LockedPlanEngine$Evaluation;-><init>(Lorg/json/JSONObject;ZLjava/lang/String;ZI)V
+
+    return-void
+.end method
+
+.method public constructor <init>(Lorg/json/JSONObject;ZLjava/lang/String;ZI)V
+    .locals 0
+
+    .line 34
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    .line 35
+    iput-object p1, p0, Lid/analisispasar/ai/LockedPlanEngine$Evaluation;->plan:Lorg/json/JSONObject;
+
+    .line 36
+    iput-boolean p2, p0, Lid/analisispasar/ai/LockedPlanEngine$Evaluation;->activated:Z
+
+    .line 37
+    iput-object p3, p0, Lid/analisispasar/ai/LockedPlanEngine$Evaluation;->finished:Ljava/lang/String;
+
+    .line 38
+    iput-boolean p4, p0, Lid/analisispasar/ai/LockedPlanEngine$Evaluation;->notifyActivation:Z
+
+    .line 39
+    iput p5, p0, Lid/analisispasar/ai/LockedPlanEngine$Evaluation;->notifyTp:I
+
+    return-void
+.end method

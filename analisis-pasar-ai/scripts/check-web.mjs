@@ -1,0 +1,40 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const jsPath = path.join(root, "web/assets/index-CCey3naB.js");
+const js = fs.readFileSync(jsPath, "utf8");
+
+const checks = [
+  ["React lokal let l = at(i)", /let l\s*=\s*at\(i\)/.test(js)],
+  ["bukan assignment l=at(i) tanpa let", !/(^|[^.\w])l\s*=\s*at\(i\)/.test(js.replace(/let l\s*=\s*at\(i\)/g, ""))],
+  ["buyScore 2.2 (bukan 1.5)", /buyScore:\s*2\.2/.test(js) && !/buyScore:\s*1\.5/.test(js)],
+  ["function ft ada", /function ft\(/.test(js)],
+];
+
+let failed = false;
+for (const [name, ok] of checks) {
+  console.log(`${ok ? "OK" : "GAGAL"}  ${name}`);
+  if (!ok) failed = true;
+}
+
+for (const file of [
+  "web/assets/index-CCey3naB.js",
+  "web/assets/web-BXqC6Zey.js",
+  "web/assets/web-DnLqDo4D.js",
+  "web/native-bridge.js",
+]) {
+  const r = spawnSync(process.execPath, ["--check", path.join(root, file)], {
+    encoding: "utf8",
+  });
+  const ok = r.status === 0;
+  console.log(`${ok ? "OK" : "GAGAL"}  syntax ${file}`);
+  if (!ok) {
+    failed = true;
+    process.stderr.write(r.stderr || "");
+  }
+}
+
+if (failed) process.exit(1);
