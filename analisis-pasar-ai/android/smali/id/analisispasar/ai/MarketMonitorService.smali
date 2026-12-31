@@ -692,6 +692,8 @@
 
     .line 88
     invoke-direct {p0}, Lid/analisispasar/ai/MarketMonitorService;->registerNetworkCallback()V
+
+    invoke-static {p0}, Lid/analisispasar/ai/MarketMonitorTicker;->start(Landroid/content/Context;)V
     :try_end_0
     .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
 
@@ -716,6 +718,8 @@
 
     .line 161
     invoke-direct {p0}, Lid/analisispasar/ai/MarketMonitorService;->unregisterNetworkCallback()V
+
+    invoke-static {}, Lid/analisispasar/ai/MarketMonitorTicker;->stop()V
 
     const/4 v0, 0x0
 
@@ -810,6 +814,8 @@
 
     .line 119
     invoke-static {p0}, Lid/analisispasar/ai/MarketMonitorAlarms;->scheduleWatchdog(Landroid/content/Context;)V
+
+    invoke-static {p0}, Lid/analisispasar/ai/MarketMonitorTicker;->start(Landroid/content/Context;)V
 
     .line 120
     new-instance p2, Ljava/lang/Thread;
