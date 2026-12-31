@@ -16258,10 +16258,11 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.14`,
-  APA_KODE = 39,
+var APA_VERSI = `2.12.15`,
+  APA_KODE = 40,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
+    `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/broker-mt5-sumber-harga-9c7a/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/notifikasi-sleep-poco-cf7d/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/update-dalam-app-439b/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/ai-jebakan-rencana-518c/unduh/versi.json`,
@@ -16438,6 +16439,13 @@ var on = `apa.cryptoExchange`,
     `coinbase`,
     `kraken`,
   ]),
+  mt5BrokerIds = new Set([`bybit`, `bitget`, `gateio`]),
+  mt5ServerBawaan = {
+    bybit: `Bybit-Live`,
+    bitget: `Bitget-TradFi-Live`,
+    gateio: `GateSecuritiesCyrpus-Live`,
+  },
+  mt5AkunKey = `apa.mt5Akun`,
   ln = null,
   un = null,
   dn = new Set();
@@ -16545,33 +16553,93 @@ function wn(e) {
 function Tn() {
   dn.forEach((e) => e());
 }
+function namaSumberBroker(e) {
+  switch (e) {
+    case `binance`:
+      return [`Binance Vision`, `Binance.com`, `Binance`];
+    case `bybit`:
+      return [`Bybit`];
+    case `okx`:
+      return [`OKX`];
+    case `bitget`:
+      return [`Bitget`];
+    case `gateio`:
+      return [`Gate.io`, `Gate`];
+    case `coinbase`:
+      return [`Coinbase`];
+    case `kraken`:
+      return [`Kraken`];
+    default:
+      return [];
+  }
+}
+function sumberBursaKripto(e) {
+  return (
+    e === `Binance Vision` ||
+    e === `Binance.com` ||
+    e === `Binance` ||
+    e === `Bybit` ||
+    e === `OKX` ||
+    e === `Bitget` ||
+    e === `Gate.io` ||
+    e === `Gate` ||
+    e === `Coinbase` ||
+    e === `Kraken` ||
+    e === `CoinGecko` ||
+    e === `Yahoo Finance`
+  );
+}
 function En(e, t = bn()) {
   if (t === `auto`) return e;
-  let n = new Set(
-      (function (e) {
-        switch (e) {
-          case `binance`:
-            return [`Binance Vision`, `Binance.com`, `Binance`];
-          case `bybit`:
-            return [`Bybit`];
-          case `okx`:
-            return [`OKX`];
-          case `bitget`:
-            return [`Bitget`];
-          case `gateio`:
-            return [`Gate.io`, `Gate`];
-          case `coinbase`:
-            return [`Coinbase`];
-          case `kraken`:
-            return [`Kraken`];
-          default:
-            return [];
-        }
-      })(t),
-    ),
-    r = e.filter((e) => n.has(e.name)),
-    i = e.filter((e) => !n.has(e.name));
-  return [...r, ...i];
+  let n = new Set(namaSumberBroker(t)),
+    r = e.some((e) => sumberBursaKripto(e.name));
+  return r ? e.filter((e) => n.has(e.name)) : e;
+}
+function simbolTampil(e, t = bn(), n = or()) {
+  if (!e || !(e.category === `crypto` || (e.yahoo && e.yahoo.endsWith(`-USD`))))
+    return e?.symbol ?? ``;
+  let r = wu(e);
+  if (!r) return e.symbol;
+  if (n === `mt5`) return r === `BTC` && t === `kraken` ? `XBTUSD` : `${r}USD`;
+  if (t === `binance` || t === `bybit` || t === `bitget`) return `${r}USDT`;
+  if (t === `okx`) return `${r}-USDT`;
+  if (t === `gateio`) return `${r}_USDT`;
+  if (t === `coinbase`) return e.coinbaseProduct || `${r}-USD`;
+  if (t === `kraken`)
+    return e.krakenPair || (r === `BTC` ? `XBTUSD` : r === `DOGE` ? `XDGUSD` : `${r}USD`);
+  return e.symbol;
+}
+function bacaSemuaAkunMt5() {
+  try {
+    if (typeof localStorage > `u`) return {};
+    let e = JSON.parse(localStorage.getItem(mt5AkunKey) || `{}`);
+    return e && typeof e == `object` ? e : {};
+  } catch {
+    return {};
+  }
+}
+function bacaAkunMt5(e) {
+  let t = bacaSemuaAkunMt5()[e];
+  return {
+    server:
+      (t && typeof t.server == `string` && t.server.trim()) ||
+      mt5ServerBawaan[e] ||
+      ``,
+    login: t && typeof t.login == `string` ? t.login : ``,
+    password: t && typeof t.password == `string` ? t.password : ``,
+  };
+}
+function simpanAkunMt5(e, t) {
+  if (!mt5BrokerIds.has(e)) return;
+  let n = bacaSemuaAkunMt5();
+  n[e] = {
+    server: String(t.server || ``).trim(),
+    login: String(t.login || ``).trim(),
+    password: String(t.password || ``),
+  };
+  try {
+    typeof localStorage < `u` && localStorage.setItem(mt5AkunKey, JSON.stringify(n));
+  } catch {}
 }
 var er = `apa.cryptoMarketType`,
   tr = [`binance`, `bybit`, `okx`, `bitget`, `gateio`],
@@ -16580,7 +16648,7 @@ function rr() {
   return typeof localStorage < `u`;
 }
 function ir(e) {
-  return e === `spot` || e === `futures`;
+  return e === `spot` || e === `futures` || e === `mt5`;
 }
 function ar() {
   if (nr) return nr;
@@ -16598,8 +16666,13 @@ function or() {
 function sr(e) {
   return tr.includes(e);
 }
+function brokerPunyaMt5(e) {
+  return e === `auto` || mt5BrokerIds.has(e);
+}
 function cr(e, t) {
-  return t !== `futures` || e === `auto` || sr(e);
+  return t === `mt5`
+    ? brokerPunyaMt5(e)
+    : t !== `futures` || e === `auto` || sr(e);
 }
 function lr(e, t) {
   return cr(e, t) ? e : `auto`;
@@ -20219,9 +20292,7 @@ async function nf(e) {
     i =
       r === `auto`
         ? [`okx`, `binance`, `bybit`, `bitget`, `gateio`]
-        : [r, `okx`, `binance`, `bybit`, `bitget`, `gateio`].filter(
-            (e, t, n) => n.indexOf(e) === t,
-          );
+        : [r];
   for (let e of i) {
     if (t.every((e) => n[e.id])) break;
     try {
@@ -20730,10 +20801,12 @@ async function tp(e) {
     r = {},
     i = Date.now(),
     a = bn();
-  if (a !== `auto`)
+  if (a !== `auto`) {
     try {
       await ep(t, r, a);
     } catch {}
+    return np(r), r;
+  }
   if (t.some((e) => !r[e.id]))
     try {
       let e = await V(
@@ -21140,7 +21213,7 @@ async function ip(e) {
     try {
       await ep(t, n, i, 3500);
     } catch {}
-    if (t.every((e) => n[e.id])) return np(n), n;
+    return np(n), n;
   }
   try {
     let e = await V(
@@ -23200,7 +23273,12 @@ function um(e, t, n = lm) {
         }, 1e4);
     },
     E = () => {
-      o || l || m || ((m = !0), (f = !1), ee());
+      if (o || l || m) return;
+      if (t.preferred) {
+        (m = !0), (f = !0), D();
+        return;
+      }
+      (m = !0), (f = !1), ee();
     },
     D = () => {
       if (o || !t.preferred) {
@@ -24190,12 +24268,13 @@ function xh({ value: e, onChange: t }) {
         children: `Jenis Pasar`,
       }),
       H.jsx(`div`, {
-        className: `mt-2 grid grid-cols-2 gap-2`,
+        className: `mt-2 grid grid-cols-3 gap-2`,
         role: `group`,
         "aria-label": `Jenis Pasar`,
         children: [
           { id: `spot`, label: `Spot` },
-          { id: `futures`, label: `Futures (Perp)` },
+          { id: `futures`, label: `Futures` },
+          { id: `mt5`, label: `MT5` },
         ].map((n) => {
           let r = n.id === e;
           return H.jsx(
@@ -24203,7 +24282,7 @@ function xh({ value: e, onChange: t }) {
             {
               type: `button`,
               onClick: () => t(n.id),
-              className: `rounded-xl px-2 py-2 text-sm ${r ? (n.id === `futures` ? `bg-amber-400 font-semibold text-slate-950` : `bg-sky-400 font-semibold text-slate-950`) : `bg-white/5 text-slate-300`}`,
+              className: `rounded-xl px-2 py-2 text-sm ${r ? (n.id === `futures` ? `bg-amber-400 font-semibold text-slate-950` : n.id === `mt5` ? `bg-emerald-400 font-semibold text-slate-950` : `bg-sky-400 font-semibold text-slate-950`) : `bg-white/5 text-slate-300`}`,
               children: n.label,
             },
             n.id,
@@ -24240,7 +24319,7 @@ function Sh({ value: e, marketType: t, onSelect: n, compact: r }) {
               className: `min-w-0 flex-1`,
               children: [
                 H.jsx(`span`, {
-                  className: `block ${r ? `text-sm` : `text-sm font-medium`}`,
+                  className: `block ${r ? `text-sm` : `text-sm font-medium`} ${s ? `text-white` : `text-slate-500`}`,
                   children: i.label,
                 }),
                 i.subtitle &&
@@ -24253,13 +24332,100 @@ function Sh({ value: e, marketType: t, onSelect: n, compact: r }) {
             H.jsx(`span`, {
               className: `shrink-0 rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-slate-300`,
               children:
-                (a = i.id) === `auto` || sr(a) ? `Spot · Futures` : `Spot saja`,
+                t === `mt5`
+                  ? brokerPunyaMt5(a = i.id)
+                    ? `MT5`
+                    : `Tanpa MT5`
+                  : (a = i.id) === `auto` || sr(a)
+                    ? `Spot · Futures`
+                    : `Spot saja`,
             }),
           ],
         },
         i.id,
       );
     }),
+  });
+}
+function LoginMt5({ broker: e }) {
+  let t = mt5BrokerIds.has(e),
+    [n, r] = l.useState(() => bacaAkunMt5(e)),
+    [i, a] = l.useState(``);
+  l.useEffect(() => {
+    r(bacaAkunMt5(e)), a(``);
+  }, [e]);
+  if (!t)
+    return H.jsx(`p`, {
+      className: `muted mt-3 text-xs leading-relaxed`,
+      children: `Pilih broker yang punya MT5 (Bybit, Bitget, atau Gate.io) untuk mengisi server, login, dan password. Data login disimpan hanya di HP ini.`,
+    });
+  return H.jsxs(`div`, {
+    className: `mt-3 space-y-2 rounded-xl border border-white/10 bg-white/4 p-3`,
+    children: [
+      H.jsx(`p`, {
+        className: `text-[11px] uppercase tracking-wider text-emerald-300/80`,
+        children: `Login MT5 · ${mn(e)}`,
+      }),
+      H.jsx(`p`, {
+        className: `muted text-[11px] leading-relaxed`,
+        children: `Isi seperti di aplikasi MT5: server, login, dan password broker ini. Disimpan hanya di HP. Aplikasi tidak mengirim login ke chat. Sesi MT5 live ke server broker belum dibuka dari HP; chart dan analisis memakai harga publik broker yang dipilih, bukan harga broker lain.`,
+      }),
+      H.jsxs(`label`, {
+        className: `block text-xs`,
+        children: [
+          `Server`,
+          H.jsx(`input`, {
+            value: n.server,
+            onChange: (e) => r({ ...n, server: e.target.value }),
+            placeholder: mt5ServerBawaan[e] || `Nama server MT5`,
+            autoComplete: `off`,
+            className: `mt-1 w-full rounded-xl border border-white/10 bg-[#0d1522] px-3 py-2 text-sm`,
+          }),
+        ],
+      }),
+      H.jsxs(`label`, {
+        className: `block text-xs`,
+        children: [
+          `Login`,
+          H.jsx(`input`, {
+            value: n.login,
+            onChange: (e) => r({ ...n, login: e.target.value }),
+            placeholder: `Nomor akun MT5`,
+            inputMode: `numeric`,
+            autoComplete: `off`,
+            className: `mt-1 w-full rounded-xl border border-white/10 bg-[#0d1522] px-3 py-2 text-sm`,
+          }),
+        ],
+      }),
+      H.jsxs(`label`, {
+        className: `block text-xs`,
+        children: [
+          `Password`,
+          H.jsx(`input`, {
+            type: `password`,
+            value: n.password,
+            onChange: (e) => r({ ...n, password: e.target.value }),
+            placeholder: `Password MT5`,
+            autoComplete: `new-password`,
+            className: `mt-1 w-full rounded-xl border border-white/10 bg-[#0d1522] px-3 py-2 text-sm`,
+          }),
+        ],
+      }),
+      H.jsx(`button`, {
+        type: `button`,
+        className: `rounded-full bg-emerald-400 px-3 py-1.5 text-xs font-medium text-slate-950`,
+        onClick: () => {
+          simpanAkunMt5(e, n),
+            a(
+              n.login.trim()
+                ? `Login ${mn(e)} disimpan di HP ini.`
+                : `Server disimpan. Isi login MT5 broker ini.`,
+            );
+        },
+        children: `Simpan login MT5`,
+      }),
+      i && H.jsx(`p`, { className: `text-[11px] text-emerald-200`, children: i }),
+    ],
   });
 }
 function Ch({
@@ -24314,13 +24480,14 @@ function Ch({
               className: `mt-3`,
               children: H.jsx(Sh, { value: t, marketType: n, onSelect: r }),
             }),
+            n === `mt5` && H.jsx(LoginMt5, { broker: t }),
             H.jsxs(`p`, {
               className: `muted mt-3 text-[11px]`,
               children: [
                 `Pilihan saat ini: `,
                 mn(t),
                 ` · `,
-                n === `futures` ? `Futures (Perp)` : `Spot`,
+                n === `futures` ? `Futures (Perp)` : n === `mt5` ? `MT5` : `Spot`,
               ],
             }),
           ],
@@ -24340,12 +24507,13 @@ function wh({ value: e, marketType: t, onSelect: n, onMarketType: r }) {
           }),
           H.jsx(`p`, {
             className: `muted mt-1 text-xs leading-relaxed`,
-            children: `Berlaku untuk harga live, candle, analisis, dan pemantauan latar belakang. Forex, emas, dan indeks tidak berubah.`,
+            children: `Berlaku untuk harga live, candle, analisis, dan pemantauan latar belakang. Tiap broker memakai harganya sendiri. Mode MT5 hanya bisa memilih broker yang punya MT5. Forex, emas, dan indeks tidak berubah.`,
           }),
         ],
       }),
       H.jsx(xh, { value: t, onChange: r }),
       H.jsx(Sh, { value: e, marketType: t, onSelect: n, compact: !0 }),
+      t === `mt5` && H.jsx(LoginMt5, { broker: e }),
     ],
   });
 }
@@ -35053,6 +35221,7 @@ function sx({ assets: e, quotes: t, offsets: n, settings: r }) {
       })(),
     ),
     [_, v] = l.useState(`auto`),
+    [brokerAnalisa, setBrokerAnalisa] = l.useState(() => bn()),
     y = Co(_),
     [b, x] = l.useState(null),
     [S, C] = l.useState(!1),
@@ -35106,6 +35275,8 @@ function sx({ assets: e, quotes: t, offsets: n, settings: r }) {
           : `Unggah screenshot chart terlebih dahulu.`;
     })(!!o, d);
     if (i) x(i);
+    else if (h === `mt5` && !brokerPunyaMt5(bn()))
+      x(`Mode MT5 hanya memakai broker yang punya MT5. Pilih Bybit, Bitget, atau Gate.io.`);
     else if (o) {
       C(!0), x(null);
       try {
@@ -35114,7 +35285,7 @@ function sx({ assets: e, quotes: t, offsets: n, settings: r }) {
             e.filter((e) => e.custom),
             _,
           ),
-          s = Eo(h) ?? or(),
+          s = h === `mt5` ? `spot` : (Eo(h) ?? or()),
           c = i.category === `crypto` || i.yahoo.endsWith(`-USD`),
           l =
             c || !t[i.id]
@@ -35128,7 +35299,7 @@ function sx({ assets: e, quotes: t, offsets: n, settings: r }) {
           g = sd(f.candles, l.price),
           v = ft({
             assetId: u.id,
-            symbol: u.symbol,
+            symbol: simbolTampil(u),
             timeframe: p,
             candles: g,
             htfCandles: m?.candles ?? null,
@@ -35143,7 +35314,7 @@ function sx({ assets: e, quotes: t, offsets: n, settings: r }) {
             let e = await y8(o),
               t = pg({
                 asset: u,
-                pairInput: d,
+                pairInput: simbolTampil(u),
                 timeframe: p,
                 timeframeLabel: ox(p),
                 livePrice: l.price,
@@ -35157,7 +35328,7 @@ function sx({ assets: e, quotes: t, offsets: n, settings: r }) {
                 marketMode: h,
               });
             x = await ss(r, {
-              symbol: u.symbol,
+              symbol: simbolTampil(u),
               timeframeLabel: ox(p),
               livePrice: L(t.displayPrice, u.decimals),
               levelsText: t.levelsText,
@@ -35175,7 +35346,7 @@ function sx({ assets: e, quotes: t, offsets: n, settings: r }) {
             if (lx(e))
               try {
                 n = await cs(r, {
-                  symbol: u.symbol,
+                  symbol: simbolTampil(u),
                   timeframeLabel: ox(p),
                   livePrice: L(l.price + y, u.decimals),
                   levelsText: `Support/resistance dihitung dari candle live ${ox(p)}.`,
@@ -35190,7 +35361,7 @@ function sx({ assets: e, quotes: t, offsets: n, settings: r }) {
             x = n;
             let i = pg({
                 asset: u,
-                pairInput: d,
+                pairInput: simbolTampil(u),
                 timeframe: p,
                 timeframeLabel: ox(p),
                 livePrice: l.price,
@@ -35231,7 +35402,7 @@ function sx({ assets: e, quotes: t, offsets: n, settings: r }) {
           }
         let S = pg({
           asset: u,
-          pairInput: d,
+          pairInput: simbolTampil(u),
           timeframe: p,
           timeframeLabel: ox(p),
           livePrice: l.price,
@@ -35481,6 +35652,39 @@ function sx({ assets: e, quotes: t, offsets: n, settings: r }) {
               ),
             ),
           }),
+          h === `mt5` &&
+            H.jsxs(`div`, {
+              className: `mt-3 space-y-2`,
+              children: [
+                H.jsx(`p`, {
+                  className: `muted text-xs leading-relaxed`,
+                  children: `Chart MT5 memakai candle, entry, SL, dan TP seperti tampilan sekarang. Simbol dan harga mengikuti broker yang dipilih, bukan harga Bybit yang ditempel ke broker lain.`,
+                }),
+                H.jsx(`div`, {
+                  className: `flex flex-wrap gap-1.5`,
+                  children: sn
+                    .filter((e) => e.id !== `auto`)
+                    .map((e) => {
+                      let t = brokerPunyaMt5(e.id),
+                        n = brokerAnalisa === e.id;
+                      return H.jsx(
+                        `button`,
+                        {
+                          type: `button`,
+                          disabled: !t,
+                          onClick: () => {
+                            t && (yn(e.id), setBrokerAnalisa(e.id));
+                          },
+                          className: `rounded-full px-2.5 py-1 text-[11px] ${n ? `bg-emerald-400 font-semibold text-slate-950` : t ? `bg-white/5 text-white` : `cursor-not-allowed bg-white/5 text-slate-500 opacity-55`}`,
+                          children: e.label,
+                        },
+                        e.id,
+                      );
+                    }),
+                }),
+                H.jsx(LoginMt5, { broker: brokerAnalisa }),
+              ],
+            }),
         ],
       }),
       H.jsx(`button`, {
@@ -37051,7 +37255,7 @@ function bx(e, t) {
           }
           async function Cc(e) {
             w(!1),
-              (y !== `futures` || e === `auto` || sr(e)) &&
+              cr(e, y) &&
                 (e !== x || Sn()) &&
                 (await bc(e, y));
           }
@@ -37766,7 +37970,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.14`,
+                              children: `Pasar langsung · v2.12.15`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -37895,7 +38099,7 @@ function bx(e, t) {
                                     }),
                                     H.jsx(`h2`, {
                                       className: `text-2xl font-semibold`,
-                                      children: W.symbol,
+                                      children: simbolTampil(W),
                                     }),
                                   ],
                                 }),
@@ -38772,7 +38976,7 @@ function bx(e, t) {
                                                   children: [
                                                     H.jsx(`p`, {
                                                       className: `font-semibold`,
-                                                      children: e.symbol,
+                                                      children: simbolTampil(e),
                                                     }),
                                                     ha.includes(e.id) &&
                                                       H.jsx(`span`, {
@@ -38870,7 +39074,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.14 memakai data pasar publik tanpa kunci API. Jika kunci LLM diisi, AI memeriksa candle sebelum rencana dirilis. Setup yang dinilai jebakan tidak masuk tab rencana terkunci. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
+                                        children: `Versi 2.12.15 memakai data pasar publik tanpa kunci API. Harga dan candle mengikuti broker yang dipilih. Login MT5 (server, login, password) disimpan hanya di HP ini. Jika kunci LLM diisi, AI memeriksa candle sebelum rencana dirilis. Setup yang dinilai jebakan tidak masuk tab rencana terkunci. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
                                       }),
                                     ],
                                   }),

@@ -29,6 +29,7 @@ public final class CryptoExchangeRouter {
         List<String> list = FALLBACK_ORDER;
         if (list.contains(lowerCase)) {
             arrayList.add(lowerCase);
+            return arrayList;
         }
         for (String str2 : list) {
             if (!arrayList.contains(str2)) {

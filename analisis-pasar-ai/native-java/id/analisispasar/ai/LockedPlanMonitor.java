@@ -254,6 +254,12 @@ public final class LockedPlanMonitor {
                     return fetchSpot;
                 }
             }
+            if (optString2 != null && !"auto".equals(optString2)) {
+                if (e != null) {
+                    throw e;
+                }
+                throw new IllegalStateException("Candle broker terpilih tidak tersedia");
+            }
             if (e != null) {
                 if (jSONObject.optString("yahoo") == null) {
                     throw e;

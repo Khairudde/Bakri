@@ -1616,6 +1616,8 @@
 
     .line 248
     :cond_3
+    move-object v7, v3
+
     invoke-static {v3}, Lid/analisispasar/ai/CryptoExchangeRouter;->candleSources(Ljava/lang/String;)Ljava/util/List;
 
     move-result-object p1
@@ -1663,6 +1665,30 @@
     goto :goto_3
 
     :cond_5
+    if-eqz v7, :cond_yahoo_plan
+
+    const-string v6, "auto"
+
+    invoke-virtual {v6, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v6
+
+    if-nez v6, :cond_yahoo_plan
+
+    if-eqz v5, :cond_strict_plan
+
+    throw v5
+
+    :cond_strict_plan
+    new-instance v5, Ljava/lang/IllegalStateException;
+
+    const-string v6, "Candle broker terpilih tidak tersedia"
+
+    invoke-direct {v5, v6}, Ljava/lang/IllegalStateException;-><init>(Ljava/lang/String;)V
+
+    throw v5
+
+    :cond_yahoo_plan
     if-eqz v5, :cond_7
 
     .line 256

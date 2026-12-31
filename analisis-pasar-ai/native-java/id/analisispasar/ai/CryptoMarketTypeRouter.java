@@ -28,6 +28,7 @@ public final class CryptoMarketTypeRouter {
         ArrayList arrayList = new ArrayList();
         if (supportsFutures(lowerCase)) {
             arrayList.add(lowerCase);
+            return arrayList;
         }
         for (String str2 : FUTURES_ORDER) {
             if (!arrayList.contains(str2)) {
