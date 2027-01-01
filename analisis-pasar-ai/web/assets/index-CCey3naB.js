@@ -16258,10 +16258,11 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.17`,
-  APA_KODE = 42,
+var APA_VERSI = `2.12.18`,
+  APA_KODE = 43,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
+    `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/pilih-broker-harga-1100/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/hapus-mt5-2f4a/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/crash-launch-f57a/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/broker-mt5-sumber-harga-9c7a/unduh/versi.json`,
@@ -16615,11 +16616,11 @@ function or() {
 function sr(e) {
   return tr.includes(e);
 }
-function cr(e, t) {
+function bolehBrokerUntukPasar(e, t) {
   return t !== `futures` || e === `auto` || sr(e);
 }
 function lr(e, t) {
-  return cr(e, t) ? e : `auto`;
+  return bolehBrokerUntukPasar(e, t) ? e : `auto`;
 }
 function ur(e) {
   return (typeof e == `string` && e.trim()) || void 0;
@@ -24241,7 +24242,7 @@ function Sh({ value: e, marketType: t, onSelect: n, compact: r }) {
     children: sn.map((i) => {
       var a;
       let o = i.id === e,
-        s = cr(i.id, t);
+        s = bolehBrokerUntukPasar(i.id, t);
       return H.jsxs(
         `button`,
         {
@@ -37073,7 +37074,7 @@ function bx(e, t) {
           }
           async function Cc(e) {
             w(!1),
-              cr(e, y) &&
+              bolehBrokerUntukPasar(e, y) &&
                 (e !== x || Sn()) &&
                 (await bc(e, y));
           }
@@ -37788,7 +37789,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.17`,
+                              children: `Pasar langsung · v2.12.18`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -38892,7 +38893,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.17 memakai data pasar publik tanpa kunci API. Jika kunci LLM diisi, AI memeriksa candle sebelum rencana dirilis. Setup yang dinilai jebakan tidak masuk tab rencana terkunci. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
+                                        children: `Versi 2.12.18 memakai data pasar publik tanpa kunci API. Jika kunci LLM diisi, AI memeriksa candle sebelum rencana dirilis. Setup yang dinilai jebakan tidak masuk tab rencana terkunci. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
                                       }),
                                     ],
                                   }),
