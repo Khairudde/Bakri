@@ -16258,10 +16258,11 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.12`,
-  APA_KODE = 37,
+var APA_VERSI = `2.12.13`,
+  APA_KODE = 38,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
+    `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/update-dalam-app-439b/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/ai-jebakan-rencana-518c/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/entry-zona-satu-harga-5320/unduh/versi.json`,
   ];
@@ -16304,14 +16305,31 @@ async function ambilVersiTerbaru() {
   }
   return e;
 }
-function bukaTautanLuar(e) {
-  let t = document.createElement(`a`);
-  (t.href = e),
-    (t.target = `_blank`),
-    (t.rel = `noopener noreferrer`),
-    document.body.appendChild(t),
-    t.click(),
-    t.remove();
+var AppUpdate = r(`AppUpdate`, {
+  web: {
+    getStatus: async () => ({
+      tahap: `idle`,
+      persen: 0,
+      terunduh: 0,
+      total: 0,
+      pesan: ``,
+      sibuk: !1,
+      bolehPasang: !1,
+    }),
+    bukaIzinPasang: async () => {
+      throw Error(`Pembaruan di dalam aplikasi hanya tersedia di APK.`);
+    },
+    unduhDanPasang: async () => {
+      throw Error(`Pembaruan di dalam aplikasi hanya tersedia di APK.`);
+    },
+  },
+});
+function ukuranUnduh(e) {
+  let t = Number(e) || 0;
+  if (t <= 0) return ``;
+  if (t < 1024 * 1024)
+    return `${new Intl.NumberFormat(`id-ID`, { maximumFractionDigits: 0 }).format(t / 1024)} KB`;
+  return `${new Intl.NumberFormat(`id-ID`, { maximumFractionDigits: 1 }).format(t / (1024 * 1024))} MB`;
 }
 function yt(e) {
   return e === null || Number.isNaN(e)
@@ -23394,7 +23412,10 @@ function PembaruanAplikasi() {
   let [e, t] = l.useState(APA_VERSI),
     [n, r] = l.useState(``),
     [i, a] = l.useState(!1),
-    [o, s] = l.useState(null);
+    [o, s] = l.useState(null),
+    [c, u] = l.useState(0),
+    [d, f] = l.useState(``),
+    [p, m] = l.useState(!1);
   l.useEffect(() => {
     let e = window.Capacitor?.Plugins?.App;
     e?.getInfo?.()
@@ -23403,8 +23424,24 @@ function PembaruanAplikasi() {
       })
       .catch(() => void 0);
   }, []);
-  async function c() {
-    a(!0), r(`Mengecek versi terbaru…`), s(null);
+  l.useEffect(() => {
+    let e = AppUpdate.addListener?.(`progres`, (e) => {
+      e?.pesan && r(String(e.pesan)),
+        u(Number(e?.persen) || 0),
+        f(
+          e?.total > 0
+            ? `${ukuranUnduh(e.terunduh)} / ${ukuranUnduh(e.total)}`
+            : ukuranUnduh(e?.terunduh),
+        );
+    });
+    return () => {
+      Promise.resolve(e)
+        .then((e) => e?.remove?.())
+        .catch(() => void 0);
+    };
+  }, []);
+  async function h() {
+    a(!0), r(`Mengecek versi terbaru…`), s(null), u(0), f(``), m(!1);
     try {
       let n = await ambilVersiTerbaru();
       if (!n) throw Error(`Info versi belum bisa dibaca. Coba lagi nanti.`);
@@ -23415,15 +23452,34 @@ function PembaruanAplikasi() {
         r(`Aplikasi sudah versi terbaru (${e}).`);
         return;
       }
-      s(n),
+      if (!window.Capacitor?.isNativePlatform?.())
+        throw Error(`Pembaruan di dalam aplikasi hanya tersedia di APK.`);
+      s(n), r(`Versi ${n.versionName} tersedia. Mengunduh di dalam aplikasi…`);
+      let o = await AppUpdate.unduhDanPasang({ url: n.apkUrl });
+      if (o?.perluIzin) {
         r(
-          `Versi ${n.versionName} tersedia. Unduhan dibuka. Setelah file selesai, buka APK dan konfirmasi pasang di Android.`,
-        ),
-        bukaTautanLuar(n.apkUrl);
+          `Izinkan pemasangan dari aplikasi ini, lalu ketuk Update lagi. Android tetap meminta konfirmasi sebelum memasang.`,
+        );
+        return;
+      }
+      u(100),
+        m(!0),
+        r(
+          `Pembaruan ${n.versionName} siap. Konfirmasi pasang di Android. Setelah selesai, buka ulang aplikasi.`,
+        );
     } catch (e) {
-      r(e instanceof Error ? e.message : `Gagal mengecek versi.`);
+      r(e instanceof Error ? e.message : `Gagal memperbarui aplikasi.`);
     } finally {
       a(!1);
+    }
+  }
+  async function g() {
+    try {
+      let e = window.Capacitor?.Plugins?.App;
+      if (e?.exitApp) await e.exitApp();
+      else r(`Tutup aplikasi, lalu buka lagi untuk memakai versi baru.`);
+    } catch {
+      r(`Tutup aplikasi, lalu buka lagi untuk memakai versi baru.`);
     }
   }
   return H.jsxs(`div`, {
@@ -23432,19 +23488,55 @@ function PembaruanAplikasi() {
       H.jsx(`h3`, { className: `font-semibold`, children: `Pembaruan Aplikasi` }),
       H.jsx(`p`, {
         className: `muted text-sm leading-relaxed`,
-        children: `Versi terpasang ${e}. Tombol Update mengecek versi terbaru lalu mengunduh APK. Android tetap meminta konfirmasi sebelum memasang.`,
+        children: `Versi terpasang ${e}. Tombol Update mengunduh di dalam aplikasi. Android tetap meminta konfirmasi sebelum memasang. Setelah terpasang, buka ulang aplikasi.`,
       }),
       H.jsx(`button`, {
         type: `button`,
         className: `rounded-full bg-sky-400 px-4 py-2 text-sm font-medium text-slate-950 disabled:opacity-50`,
         disabled: i,
-        onClick: () => void c(),
-        children: i ? `Mengecek…` : `Update`,
+        onClick: () => void h(),
+        children: i ? `Memproses…` : `Update`,
       }),
+      (i || c > 0) &&
+        H.jsxs(`div`, {
+          className: `space-y-1`,
+          children: [
+            H.jsx(`div`, {
+              style: {
+                height: 8,
+                borderRadius: 999,
+                background: `#1e293b`,
+                overflow: `hidden`,
+              },
+              children: H.jsx(`div`, {
+                style: {
+                  width: `${Math.max(4, Math.min(100, c || (i ? 8 : 0)))}%`,
+                  height: `100%`,
+                  background: `#38bdf8`,
+                },
+              }),
+            }),
+            H.jsx(`p`, {
+              className: `muted text-xs`,
+              children: d
+                ? `${c}% · ${d}`
+                : i
+                  ? `Menyiapkan pembaruan…`
+                  : `${c}%`,
+            }),
+          ],
+        }),
       n &&
         H.jsx(`p`, {
           className: `text-sm leading-relaxed text-sky-100`,
           children: n,
+        }),
+      p &&
+        H.jsx(`button`, {
+          type: `button`,
+          className: `rounded-full border border-sky-400/60 px-4 py-2 text-sm font-medium text-sky-100`,
+          onClick: () => void g(),
+          children: `Buka ulang aplikasi`,
         }),
       o?.catatan &&
         H.jsx(`p`, {
@@ -37673,7 +37765,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.12`,
+                              children: `Pasar langsung · v2.12.13`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -38777,7 +38869,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.12 memakai data pasar publik tanpa kunci API. Jika kunci LLM diisi, AI memeriksa candle sebelum rencana dirilis. Setup yang dinilai jebakan tidak masuk tab rencana terkunci. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
+                                        children: `Versi 2.12.13 memakai data pasar publik tanpa kunci API. Jika kunci LLM diisi, AI memeriksa candle sebelum rencana dirilis. Setup yang dinilai jebakan tidak masuk tab rencana terkunci. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
                                       }),
                                     ],
                                   }),

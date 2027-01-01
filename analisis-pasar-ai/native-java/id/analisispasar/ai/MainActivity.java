@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle bundle) {
         try {
             registerPlugin(MarketMonitorPlugin.class);
+            registerPlugin(AppUpdatePlugin.class);
         } catch (Exception unused) {
         }
         super.onCreate(bundle);
