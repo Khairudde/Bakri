@@ -1,6 +1,6 @@
 {
-  "versionName": "2.12.27",
-  "versionCode": 52,
-  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/analisis-pasar-ai-v2.12.27.apk",
-  "catatan": "MCP menilai candle yang sedang berjalan. Rencana statis dikunci dan detail analisis ada di Detail rencana. Tanda tangan sama dengan v2.12.26, jadi bisa menimpa v2.12.26. Jika masih v2.12.25, copot dulu. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
+  "versionName": "2.12.28",
+  "versionCode": 53,
+  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/analisis-pasar-ai-v2.12.28.apk",
+  "catatan": "Rencana statis memakai batas waktu metode masing-masing dan tetap memantau candle berjalan. Batal jika candle tutup melewati SL, harga menyentuh TP1, atau batas waktu habis. Entry rencana tampil. Tanda tangan sama dengan v2.12.26 dan v2.12.27. Jika masih v2.12.25, copot dulu. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
 }
