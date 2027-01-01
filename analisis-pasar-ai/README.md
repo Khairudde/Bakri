@@ -1,4 +1,4 @@
-# Analisis Pasar AI — source v2.12.16
+# Analisis Pasar AI — source v2.12.17
 
 Source yang bisa diedit, diekstrak dari APK **v2.12.8**. Folder ini terpisah dari backend Gradio (`app.py`) dan halaman `unduh/`.
 
@@ -22,7 +22,7 @@ Perilaku yang dipertahankan dari v2.12.8:
 - WebView: `BridgeActivity` inflate `CapacitorWebView` langsung (`capacitor_bridge_layout_main`).
 - Manifest: FGS `specialUse` pada `MarketMonitorService` **dan** `androidx.work.impl.foreground.SystemForegroundService`, plus `WorkManagerInitializer`.
 
-Teks UI menulis `v2.12.16`. `versionName` APK adalah `2.12.16` (`versionCode` 41). Mode MT5 hanya memilih broker yang punya MT5. Harga dan candle mengikuti broker yang dipilih. Login MT5 (server, login, password) disimpan hanya di HP. Rencana terkunci menampilkan satu harga entry (pemicu sentuh, atau close saat rencana dibuat). Tampilan live tetap memakai rentang zona entry. Pengaturan punya tombol Update yang membaca `unduh/versi.json`, mengunduh APK di dalam aplikasi, lalu membuka pemasang Android. Status unduhan tampil di Pengaturan. Setelah pasang, aplikasi meminta buka ulang. Notifikasi momentum dikirim saat sinyal BUY/SELL tampil (termasuk pengamatan pertama), jika toggle aktif. Scan latar belakang jalan dari `MarketMonitorService` dan alarm, tanpa UI terbuka, termasuk saat layar mati.
+Teks UI menulis `v2.12.17`. `versionName` APK adalah `2.12.17` (`versionCode` 42). Jenis pasar kripto kembali ke Spot dan Futures. Harga dan candle memakai data publik broker yang dipilih. Login MT5 broker tidak ada. Kalibrasi harga MT5 yang sudah ada sebelum fitur broker MT5 tetap ada. Rencana terkunci menampilkan satu harga entry (pemicu sentuh, atau close saat rencana dibuat). Tampilan live tetap memakai rentang zona entry. Pengaturan punya tombol Update yang membaca `unduh/versi.json`, mengunduh APK di dalam aplikasi, lalu membuka pemasang Android. Status unduhan tampil di Pengaturan. Setelah pasang, aplikasi meminta buka ulang. Notifikasi momentum dikirim saat sinyal BUY/SELL tampil (termasuk pengamatan pertama), jika toggle aktif. Scan latar belakang jalan dari `MarketMonitorService` dan alarm, tanpa UI terbuka, termasuk saat layar mati.
 
 Jika kunci AI di Pengaturan terisi dan live menyusun setup scalping, intraday, atau swing, AI memeriksa candle lalu menentukan open, SL, TP, dan apakah setup itu jebakan. Jebakan tidak dirilis ke tab rencana terkunci. Peluang asli dirilis, lalu mesin mengirim notifikasi jika toggle notifikasi aktif. Kunci kosong tidak memblokir mesin teknikal. Jika AI gagal atau timeout, rencana baru dari jalur AI tidak dirilis dan status gagal ditampilkan.
 
@@ -40,7 +40,7 @@ export ANDROID_HOME="$HOME/android-sdk"
 bash scripts/build-apk.sh
 ```
 
-Keluaran: `analisis-pasar-ai/build/analisis-pasar-ai-v2.12.16.apk`.
+Keluaran: `analisis-pasar-ai/build/analisis-pasar-ai-v2.12.17.apk`.
 
 Alur: cek JS → kompilasi `AppUpdatePlugin` ke smali → salin `web/` ke `android/assets/` → `apktool b` → zipalign → apksigner v2/v3.
 
