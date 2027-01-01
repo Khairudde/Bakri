@@ -1409,7 +1409,7 @@
         }
     .end annotation
 
-    .line 884
+    .line 886
     move-object v0, p0
 
     const-wide/16 v3, 0x0
@@ -1424,7 +1424,7 @@
 
     goto :goto_65
 
-    .line 885
+    .line 887
     :cond_c
     invoke-interface {p0}, Ljava/util/List;->size()I
 
@@ -1438,13 +1438,13 @@
 
     move-result v5
 
-    .line 886
-    nop
-
-    .line 887
-    nop
-
     .line 888
+    nop
+
+    .line 889
+    nop
+
+    .line 890
     const/4 v6, 0x0
 
     move-wide v7, v3
@@ -1456,14 +1456,14 @@
 
     if-ge v5, v9, :cond_58
 
-    .line 889
+    .line 891
     invoke-interface {p0, v5}, Ljava/util/List;->get(I)Ljava/lang/Object;
 
     move-result-object v9
 
     check-cast v9, Lid/analisispasar/ai/SignalEngine$Candle;
 
-    .line 890
+    .line 892
     add-int/lit8 v10, v5, -0x1
 
     invoke-interface {p0, v10}, Ljava/util/List;->get(I)Ljava/lang/Object;
@@ -1472,7 +1472,7 @@
 
     check-cast v10, Lid/analisispasar/ai/SignalEngine$Candle;
 
-    .line 891
+    .line 893
     iget-wide v11, v9, Lid/analisispasar/ai/SignalEngine$Candle;->high:D
 
     iget-wide v13, v9, Lid/analisispasar/ai/SignalEngine$Candle;->low:D
@@ -1507,24 +1507,24 @@
 
     move-result-wide v1
 
-    .line 892
+    .line 894
     cmpl-double v9, v1, v3
 
     if-lez v9, :cond_55
 
-    .line 893
+    .line 895
     add-double/2addr v7, v1
 
-    .line 894
+    .line 896
     add-int/lit8 v6, v6, 0x1
 
-    .line 888
+    .line 890
     :cond_55
     add-int/lit8 v5, v5, 0x1
 
     goto :goto_1b
 
-    .line 897
+    .line 899
     :cond_58
     if-nez v6, :cond_62
 
@@ -1534,7 +1534,7 @@
 
     return-wide v0
 
-    .line 898
+    .line 900
     :cond_62
     int-to-double v0, v6
 
@@ -1542,7 +1542,7 @@
 
     return-wide v7
 
-    .line 884
+    .line 886
     :cond_65
     :goto_65
     cmpl-double v0, p1, v3
@@ -2364,7 +2364,7 @@
     .line 187
     const-string p2, "version"
 
-    const-string v0, "2.12.28"
+    const-string v0, "2.12.29"
 
     invoke-virtual {p1, p2, v0}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
@@ -2654,7 +2654,7 @@
         }
     .end annotation
 
-    .line 902
+    .line 904
     const-wide/16 v0, 0x0
 
     if-eqz p0, :cond_1d
@@ -2667,7 +2667,7 @@
 
     goto :goto_1d
 
-    .line 903
+    .line 905
     :cond_b
     invoke-interface {p0}, Ljava/util/List;->size()I
 
@@ -2681,7 +2681,7 @@
 
     check-cast p0, Lid/analisispasar/ai/SignalEngine$Candle;
 
-    .line 904
+    .line 906
     if-nez p0, :cond_1a
 
     goto :goto_1c
@@ -2692,7 +2692,7 @@
     :goto_1c
     return-wide v0
 
-    .line 902
+    .line 904
     :cond_1d
     :goto_1d
     return-wide v0
@@ -3008,7 +3008,7 @@
     .line 470
     const-string v2, "version"
 
-    const-string v3, "2.12.28"
+    const-string v3, "2.12.29"
 
     invoke-virtual {v1, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
@@ -3649,7 +3649,7 @@
 .method public static namaKoin(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
     .registers 4
 
-    .line 908
+    .line 910
     const-string v0, ""
 
     if-nez p0, :cond_6
@@ -3663,7 +3663,7 @@
 
     move-result-object p0
 
-    .line 909
+    .line 911
     :goto_a
     invoke-virtual {p0}, Ljava/lang/String;->isEmpty()Z
 
@@ -3673,7 +3673,7 @@
 
     return-object p0
 
-    .line 910
+    .line 912
     :cond_11
     if-nez p1, :cond_15
 
@@ -3686,7 +3686,7 @@
 
     move-result-object p0
 
-    .line 911
+    .line 913
     :goto_19
     invoke-virtual {p0}, Ljava/lang/String;->isEmpty()Z
 
@@ -3696,7 +3696,7 @@
 
     return-object v0
 
-    .line 912
+    .line 914
     :cond_20
     sget-object p1, Ljava/util/Locale;->US:Ljava/util/Locale;
 
@@ -3722,7 +3722,7 @@
 
     move-result-object p1
 
-    .line 913
+    .line 915
     invoke-virtual {p1}, Ljava/lang/String;->isEmpty()Z
 
     move-result v0
@@ -3731,7 +3731,7 @@
 
     return-object p0
 
-    .line 914
+    .line 916
     :cond_3f
     new-instance p0, Ljava/lang/StringBuilder;
 
@@ -4464,7 +4464,7 @@
 
     move-result-object v2
 
-    const-string v3, " yang sedang berjalan dicek. Sinyal bukan jebakan."
+    const-string v3, " yang sedang berjalan dicek. Rencana statis disusun dari struktur candle, bukan salinan level live."
 
     invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
@@ -6116,7 +6116,7 @@
 .end method
 
 .method static susunStrategi(Ljava/lang/String;Ljava/util/List;DLjava/lang/String;)Lorg/json/JSONObject;
-    .registers 23
+    .registers 25
     .annotation system Ldalvik/annotation/Signature;
         value = {
             "(",
@@ -6177,13 +6177,13 @@
 
     const/4 v7, 0x0
 
-    if-lez v6, :cond_14b
+    if-lez v6, :cond_16a
 
     cmpl-double v6, p2, v4
 
     if-gtz v6, :cond_28
 
-    goto/16 :goto_14b
+    goto/16 :goto_16a
 
     .line 856
     :cond_28
@@ -6208,330 +6208,368 @@
 
     move-result v10
 
-    const-string v11, "swing"
+    const-wide v11, 0x3f926e978d4fdf3bL    # 0.018
 
-    if-eqz v10, :cond_45
+    const-string v13, "swing"
 
-    const-wide v12, 0x3f926e978d4fdf3bL    # 0.018
+    if-eqz v10, :cond_46
 
-    goto :goto_56
+    move-wide v14, v11
 
-    :cond_45
-    invoke-virtual {v11, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    goto :goto_57
+
+    :cond_46
+    invoke-virtual {v13, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
     move-result v10
 
-    if-eqz v10, :cond_51
+    if-eqz v10, :cond_52
 
-    const-wide v12, 0x3fb999999999999aL    # 0.1
+    const-wide v14, 0x3fb999999999999aL    # 0.1
 
-    goto :goto_56
+    goto :goto_57
 
-    :cond_51
-    const-wide v12, 0x3fa70a3d70a3d70aL    # 0.045
+    :cond_52
+    const-wide v14, 0x3fa70a3d70a3d70aL    # 0.045
 
     .line 858
-    :goto_56
+    :goto_57
+    invoke-virtual {v6, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v10
+
+    if-eqz v10, :cond_63
+
+    const-wide v16, 0x3faeb851eb851eb8L    # 0.06
+
+    goto :goto_74
+
+    :cond_63
+    invoke-virtual {v13, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v10
+
+    if-eqz v10, :cond_6f
+
+    const-wide v16, 0x3fd47ae147ae147bL    # 0.32
+
+    goto :goto_74
+
+    :cond_6f
+    const-wide v16, 0x3fc1eb851eb851ecL    # 0.14
+
+    .line 859
+    :goto_74
     invoke-virtual {v6, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
     move-result v6
 
-    if-eqz v6, :cond_62
+    if-eqz v6, :cond_80
 
-    const-wide v10, 0x3faeb851eb851eb8L    # 0.06
+    const-wide v11, 0x3f70624dd2f1a9fcL    # 0.004
 
-    goto :goto_73
+    goto :goto_8c
 
-    :cond_62
-    invoke-virtual {v11, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    :cond_80
+    invoke-virtual {v13, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
     move-result v6
 
-    if-eqz v6, :cond_6e
+    if-eqz v6, :cond_87
 
-    const-wide v10, 0x3fd47ae147ae147bL    # 0.32
+    goto :goto_8c
 
-    goto :goto_73
+    :cond_87
+    const-wide v11, 0x3f826e978d4fdf3bL    # 0.009
 
-    :cond_6e
-    const-wide v10, 0x3fc1eb851eb851ecL    # 0.14
+    .line 860
+    :goto_8c
+    const-wide v18, 0x3ff3333333333333L    # 1.2
 
-    .line 859
-    :goto_73
-    const-wide v14, 0x3ff3333333333333L    # 1.2
+    mul-double v4, v2, v18
 
-    mul-double/2addr v2, v14
-
-    mul-double/2addr v12, v8
-
-    invoke-static {v2, v3, v12, v13}, Ljava/lang/Math;->min(DD)D
+    invoke-static {v4, v5, v2, v3}, Ljava/lang/Math;->max(DD)D
 
     move-result-wide v2
 
-    .line 860
-    if-eqz v0, :cond_82
+    mul-double/2addr v11, v8
+
+    invoke-static {v2, v3, v11, v12}, Ljava/lang/Math;->max(DD)D
+
+    move-result-wide v2
+
+    .line 861
+    mul-double/2addr v14, v8
+
+    cmpl-double v4, v2, v14
+
+    if-lez v4, :cond_a2
+
+    return-object v7
+
+    .line 862
+    :cond_a2
+    if-eqz v0, :cond_a6
 
     add-double/2addr v2, v8
 
-    goto :goto_84
+    goto :goto_a8
 
-    :cond_82
+    :cond_a6
     sub-double v2, v8, v2
 
-    .line 861
-    :goto_84
-    sub-double v12, v8, v2
-
-    invoke-static {v12, v13}, Ljava/lang/Math;->abs(D)D
-
-    move-result-wide v12
-
-    .line 862
-    cmpl-double v6, v8, v4
-
-    if-lez v6, :cond_14a
-
-    cmpl-double v6, v2, v4
-
-    if-lez v6, :cond_14a
-
-    cmpl-double v6, v12, v4
-
-    if-gtz v6, :cond_98
-
-    goto/16 :goto_14a
-
     .line 863
-    :cond_98
-    const-wide v14, 0x3ffccccccccccccdL    # 1.8
+    :goto_a8
+    sub-double v4, v8, v2
 
-    mul-double v16, v12, v14
+    invoke-static {v4, v5}, Ljava/lang/Math;->abs(D)D
 
-    if-eqz v0, :cond_a4
-
-    sub-double v16, v8, v16
-
-    goto :goto_a6
-
-    :cond_a4
-    add-double v16, v8, v16
-
-    :goto_a6
-    move-wide/from16 v14, v16
+    move-result-wide v4
 
     .line 864
-    const-wide/high16 v16, 0x4004000000000000L    # 2.5
-
-    mul-double v16, v16, v12
-
-    if-eqz v0, :cond_b1
-
-    sub-double v16, v8, v16
-
-    goto :goto_b3
-
-    :cond_b1
-    add-double v16, v8, v16
-
-    :goto_b3
-    move-wide/from16 v4, v16
-
-    .line 865
-    const-wide/high16 v16, 0x400c000000000000L    # 3.5
-
-    mul-double v12, v12, v16
-
-    if-eqz v0, :cond_be
-
-    sub-double v12, v8, v12
-
-    goto :goto_bf
-
-    :cond_be
-    add-double/2addr v12, v8
-
-    .line 866
-    :goto_bf
-    const-wide/high16 v16, 0x3ff0000000000000L    # 1.0
-
-    if-eqz v0, :cond_c8
-
-    sub-double v16, v16, v10
-
-    mul-double v16, v16, v8
-
-    goto :goto_cc
-
-    :cond_c8
-    add-double v10, v10, v16
-
-    mul-double v16, v8, v10
-
-    .line 867
-    :goto_cc
-    if-eqz v0, :cond_d3
-
-    cmpg-double v6, v12, v16
-
-    if-gez v6, :cond_d9
-
-    goto :goto_d7
-
-    :cond_d3
-    cmpl-double v6, v12, v16
-
-    if-lez v6, :cond_d9
-
-    :goto_d7
-    move-wide/from16 v12, v16
-
-    .line 868
-    :cond_d9
-    if-eqz v0, :cond_e4
-
-    cmpg-double v6, v12, v4
-
-    if-gez v6, :cond_149
-
-    cmpg-double v6, v4, v14
-
-    if-ltz v6, :cond_ed
-
-    goto :goto_149
-
-    :cond_e4
-    cmpl-double v6, v12, v4
-
-    if-lez v6, :cond_149
-
-    cmpl-double v6, v4, v14
-
-    if-gtz v6, :cond_ed
-
-    goto :goto_149
-
-    .line 869
-    :cond_ed
     const-wide/16 v10, 0x0
 
-    cmpl-double v6, v14, v10
+    cmpl-double v6, v8, v10
 
-    if-lez v6, :cond_148
+    if-lez v6, :cond_169
+
+    cmpl-double v6, v2, v10
+
+    if-lez v6, :cond_169
 
     cmpl-double v6, v4, v10
 
-    if-lez v6, :cond_148
+    if-gtz v6, :cond_be
 
-    cmpl-double v6, v12, v10
+    goto/16 :goto_169
 
-    if-gtz v6, :cond_fc
+    .line 865
+    :cond_be
+    const-wide v10, 0x3ffccccccccccccdL    # 1.8
 
-    goto :goto_148
+    mul-double v12, v4, v10
+
+    if-eqz v0, :cond_ca
+
+    sub-double v12, v8, v12
+
+    goto :goto_cb
+
+    :cond_ca
+    add-double/2addr v12, v8
+
+    .line 866
+    :goto_cb
+    const-wide/high16 v14, 0x4004000000000000L    # 2.5
+
+    mul-double/2addr v14, v4
+
+    if-eqz v0, :cond_d3
+
+    sub-double v14, v8, v14
+
+    goto :goto_d4
+
+    :cond_d3
+    add-double/2addr v14, v8
+
+    .line 867
+    :goto_d4
+    const-wide/high16 v18, 0x400c000000000000L    # 3.5
+
+    mul-double v4, v4, v18
+
+    if-eqz v0, :cond_dd
+
+    sub-double v4, v8, v4
+
+    goto :goto_de
+
+    :cond_dd
+    add-double/2addr v4, v8
+
+    .line 868
+    :goto_de
+    const-wide/high16 v18, 0x3ff0000000000000L    # 1.0
+
+    if-eqz v0, :cond_e7
+
+    sub-double v18, v18, v16
+
+    mul-double v18, v18, v8
+
+    goto :goto_eb
+
+    :cond_e7
+    add-double v16, v16, v18
+
+    mul-double v18, v8, v16
+
+    .line 869
+    :goto_eb
+    if-eqz v0, :cond_f2
+
+    cmpg-double v6, v4, v18
+
+    if-gez v6, :cond_f8
+
+    goto :goto_f6
+
+    :cond_f2
+    cmpl-double v6, v4, v18
+
+    if-lez v6, :cond_f8
+
+    :goto_f6
+    move-wide/from16 v4, v18
 
     .line 870
-    :cond_fc
+    :cond_f8
+    if-eqz v0, :cond_103
+
+    cmpg-double v6, v4, v14
+
+    if-gez v6, :cond_168
+
+    cmpg-double v6, v14, v12
+
+    if-ltz v6, :cond_10c
+
+    goto :goto_168
+
+    :cond_103
+    cmpl-double v6, v4, v14
+
+    if-lez v6, :cond_168
+
+    cmpl-double v6, v14, v12
+
+    if-gtz v6, :cond_10c
+
+    goto :goto_168
+
+    .line 871
+    :cond_10c
+    const-wide/16 v16, 0x0
+
+    cmpl-double v6, v12, v16
+
+    if-lez v6, :cond_167
+
+    cmpl-double v6, v14, v16
+
+    if-lez v6, :cond_167
+
+    cmpl-double v6, v4, v16
+
+    if-gtz v6, :cond_11b
+
+    goto :goto_167
+
+    .line 872
+    :cond_11b
     new-instance v6, Lorg/json/JSONObject;
 
     invoke-direct {v6}, Lorg/json/JSONObject;-><init>()V
 
-    .line 871
-    if-eqz v0, :cond_106
+    .line 873
+    if-eqz v0, :cond_125
 
     const-string v7, "short"
 
-    goto :goto_108
+    goto :goto_127
 
-    :cond_106
+    :cond_125
     const-string v7, "long"
 
-    :goto_108
+    :goto_127
     const-string v10, "side"
 
     invoke-virtual {v6, v10, v7}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 872
-    if-eqz v0, :cond_112
+    .line 874
+    if-eqz v0, :cond_131
 
     const-string v0, "SELL LIMIT"
 
-    goto :goto_114
+    goto :goto_133
 
-    :cond_112
+    :cond_131
     const-string v0, "BUY LIMIT"
 
-    :goto_114
+    :goto_133
     const-string v7, "orderKind"
 
     invoke-virtual {v6, v7, v0}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 873
+    .line 875
     const-string v0, "entry"
 
     invoke-virtual {v6, v0, v8, v9}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 874
+    .line 876
     const-string v0, "stopLoss"
 
     invoke-virtual {v6, v0, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 875
-    const-string v0, "takeProfit1"
-
-    invoke-virtual {v6, v0, v14, v15}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
-
-    .line 876
-    const-string v0, "takeProfit2"
-
-    invoke-virtual {v6, v0, v4, v5}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
-
     .line 877
-    const-string v0, "takeProfit3"
+    const-string v0, "takeProfit1"
 
     invoke-virtual {v6, v0, v12, v13}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
     .line 878
+    const-string v0, "takeProfit2"
+
+    invoke-virtual {v6, v0, v14, v15}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
+
+    .line 879
+    const-string v0, "takeProfit3"
+
+    invoke-virtual {v6, v0, v4, v5}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
+
+    .line 880
     const-string v0, "riskReward"
 
     const-wide v2, 0x3ffccccccccccccdL    # 1.8
 
     invoke-virtual {v6, v0, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 879
-    if-nez v1, :cond_141
+    .line 881
+    if-nez v1, :cond_160
 
     const-string v0, "intraday"
 
-    goto :goto_142
+    goto :goto_161
 
-    :cond_141
+    :cond_160
     move-object v0, v1
 
-    :goto_142
+    :goto_161
     const-string v1, "method"
 
     invoke-virtual {v6, v1, v0}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 880
+    .line 882
     return-object v6
 
-    .line 869
-    :cond_148
-    :goto_148
+    .line 871
+    :cond_167
+    :goto_167
     return-object v7
 
-    .line 868
-    :cond_149
-    :goto_149
+    .line 870
+    :cond_168
+    :goto_168
     return-object v7
 
-    .line 862
-    :cond_14a
-    :goto_14a
+    .line 864
+    :cond_169
+    :goto_169
     return-object v7
 
     .line 855
-    :cond_14b
-    :goto_14b
+    :cond_16a
+    :goto_16a
     return-object v7
 .end method
 

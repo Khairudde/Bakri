@@ -184,7 +184,7 @@ public final class McpCoinAssist {
             result.put("capabilities", new JSONObject().put("tools", new JSONObject()));
             JSONObject server = new JSONObject();
             server.put("name", "Analisis Pasar AI MCP");
-            server.put("version", "2.12.28");
+            server.put("version", "2.12.29");
             result.put("serverInfo", server);
             return rpcResult(id, result);
         }
@@ -467,7 +467,7 @@ public final class McpCoinAssist {
         params.put("capabilities", new JSONObject());
         JSONObject client = new JSONObject();
         client.put("name", "Analisis Pasar AI");
-        client.put("version", "2.12.28");
+        client.put("version", "2.12.29");
         params.put("clientInfo", client);
         return params;
     }
@@ -728,7 +728,7 @@ public final class McpCoinAssist {
             if (level == null) return vonisTahan(out, "Strategi statis gagal disusun dari harga live.");
             out.put("jebakan", false);
             out.put("keputusan", "rilis");
-            out.put("alasan", "Candle " + timeframe + " yang sedang berjalan dicek. Sinyal bukan jebakan.");
+            out.put("alasan", "Candle " + timeframe + " yang sedang berjalan dicek. Rencana statis disusun dari struktur candle, bukan salinan level live.");
             out.put("side", level.optString("side"));
             out.put("orderKind", level.optString("orderKind"));
             out.put("entry", level.optDouble("entry"));
@@ -856,7 +856,9 @@ public final class McpCoinAssist {
         double entry = jual ? live + atr * 0.15 : live - atr * 0.15;
         double batasSl = "scalping".equals(method) ? 0.018 : "swing".equals(method) ? 0.10 : 0.045;
         double batasTp = "scalping".equals(method) ? 0.06 : "swing".equals(method) ? 0.32 : 0.14;
-        double jarak = Math.min(atr * 1.2, entry * batasSl);
+        double minPct = "scalping".equals(method) ? 0.004 : "swing".equals(method) ? 0.018 : 0.009;
+        double jarak = Math.max(Math.max(atr * 1.2, atr), entry * minPct);
+        if (jarak > entry * batasSl) return null;
         double stop = jual ? entry + jarak : entry - jarak;
         double risk = Math.abs(entry - stop);
         if (!(entry > 0 && stop > 0 && risk > 0)) return null;

@@ -206,6 +206,7 @@ public final class AiPlanGate {
                 + "Level rencana statis harus mengikuti metode. Jangan menyalin harga live, entry live, SL live, atau TP live secara mentah. "
                 + "Harga live hanya acuan. Entry statis boleh berbeda dari harga live. "
                 + "R:R ke TP1 rencana statis minimal 1,80. Jangan memakai aturan R:R live yang lebih longgar. "
+                + "Jarak SL minimal " + minStopPct(method) + "% atau " + minStopAtr(method) + "x ATR. Jangan menempel dekat entry dan jangan menyalin level live. Sinyal live tetap berjalan. "
                 + "Jangan menjanjikan akurasi atau keuntungan. Jangan memakai HTML.\n"
                 + "Aset: " + plan.optString("symbol") + "\n"
                 + "Metode: " + method + "\n"
@@ -355,6 +356,7 @@ public final class AiPlanGate {
         String method = plan.optString("method", "intraday");
         double stopPct = Math.abs(stop - entry) / entry * 100.0;
         double targetPct = Math.abs(tp3 - entry) / entry * 100.0;
+        if (stopPct + 1e-9 < minStopPct(method)) return null;
         if (stopPct > maxStopPct(method) + 1e-9) return null;
         if (targetPct > maxTargetPct(method) + 1e-9) return null;
         double risk = Math.abs(entry - stop);
@@ -513,6 +515,17 @@ public final class AiPlanGate {
         return "BUY".equals(order) || "SELL".equals(order)
                 || "BUY LIMIT".equals(order) || "SELL LIMIT".equals(order)
                 || "BUY STOP".equals(order) || "SELL STOP".equals(order);
+    }
+
+    static double minStopPct(String method) {
+        if ("scalping".equals(method)) return 0.4;
+        if ("swing".equals(method)) return 1.8;
+        return 0.9;
+    }
+
+    static double minStopAtr(String method) {
+        if ("scalping".equals(method)) return 0.8;
+        return 1.0;
     }
 
     static double maxStopPct(String method) {
