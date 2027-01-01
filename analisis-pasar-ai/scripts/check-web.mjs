@@ -15,6 +15,9 @@ const checks = [
   ["sinyal pertama boleh notifikasi", !/br\(u\)\)\) continue/.test(js)],
   ["channel sinyal v3", /market_signals_v3/.test(js)],
   ["notifikasi langsung tanpa jeda 250ms", !/Date\.now\(\) \+ 250/.test(js)],
+  ["rencana terkunci entry satu harga", /label: `ENTRY`/.test(js) && /hargaEntryRencana\(e\)/.test(js)],
+  ["live tetap menampilkan rentang zona", /Zona Entry/.test(js) && /entryLow, W\.decimals/.test(js) && /entryHigh, W\.decimals/.test(js)],
+  ["tombol Update di pengaturan", /: `Update`/.test(js) && /function PembaruanAplikasi\(/.test(js) && /H\.jsx\(PembaruanAplikasi/.test(js)],
 ];
 
 let failed = false;
