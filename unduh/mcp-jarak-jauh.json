@@ -1,0 +1,4 @@
+{
+  "mcpUrl": "",
+  "catatan": "URL dasar MCP jarak jauh. Aplikasi menambahkan /mcp/<id>."
+}
