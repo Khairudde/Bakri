@@ -37,6 +37,7 @@ public final class MarketScanner {
             MarketMonitorStore.setLastScanAt(context, System.currentTimeMillis());
             return;
         }
+        LiveStaticPlan.resetBudget();
         List<JSONObject> scopedAssets = scopedAssets(loadConfig);
         if (scopedAssets.isEmpty()) {
             MarketMonitorStore.setLastScanAt(context, System.currentTimeMillis());
@@ -81,46 +82,137 @@ public final class MarketScanner {
         return arrayList;
     }
 
+    static final String[][] LIVE_METHODS = {
+            {"scalping", "15m", "1h", "SCALPING", "15m", "1H"},
+            {"intraday", "1h", "4h", "INTRADAY", "1H", "4H"},
+            {"swing", "1d", "1w", "SWING", "1D", "1W"},
+    };
+
     private static void evaluateAsset(Context context, JSONObject jSONObject) throws Exception {
-        List<SignalEngine.Candle> fetchYahoo;
-        List<SignalEngine.Candle> fetchYahoo2;
-        String optString = jSONObject.optString("id");
-        String optString2 = jSONObject.optString("symbol");
-        String optString3 = jSONObject.optString("category");
-        String optString4 = jSONObject.optString("yahoo");
-        String optString5 = jSONObject.optString("binanceSymbol");
-        boolean z = "crypto".equals(optString3) || optString4.endsWith("-USD");
-        if (z && optString5 != null && !optString5.isEmpty()) {
-            JSONObject loadConfig = MarketMonitorStore.loadConfig(context);
-            String readPreferred = CryptoExchangeRouter.readPreferred(loadConfig);
-            String readMarketType = CryptoMarketTypeRouter.readMarketType(loadConfig);
-            fetchYahoo = fetchCryptoCandles(jSONObject, optString5, "1h", readPreferred, readMarketType);
-            fetchYahoo2 = fetchCryptoCandles(jSONObject, optString5, "4h", readPreferred, readMarketType);
-        } else {
-            fetchYahoo = fetchYahoo(optString4, "60m", "3mo");
-            fetchYahoo2 = fetchYahoo(optString4, "1d", "1y");
-        }
-        SignalEngine.Result analyze = (!z || optString5 == null || optString5.isEmpty()) ? SignalEngine.analyze(fetchYahoo, fetchYahoo2, "1H", "1D") : SignalEngine.analyze(fetchYahoo, fetchYahoo2, "1H", "4H");
-        String lastBias = MarketMonitorStore.lastBias(context, optString);
-        boolean hydrated = MarketMonitorStore.hydrated(context, optString);
-        MarketMonitorStore.saveBias(context, optString, analyze.bias);
-        long currentTimeMillis = System.currentTimeMillis();
-        if (SignalEngine.shouldNotify(lastBias, analyze.bias, hydrated) && MarketMonitorStore.canNotify(context, optString, currentTimeMillis)) {
-            JSONObject loadConfig2 = MarketMonitorStore.loadConfig(context);
-            String readPreferred2 = z ? CryptoExchangeRouter.readPreferred(loadConfig2) : "macro";
-            String readMarketType2 = z ? CryptoMarketTypeRouter.readMarketType(loadConfig2) : "spot";
-            String str = readPreferred2;
-            String key = AlertDedupe.key(optString, str, readMarketType2, "1H", "-", "signal:" + analyze.bias);
-            if (AlertDedupe.claim(context, key, currentTimeMillis)) {
-                MarketMonitorStore.markNotified(context, optString, currentTimeMillis);
-                notifySignal(context, optString, optString2, analyze, jSONObject.optInt("decimals", 2), key, str, readMarketType2, currentTimeMillis);
+        String assetId = jSONObject.optString("id");
+        String symbol = jSONObject.optString("symbol");
+        String category = jSONObject.optString("category");
+        String yahoo = jSONObject.optString("yahoo");
+        String binanceSymbol = jSONObject.optString("binanceSymbol");
+        boolean crypto = "crypto".equals(category) || yahoo.endsWith("-USD");
+        JSONObject config = MarketMonitorStore.loadConfig(context);
+        String exchange = crypto ? CryptoExchangeRouter.readPreferred(config) : "macro";
+        String marketType = crypto ? CryptoMarketTypeRouter.readMarketType(config) : "spot";
+        for (int m = 0; m < LIVE_METHODS.length; m++) {
+            String method = LIVE_METHODS[m][0];
+            String entryIv = LIVE_METHODS[m][1];
+            String htfIv = LIVE_METHODS[m][2];
+            String label = LIVE_METHODS[m][3] + " " + LIVE_METHODS[m][4];
+            String tfLabel = LIVE_METHODS[m][4];
+            String htfLabel = LIVE_METHODS[m][5];
+            try {
+                List<SignalEngine.Candle> entryCandles;
+                List<SignalEngine.Candle> htfCandles;
+                if (crypto && binanceSymbol != null && !binanceSymbol.isEmpty()) {
+                    entryCandles = fetchCryptoCandles(jSONObject, binanceSymbol, entryIv, exchange, marketType);
+                    try {
+                        htfCandles = fetchCryptoCandles(jSONObject, binanceSymbol, htfIv, exchange, marketType);
+                    } catch (Exception unused) {
+                        htfCandles = entryCandles;
+                    }
+                } else {
+                    entryCandles = fetchYahooInterval(yahoo, tfLabel);
+                    try {
+                        htfCandles = fetchYahooInterval(yahoo, htfLabel);
+                    } catch (Exception unused) {
+                        htfCandles = entryCandles;
+                    }
+                }
+                SignalEngine.Result analyze = SignalEngine.analyze(entryCandles, htfCandles, tfLabel, htfLabel);
+                String biasKey = assetId + "::" + method;
+                String lastBias = MarketMonitorStore.lastBias(context, biasKey);
+                boolean hydrated = MarketMonitorStore.hydrated(context, biasKey);
+                MarketMonitorStore.saveBias(context, biasKey, analyze.bias);
+                long now = System.currentTimeMillis();
+                if (SignalEngine.shouldNotify(lastBias, analyze.bias, hydrated) && MarketMonitorStore.canNotify(context, biasKey, now)) {
+                    String key = AlertDedupe.key(assetId, exchange, marketType, label, "-", "signal:" + method + ":" + analyze.bias);
+                    if (AlertDedupe.claim(context, key, now)) {
+                        MarketMonitorStore.markNotified(context, biasKey, now);
+                        notifySignal(context, assetId, symbol, analyze, jSONObject.optInt("decimals", 2), key, exchange, marketType, now, label);
+                    }
+                    LiveStaticPlan.consider(context, jSONObject, method, exchange, marketType, analyze, entryCandles);
+                }
+            } catch (Exception unused) {
+            }
+            try {
+                Thread.sleep(120L);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
             }
         }
     }
 
+    static List<SignalEngine.Candle> loadCandles(Context context, JSONObject asset, String interval) throws Exception {
+        String category = asset.optString("category");
+        String yahoo = asset.optString("yahoo");
+        String binanceSymbol = asset.optString("binanceSymbol");
+        boolean crypto = "crypto".equals(category) || yahoo.endsWith("-USD");
+        if (crypto && binanceSymbol != null && !binanceSymbol.isEmpty()) {
+            JSONObject config = MarketMonitorStore.loadConfig(context);
+            return fetchCryptoCandles(
+                    asset,
+                    binanceSymbol,
+                    interval,
+                    CryptoExchangeRouter.readPreferred(config),
+                    CryptoMarketTypeRouter.readMarketType(config));
+        }
+        return fetchYahooInterval(yahoo, interval);
+    }
+
+    private static List<SignalEngine.Candle> fetchYahooInterval(String yahoo, String timeframe) throws Exception {
+        if ("15m".equals(timeframe) || "15m".equalsIgnoreCase(timeframe)) {
+            return fetchYahoo(yahoo, "15m", "10d");
+        }
+        if ("1H".equals(timeframe) || "1h".equals(timeframe)) {
+            return fetchYahoo(yahoo, "60m", "3mo");
+        }
+        if ("4H".equals(timeframe) || "4h".equals(timeframe)) {
+            return resample4h(fetchYahoo(yahoo, "60m", "6mo"));
+        }
+        if ("1W".equals(timeframe) || "1w".equals(timeframe)) {
+            return fetchYahoo(yahoo, "1wk", "5y");
+        }
+        if ("5m".equals(timeframe)) {
+            return fetchYahoo(yahoo, "5m", "60d");
+        }
+        if ("1m".equals(timeframe)) {
+            return fetchYahoo(yahoo, "1m", "7d");
+        }
+        return fetchYahoo(yahoo, "1d", "1y");
+    }
+
+    private static List<SignalEngine.Candle> resample4h(List<SignalEngine.Candle> hourly) {
+        java.util.ArrayList<SignalEngine.Candle> out = new java.util.ArrayList<SignalEngine.Candle>();
+        int i = 0;
+        while (i < hourly.size()) {
+            SignalEngine.Candle first = hourly.get(i);
+            double high = first.high;
+            double low = first.low;
+            double close = first.close;
+            int count = 0;
+            while (i < hourly.size() && count < 4) {
+                SignalEngine.Candle candle = hourly.get(i);
+                high = Math.max(high, candle.high);
+                low = Math.min(low, candle.low);
+                close = candle.close;
+                count++;
+                i++;
+            }
+            if (count == 4) {
+                out.add(new SignalEngine.Candle(first.open, high, low, close));
+            }
+        }
+        return out;
+    }
+
     private static List<SignalEngine.Candle> fetchCryptoCandles(JSONObject jSONObject, String str, String str2, String str3, String str4) throws Exception {
-        List<SignalEngine.Candle> fetchExchangeCandles;
-        List<SignalEngine.Candle> fetchFuturesCandles;
+        List<SignalEngine.Candle> fetchExchangeCandles = null;
+        List<SignalEngine.Candle> fetchFuturesCandles = null;
         Exception e = null;
         if ("futures".equals(str4)) {
             Iterator<String> it = CryptoMarketTypeRouter.futuresCandleSources(str3).iterator();
@@ -130,7 +222,7 @@ public final class MarketScanner {
                 } catch (Exception e2) {
                     e = e2;
                 }
-                if (fetchFuturesCandles.size() >= 50) {
+                if (fetchFuturesCandles != null && fetchFuturesCandles.size() >= 50) {
                     return fetchFuturesCandles;
                 }
             }
@@ -142,7 +234,7 @@ public final class MarketScanner {
             } catch (Exception e3) {
                 e = e3;
             }
-            if (fetchExchangeCandles.size() >= 50) {
+            if (fetchExchangeCandles != null && fetchExchangeCandles.size() >= 50) {
                 return fetchExchangeCandles;
             }
         }
@@ -162,6 +254,15 @@ public final class MarketScanner {
             }
             if ("15m".equals(str2)) {
                 return fetchYahoo(optString, "15m", "10d");
+            }
+            if ("4h".equals(str2)) {
+                return resample4h(fetchYahoo(optString, "60m", "6mo"));
+            }
+            if ("1w".equals(str2)) {
+                return fetchYahoo(optString, "1wk", "5y");
+            }
+            if ("1d".equals(str2)) {
+                return fetchYahoo(optString, "1d", "1y");
             }
             return "1h".equals(str2) ? fetchYahoo(optString, "60m", "3mo") : fetchYahoo(optString, "1d", "1y");
         } catch (Exception e4) {
@@ -297,7 +398,7 @@ public final class MarketScanner {
     }
 
     private static List<SignalEngine.Candle> fetchBybit(String str, String str2) throws Exception {
-        JSONArray jSONArray = new JSONObject(httpGet("https://api.bybit.com/v5/market/kline?category=spot&symbol=" + str + "&interval=" + ("1m".equals(str2) ? "1" : "5m".equals(str2) ? "5" : "15m".equals(str2) ? "15" : "4h".equals(str2) ? "240" : "1d".equals(str2) ? "D" : "60") + "&limit=200")).getJSONObject("result").getJSONArray("list");
+        JSONArray jSONArray = new JSONObject(httpGet("https://api.bybit.com/v5/market/kline?category=spot&symbol=" + str + "&interval=" + ("1m".equals(str2) ? "1" : "5m".equals(str2) ? "5" : "15m".equals(str2) ? "15" : "4h".equals(str2) ? "240" : "1d".equals(str2) ? "D" : "1w".equals(str2) ? "W" : "60") + "&limit=200")).getJSONObject("result").getJSONArray("list");
         ArrayList arrayList = new ArrayList();
         for (int length = jSONArray.length() - 1; length >= 0; length--) {
             JSONArray jSONArray2 = jSONArray.getJSONArray(length);
@@ -316,7 +417,7 @@ public final class MarketScanner {
             if (!"5m".equals(str2)) {
                 str3 = "15m";
                 if (!"15m".equals(str2)) {
-                    str3 = "4h".equals(str2) ? "4H" : "1d".equals(str2) ? "1D" : "1H";
+                    str3 = "4h".equals(str2) ? "4H" : "1d".equals(str2) ? "1D" : "1w".equals(str2) ? "1W" : "1H";
                 }
             }
         }
@@ -333,7 +434,7 @@ public final class MarketScanner {
     }
 
     private static List<SignalEngine.Candle> fetchBitget(String str, String str2) throws Exception {
-        JSONArray jSONArray = new JSONObject(httpGet("https://api.bitget.com/api/v2/spot/market/candles?symbol=" + str + "&granularity=" + ("1m".equals(str2) ? "1min" : "5m".equals(str2) ? "5min" : "15m".equals(str2) ? "15min" : "4h".equals(str2) ? "4h" : "1d".equals(str2) ? "1day" : "1h") + "&limit=200")).getJSONArray("data");
+        JSONArray jSONArray = new JSONObject(httpGet("https://api.bitget.com/api/v2/spot/market/candles?symbol=" + str + "&granularity=" + ("1m".equals(str2) ? "1min" : "5m".equals(str2) ? "5min" : "15m".equals(str2) ? "15min" : "4h".equals(str2) ? "4h" : "1d".equals(str2) ? "1day" : "1w".equals(str2) ? "1week" : "1h") + "&limit=200")).getJSONArray("data");
         ArrayList arrayList = new ArrayList();
         for (int i = 0; i < jSONArray.length(); i++) {
             JSONArray jSONArray2 = jSONArray.getJSONArray(i);
@@ -356,7 +457,7 @@ public final class MarketScanner {
                     if (!"4h".equals(str2)) {
                         str3 = "1d";
                         if (!"1d".equals(str2)) {
-                            str3 = "1h";
+                            str3 = "1w".equals(str2) ? "7d" : "1h";
                         }
                     }
                 }
@@ -530,15 +631,15 @@ public final class MarketScanner {
         }
     }
 
-    private static void notifySignal(Context context, String str, String str2, SignalEngine.Result result, int i, String str3, String str4, String str5, long j) {
+    private static void notifySignal(Context context, String str, String str2, SignalEngine.Result result, int i, String str3, String str4, String str5, long j, String timeframe) {
         ensureSignalChannel(context);
         Intent intent = new Intent(context, (Class<?>) MainActivity.class);
         intent.setFlags(603979776);
-        NotificationTarget.apply(intent, NotificationTarget.liveExtras(str, str2, str4, str5, "1H", result.bias, j));
+        NotificationTarget.apply(intent, NotificationTarget.liveExtras(str, str2, str4, str5, timeframe, result.bias, j));
         int notificationId = AlertDedupe.notificationId(str3);
         PendingIntent activity = PendingIntent.getActivity(context, notificationId, intent, 201326592);
         String format = String.format(Locale.US, "Harga %s · Entry %s · SL %s · TP1 %s", format(result.price, i), format(result.entry, i), format(result.stopLoss, i), format(result.takeProfit1, i));
-        NotificationCompat.Builder contentIntent = new NotificationCompat.Builder(context, SIGNAL_CHANNEL).setSmallIcon(android.R.drawable.stat_notify_more).setContentTitle(NotificationCopy.liveTitle(str2, "1H", result.bias)).setContentText(format).setStyle(new NotificationCompat.BigTextStyle().bigText(format)).setPriority(1).setCategory(NotificationCompat.CATEGORY_ALARM).setVisibility(1).setDefaults(-1).setAutoCancel(true).setContentIntent(activity);
+        NotificationCompat.Builder contentIntent = new NotificationCompat.Builder(context, SIGNAL_CHANNEL).setSmallIcon(android.R.drawable.stat_notify_more).setContentTitle(NotificationCopy.liveTitle(str2, timeframe, result.bias)).setContentText(format).setStyle(new NotificationCompat.BigTextStyle().bigText(format)).setPriority(1).setCategory(NotificationCompat.CATEGORY_ALARM).setVisibility(1).setDefaults(-1).setAutoCancel(true).setContentIntent(activity);
         NotificationManager notificationManager = (NotificationManager) context.getSystemService("notification");
         if (notificationManager != null) {
             notificationManager.notify(notificationId, contentIntent.build());

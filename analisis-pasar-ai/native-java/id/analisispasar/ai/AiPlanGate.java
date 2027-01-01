@@ -49,6 +49,24 @@ public final class AiPlanGate {
         }
     }
 
+    public static JSONObject reviewSignal(JSONObject plan, List<SignalEngine.Candle> candles) {
+        if (plan == null) return null;
+        try {
+            if ("hold".equals(plan.optString("status", ""))) {
+                plan.put("status", "waiting");
+                plan.put("entry", 0);
+                plan.put("stopLoss", 0);
+                plan.put("takeProfit1", 0);
+                plan.put("takeProfit2", 0);
+                plan.put("takeProfit3", 0);
+                plan.put("entryLow", 0);
+                plan.put("entryHigh", 0);
+            }
+        } catch (Exception unused) {
+        }
+        return applyRenewed(plan, candles);
+    }
+
     public static JSONObject applyRenewed(JSONObject plan, List<SignalEngine.Candle> candles) {
         if (plan == null) return null;
         Context context = BOUND.get();
@@ -57,7 +75,9 @@ public final class AiPlanGate {
             String status = plan.optString("status", "");
             if ("hold".equals(status)) return plan;
             JSONObject settings = loadSettings(context);
-            if (!hasKey(settings)) return plan;
+            if (!hasKey(settings)) {
+                return hold(plan, "Isi kunci AI di Pengaturan sebelum rencana statis dirilis.");
+            }
             JSONObject verdict = askAi(settings, plan, candles);
             if (verdict == null) {
                 return hold(plan, "Pemeriksaan AI gagal. Rencana baru tidak dirilis.");
@@ -150,13 +170,21 @@ public final class AiPlanGate {
                         .append(c.close);
             }
         }
-        return "Anda analis pasar. Nilai candle, tentukan apakah setup ini jebakan atau peluang asli. "
-                + "Jika peluang asli, tentukan sisi open posisi, harga entry, SL, dan TP. "
+        String method = plan.optString("method", "intraday");
+        return "Anda analis pasar. Nilai candle metode ini, tentukan apakah sinyal live ini jebakan atau peluang asli untuk rencana statis. "
+                + "Jika peluang asli, susun strategi rencana statis: sisi open, harga entry, SL, dan TP sesuai metode. "
+                + "Level rencana statis harus mengikuti metode. Jangan menyalin harga live, entry live, SL live, atau TP live secara mentah. "
+                + "Harga live hanya acuan. Entry statis boleh berbeda dari harga live. "
+                + "R:R ke TP1 rencana statis minimal 1,80. Jangan memakai aturan R:R live yang lebih longgar. "
                 + "Jangan menjanjikan akurasi atau keuntungan. Jangan memakai HTML.\n"
                 + "Aset: " + plan.optString("symbol") + "\n"
-                + "Metode: " + plan.optString("method") + "\n"
+                + "Metode: " + method + "\n"
                 + "Timeframe entry: " + plan.optString("timeframe") + "\n"
                 + "Timeframe tren: " + plan.optString("trendTimeframe") + "\n"
+                + "Batas SL metode: " + maxStopPct(method) + "%\n"
+                + "Batas TP3 metode: " + maxTargetPct(method) + "%\n"
+                + "Harga live saat sinyal: " + plan.optDouble("livePrice") + "\n"
+                + "Sinyal live: " + plan.optString("liveBias") + "\n"
                 + "Sisi mesin: " + plan.optString("side") + "\n"
                 + "Order mesin: " + plan.optString("orderKind") + "\n"
                 + "Zona mesin: " + plan.optDouble("entryLow") + " - " + plan.optDouble("entryHigh") + "\n"
@@ -282,8 +310,12 @@ public final class AiPlanGate {
         double tp2 = number(verdict, "takeProfit2", number(verdict, "tp2", plan.optDouble("takeProfit2")));
         double tp3 = number(verdict, "takeProfit3", number(verdict, "tp3", plan.optDouble("takeProfit3")));
         if (!(entry > 0 && stop > 0 && tp1 > 0 && tp2 > 0 && tp3 > 0)) return null;
-        double low = Math.min(plan.optDouble("entryLow", entry), entry);
-        double high = Math.max(plan.optDouble("entryHigh", entry), entry);
+        double planLow = plan.optDouble("entryLow", entry);
+        double planHigh = plan.optDouble("entryHigh", entry);
+        if (!(planLow > 0)) planLow = entry;
+        if (!(planHigh > 0)) planHigh = entry;
+        double low = Math.min(planLow, entry);
+        double high = Math.max(planHigh, entry);
         if ("long".equals(side)) {
             if (!(stop < low && tp1 > high && tp2 > tp1 && tp3 > tp2)) return null;
         } else {
@@ -298,6 +330,17 @@ public final class AiPlanGate {
         double reward = Math.abs(tp1 - entry);
         double rr = risk > 0 ? reward / risk : 0;
         if (rr + 1e-8 < 1.8) return null;
+        double livePrice = plan.optDouble("livePrice", 0);
+        double liveStop = plan.optDouble("liveStop", 0);
+        double liveTp = plan.optDouble("liveTakeProfit1", 0);
+        if (livePrice > 0 && liveStop > 0 && liveTp > 0) {
+            double tol = Math.max(Math.abs(livePrice) * 0.0002, 1e-8);
+            if (Math.abs(entry - livePrice) <= tol
+                    && Math.abs(stop - liveStop) <= tol
+                    && Math.abs(tp1 - liveTp) <= tol) {
+                return null;
+            }
+        }
         String order = verdict.optString("orderKind", "").trim().toUpperCase(Locale.US);
         if (!validOrder(order)) order = "long".equals(side) ? "BUY" : "SELL";
         plan.put("side", side);
