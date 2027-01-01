@@ -1455,7 +1455,7 @@
 
     .line 134
     :cond_1
-    move-object v5, p3
+    move-object v6, p3
 
     invoke-static {p3}, Lid/analisispasar/ai/CryptoExchangeRouter;->candleSources(Ljava/lang/String;)Ljava/util/List;
 
@@ -1505,11 +1505,11 @@
 
     .line 143
     :cond_3
-    if-eqz v5, :cond_yahoo
+    if-eqz v6, :cond_yahoo
 
     const-string p1, "auto"
 
-    invoke-virtual {p1, v5}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    invoke-virtual {p1, v6}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
     move-result p1
 

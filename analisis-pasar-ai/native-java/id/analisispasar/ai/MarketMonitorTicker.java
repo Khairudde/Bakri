@@ -27,7 +27,7 @@ public final class MarketMonitorTicker {
                 }
                 MarketMonitorAlarms.scheduleNext(context);
                 MarketMonitorScanCycle.run(context);
-            } catch (Exception unused) {
+            } catch (Throwable unused) {
             }
             if (started) {
                 HANDLER.postDelayed(this, MarketMonitorAlarms.SCAN_INTERVAL_MS);

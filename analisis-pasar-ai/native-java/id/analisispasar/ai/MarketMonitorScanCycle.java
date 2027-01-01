@@ -37,7 +37,7 @@ public final class MarketMonitorScanCycle {
         try {
             host.acquireWakeLock();
             host.scan();
-        } catch (Exception unused) {
+        } catch (Throwable unused) {
         } finally {
             try {
                 if (host.wakeLockHeld()) {
@@ -171,11 +171,11 @@ public final class MarketMonitorScanCycle {
                 long lastScanAt = MarketMonitorStore.lastScanAt(app);
                 try {
                     MarketScanner.scanOnce(app);
-                } catch (Exception unused) {
+                } catch (Throwable unused) {
                 }
                 try {
                     LockedPlanMonitor.evaluateAll(app, lastScanAt);
-                } catch (Exception unused) {
+                } catch (Throwable unused) {
                 }
             }
             MarketMonitorStore.setLastScanAt(app, System.currentTimeMillis());

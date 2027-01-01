@@ -1,5 +1,5 @@
 version: 2.12.1
-apkFileName: analisis-pasar-ai-v2.12.15.apk
+apkFileName: analisis-pasar-ai-v2.12.16.apk
 usesFramework:
   ids:
   - 1
@@ -9,8 +9,8 @@ sdkInfo:
 packageInfo:
   forcedPackageId: 127
 versionInfo:
-  versionCode: 40
-  versionName: 2.12.15
+  versionCode: 41
+  versionName: 2.12.16
 doNotCompress:
 - arsc
 - png

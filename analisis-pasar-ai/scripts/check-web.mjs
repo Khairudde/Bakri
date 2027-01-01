@@ -19,7 +19,7 @@ const checks = [
   ["live tetap menampilkan rentang zona", /Zona Entry/.test(js) && /entryLow, W\.decimals/.test(js) && /entryHigh, W\.decimals/.test(js)],
   ["tombol Update di pengaturan", /: `Update`/.test(js) && /function PembaruanAplikasi\(/.test(js) && /H\.jsx\(PembaruanAplikasi/.test(js)],
   ["update di dalam aplikasi", /AppUpdate\.unduhDanPasang/.test(js) && /Buka ulang aplikasi/.test(js) && !/bukaTautanLuar\(n\.apkUrl\)/.test(js)],
-  ["versi 2.12.15", /APA_VERSI = `2\.12\.15`/.test(js) && /APA_KODE = 40/.test(js)],
+  ["versi 2.12.16", /APA_VERSI = `2\.12\.16`/.test(js) && /APA_KODE = 41/.test(js)],
   ["broker MT5 abu-abu jika tanpa MT5", /brokerPunyaMt5/.test(js) && /Tanpa MT5/.test(js) && /LoginMt5/.test(js)],
   ["harga broker tidak dicampur", /return r \? e\.filter\(\(e\) => n\.has\(e\.name\)\) : e;/.test(js)],
   ["login MT5 disimpan di HP", /apa\.mt5Akun/.test(js) && /Simpan login MT5/.test(js)],
@@ -50,5 +50,17 @@ for (const file of [
     process.stderr.write(r.stderr || "");
   }
 }
+
+const scannerSmali = fs.readFileSync(
+  path.join(root, "android/smali/id/analisispasar/ai/MarketScanner.smali"),
+  "utf8",
+);
+const scannerOk =
+  /:cond_1\n    move-object v6, p3/.test(scannerSmali) &&
+  /:cond_3\n    if-eqz v6, :cond_yahoo/.test(scannerSmali) &&
+  /invoke-virtual \{p1, v6\}, Ljava\/lang\/String;->equals/.test(scannerSmali) &&
+  !/:cond_3\n    if-eqz v5, :cond_yahoo/.test(scannerSmali);
+console.log(`${scannerOk ? "OK" : "GAGAL"}  MarketScanner simpan broker di v6`);
+if (!scannerOk) failed = true;
 
 if (failed) process.exit(1);
