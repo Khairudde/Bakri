@@ -1,4 +1,4 @@
 {
-  "mcpUrl": "",
+  "mcpUrl": "https://mcp-jarak-jauh.apps.grok.bot",
   "catatan": "URL dasar MCP jarak jauh. Aplikasi menambahkan /mcp/<id>."
 }
