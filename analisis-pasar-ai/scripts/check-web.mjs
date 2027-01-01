@@ -19,7 +19,9 @@ const checks = [
   ["live tetap menampilkan rentang zona", /Zona Entry/.test(js) && /entryLow, W\.decimals/.test(js) && /entryHigh, W\.decimals/.test(js)],
   ["tombol Update di pengaturan", /: `Update`/.test(js) && /function PembaruanAplikasi\(/.test(js) && /H\.jsx\(PembaruanAplikasi/.test(js)],
   ["update di dalam aplikasi", /AppUpdate\.unduhDanPasang/.test(js) && /Buka ulang aplikasi/.test(js) && !/bukaTautanLuar\(n\.apkUrl\)/.test(js)],
-  ["versi 2.12.19", /APA_VERSI = `2\.12\.19`/.test(js) && /APA_KODE = 44/.test(js)],
+  ["versi 2.12.20", /APA_VERSI = `2\.12\.20`/.test(js) && /APA_KODE = 45/.test(js)],
+  ["scan otomatis tiga metode", /METODE_SCAN_LIVE/.test(js) && /method: `scalping`/.test(js) && /timeframe: `15m`/.test(js) && /method: `swing`/.test(js) && /timeframe: `1D`/.test(js)],
+  ["notifikasi menyebut metode", /labelScanLive\(metode\)/.test(js) && /SCALPING/.test(js) && /INTRADAY/.test(js) && /SWING/.test(js)],
   ["daftar koin mengikuti broker", /async function muatDaftarKoinBroker\(/.test(js) && /function koinBawaan\(/.test(js)],
   ["tab Crypto Forex Emas Indeks tetap", /\{ id: `crypto`, label: `Crypto` \}/.test(js) && /\{ id: `forex`, label: `Forex` \}/.test(js) && /\{ id: `emas`, label: `Emas` \}/.test(js) && /\{ id: `indeks`, label: `Indeks` \}/.test(js)],
   ["pilih broker tidak tertimpa toast", /function bolehBrokerUntukPasar\(/.test(js) && /bolehBrokerUntukPasar\(e, y\)/.test(js) && !/function cr\(e, t\)/.test(js) && !/\bcr\(e, y\)/.test(js)],
@@ -30,7 +32,9 @@ const checks = [
   ["kalibrasi MT5 lama tetap ada", /Kalibrasi MT5/.test(js) && /apa\.mt5Offsets/.test(js)],
   ["scan latar tidak menunggu UI", /Pantau 24 Jam/.test(js)],
   ["gerbang AI jebakan", /async function gerbangRencanaAi\(/.test(js) && /Rencana baru tidak dirilis/.test(js) && /jebakan/.test(js)],
-  ["kunci kosong tidak memblokir mesin", /if \(!es\(e\.settings\)\) return \{ lepas: !0/.test(js)],
+  ["kunci kosong tidak merilis rencana statis", /Isi kunci AI di Pengaturan sebelum rencana statis dirilis/.test(js) && !/if \(!es\(e\.settings\)\) return \{ lepas: !0/.test(js)],
+  ["AI tidak menyalin harga live", /salinanHargaLive/.test(js) && /Jangan menyalin harga live/.test(js)],
+  ["R:R rencana terkunci tetap 1,80", /e \+ 1e-8 >= 1\.8/.test(js) && /di bawah 1,80/.test(js)],
 ];
 
 let failed = false;
@@ -61,11 +65,22 @@ const scannerSmali = fs.readFileSync(
   "utf8",
 );
 const scannerOk =
-  /:cond_1\n    move-object v6, p3/.test(scannerSmali) &&
-  /:cond_3\n    if-eqz v6, :cond_yahoo/.test(scannerSmali) &&
-  /invoke-virtual \{p1, v6\}, Ljava\/lang\/String;->equals/.test(scannerSmali) &&
-  !/:cond_3\n    if-eqz v5, :cond_yahoo/.test(scannerSmali);
-console.log(`${scannerOk ? "OK" : "GAGAL"}  MarketScanner simpan broker di v6`);
+  /LiveStaticPlan/.test(scannerSmali) &&
+  /SCALPING/.test(scannerSmali) &&
+  /INTRADAY/.test(scannerSmali) &&
+  /SWING/.test(scannerSmali) &&
+  !/liveTitle\(str2, "1H"/.test(scannerSmali);
+console.log(`${scannerOk ? "OK" : "GAGAL"}  MarketScanner scan tiga metode`);
 if (!scannerOk) failed = true;
+
+const gateSmali = fs.readFileSync(
+  path.join(root, "android/smali/id/analisispasar/ai/AiPlanGate.smali"),
+  "utf8",
+);
+const gateOk =
+  /Isi kunci AI di Pengaturan sebelum rencana statis dirilis/.test(gateSmali) &&
+  /reviewSignal/.test(gateSmali);
+console.log(`${gateOk ? "OK" : "GAGAL"}  gerbang AI menahan rencana tanpa kunci`);
+if (!gateOk) failed = true;
 
 if (failed) process.exit(1);
