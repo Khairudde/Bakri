@@ -16258,10 +16258,11 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.11`,
-  APA_KODE = 36,
+var APA_VERSI = `2.12.12`,
+  APA_KODE = 37,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
+    `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/ai-jebakan-rencana-518c/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/entry-zona-satu-harga-5320/unduh/versi.json`,
   ];
 function bandingVersi(e, t) {
@@ -17049,6 +17050,7 @@ var ta = r(`MarketMonitor`, {
       requestExactAlarmPermission: async () => void 0,
       openXiaomiAutostart: async () => void 0,
       syncLockedPlans: async () => void 0,
+      syncAiSettings: async () => void 0,
       getLockedPlans: async () => ({ plansJson: `{}` }),
       getPlanRecap: async () => ({ recapJson: `[]` }),
       clearPlanRecap: async () => void 0,
@@ -17122,6 +17124,12 @@ async function ua(e) {
   if (h.isNativePlatform())
     try {
       await ta.syncLockedPlans({ plansJson: e });
+    } catch {}
+}
+async function syncAiKeNative(e) {
+  if (h.isNativePlatform())
+    try {
+      await ta.syncAiSettings({ settingsJson: JSON.stringify(e ?? {}) });
     } catch {}
 }
 async function da(e) {
@@ -18984,7 +18992,7 @@ function nu({
         H.jsx(`p`, {
           className: `muted mt-2 text-sm`,
           children: t
-            ? `Mengunci rencana dari candle live…`
+            ? `Memeriksa candle sebelum merilis rencana…`
             : `Rencana terkunci belum tersedia.`,
         }),
       ],
@@ -21997,6 +22005,215 @@ async function Ep(e) {
     return t;
   }
 }
+
+function angkaAi(e, t) {
+  let n = typeof e == `number` ? e : Number(e);
+  return Number.isFinite(n) && n > 0 ? n : t;
+}
+function bacaVonisAi(e) {
+  if (!e || typeof e != `string`) return null;
+  let t = e.replace(/```json|```/g, ``).trim(),
+    n = t.indexOf(`{`),
+    r = t.lastIndexOf(`}`);
+  if (n < 0 || r <= n) return null;
+  try {
+    return JSON.parse(t.slice(n, r + 1));
+  } catch {
+    return null;
+  }
+}
+function vonisJebakan(e) {
+  if (!e || typeof e != `object`) return !0;
+  if (e.jebakan === !0) return !0;
+  let t = String(e.jebakan ?? ``)
+      .trim()
+      .toLowerCase(),
+    n = String(e.keputusan ?? ``)
+      .trim()
+      .toLowerCase();
+  return (
+    t === `true` ||
+    t === `ya` ||
+    t === `yes` ||
+    t === `1` ||
+    n.includes(`jebakan`) ||
+    n.includes(`tunggu`) ||
+    n.includes(`tolak`) ||
+    n === `trap`
+  );
+}
+function promptJebakanAi(e) {
+  return [
+    `Anda analis pasar. Nilai candle, tentukan apakah setup ini jebakan atau peluang asli.`,
+    `Jika peluang asli, tentukan sisi open posisi, harga entry, SL, dan TP.`,
+    `Jangan menjanjikan akurasi atau keuntungan. Jangan memakai HTML.`,
+    `Aset: ${e.symbol}`,
+    `Metode: ${e.method}`,
+    `Sisi mesin: ${e.levels.side}`,
+    `Order mesin: ${e.levels.orderKind}`,
+    `Zona mesin: ${e.levels.entryLow} - ${e.levels.entryHigh}`,
+    `Entry mesin: ${e.levels.entry}`,
+    `SL mesin: ${e.levels.stopLoss}`,
+    `TP mesin: ${e.levels.takeProfit1}, ${e.levels.takeProfit2}, ${e.levels.takeProfit3}`,
+    `Candle (waktu:open/high/low/close): ${e.candles
+      .slice(-16)
+      .map((e) => `${e.time}:${e.open}/${e.high}/${e.low}/${e.close}`)
+      .join(` | `)}`,
+    `Balas HANYA JSON valid tanpa markdown:`,
+    `{"jebakan":false,"keputusan":"rilis","alasan":"...","side":"long|short","orderKind":"BUY|SELL|BUY LIMIT|SELL LIMIT|BUY STOP|SELL STOP","entry":0,"stopLoss":0,"takeProfit1":0,"takeProfit2":0,"takeProfit3":0,"notes":["..."],"rules":["..."]}`,
+    `jebakan true jika false break, stop hunt, atau setup tanggung. keputusan rilis hanya jika peluang asli.`,
+  ].join(`
+`);
+}
+async function mintaVonisAi(e, t) {
+  if (Ca(e.provider))
+    return vo(
+      e,
+      ro(wa(e).model, `Balas hanya JSON. Jangan menjanjikan keuntungan.`, t),
+    );
+  let n = e.geminiKey.trim();
+  if (!n) throw Error(`Kunci API Gemini belum diisi.`);
+  let r = (
+    await ya(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(n)}`,
+      { contents: [{ parts: [{ text: t }] }] },
+    )
+  ).candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+  if (!r) throw Error(`Gemini tidak mengembalikan tinjauan.`);
+  return r;
+}
+function terapkanLevelAi(e, t, n) {
+  let r = String(t.side ?? e.side)
+      .trim()
+      .toLowerCase() === `short`
+      ? `short`
+      : `long`,
+    i = angkaAi(t.entry, e.entry),
+    a = angkaAi(t.stopLoss ?? t.sl, e.stopLoss),
+    o = angkaAi(t.takeProfit1 ?? t.tp1, e.takeProfit1),
+    s = angkaAi(t.takeProfit2 ?? t.tp2, e.takeProfit2),
+    c = angkaAi(t.takeProfit3 ?? t.tp3, e.takeProfit3);
+  if (!(i > 0 && a > 0 && o > 0 && s > 0 && c > 0)) return null;
+  let l = Math.min(e.entryLow, i),
+    u = Math.max(e.entryHigh, i);
+  if (
+    fc(n, {
+      side: r,
+      entryLow: l,
+      entryHigh: u,
+      stopLoss: a,
+      takeProfit1: o,
+      takeProfit2: s,
+      takeProfit3: c,
+    })
+  )
+    return null;
+  let d = String(t.orderKind ?? ``)
+      .trim()
+      .toUpperCase(),
+    f = vc.includes(d) ? d : r === `long` ? `BUY` : `SELL`;
+  return {
+    ...e,
+    side: r,
+    orderKind: f,
+    entry: i,
+    triggerPrice: i,
+    entryLow: l,
+    entryHigh: u,
+    stopLoss: a,
+    takeProfit1: o,
+    takeProfit2: s,
+    takeProfit3: c,
+    riskReward: uc(r, l, u, a, o),
+  };
+}
+async function gerbangRencanaAi(e) {
+  if (!es(e.settings)) return { lepas: !0, levels: e.levels, notes: e.notes, rules: e.rules, source: `technical`, sourceLabel: `Mesin Teknikal` };
+  try {
+    let t = bacaVonisAi(await Sp(mintaVonisAi(e.settings, promptJebakanAi(e)), 12e3));
+    if (!t) return { lepas: !1, alasan: `Pemeriksaan AI gagal. Rencana baru tidak dirilis.` };
+    if (vonisJebakan(t)) {
+      let e = String(t.alasan ?? ``).trim();
+      return {
+        lepas: !1,
+        alasan: e
+          ? `AI menilai jebakan: ${e}`
+          : `AI menilai setup ini jebakan. Rencana tidak dirilis.`,
+      };
+    }
+    let n = terapkanLevelAi(e.levels, t, e.method);
+    if (!n)
+      return {
+        lepas: !1,
+        alasan: `Level dari AI tidak lolos validasi. Rencana baru tidak dirilis.`,
+      };
+    let r = bp(t.notes),
+      i = bp(t.rules);
+    return {
+      lepas: !0,
+      levels: n,
+      notes: r.length > 0 ? r : e.notes,
+      rules: i.length > 0 ? i : e.rules,
+      source: `ai`,
+      sourceLabel: `AI · ${vp(e.settings)}`,
+      alasan: String(t.alasan ?? ``).trim() || null,
+    };
+  } catch {
+    return { lepas: !1, alasan: `Pemeriksaan AI gagal. Rencana baru tidak dirilis.` };
+  }
+}
+function rencanaTahanAi(e, t, n, r) {
+  let i = nc(e.method);
+  return {
+    key: xc({
+      assetId: e.asset.id,
+      exchange: e.exchange,
+      marketType: e.marketType,
+      method: e.method,
+    }),
+    assetId: e.asset.id,
+    symbol: e.asset.symbol,
+    exchange: e.exchange,
+    marketType: e.marketType,
+    method: e.method,
+    timeframe: t.entryTimeframe,
+    trendTimeframe: i.trendTimeframe,
+    fallbackNote: t.fallbackNote ?? null,
+    holdReason: n,
+    tp1Hit: !1,
+    tp2Hit: !1,
+    tp3Hit: !1,
+    orderKind: `BUY STOP`,
+    side: `long`,
+    grade: `D`,
+    entryLow: 0,
+    entryHigh: 0,
+    entry: 0,
+    triggerPrice: 0,
+    stopLoss: 0,
+    takeProfit1: 0,
+    takeProfit2: 0,
+    takeProfit3: 0,
+    riskReward: 0,
+    decimals: e.asset.decimals,
+    priceOffset: e.priceOffset ?? 0,
+    lockedAt: e.now,
+    expiresAt: e.now + 12e4,
+    updatedAt: e.now,
+    status: `hold`,
+    activatedAt: null,
+    activationNotified: !1,
+    notes: [n],
+    rules: [`Jangan merilis rencana sebelum AI menyatakan peluang asli.`],
+    source: `ai`,
+    sourceLabel: `AI`,
+    summaryLocked: !0,
+    refreshNote: null,
+    lockBarTime: r?.time ?? null,
+    lockBarHigh: r?.high ?? null,
+    lockBarLow: r?.low ?? null,
+  };
+}
 async function em(e, t, n) {
   let r = await gp(e, t, { marketType: n, bypassCache: !0 }),
     i = t === `5m` && !!r.intervalUsed && r.intervalUsed !== `M5`;
@@ -22364,7 +22581,37 @@ async function nm(e) {
     p = `technical`,
     m = `Mesin Teknikal`,
     h = e.reviewAi === !1;
-  if (e.reviewAi !== !1) {
+  let aiCandles = e.priceOffset
+    ? o.entry.map((t) => ({
+        ...t,
+        open: t.open + e.priceOffset,
+        high: t.high + e.priceOffset,
+        low: t.low + e.priceOffset,
+        close: t.close + e.priceOffset,
+      }))
+    : o.entry;
+  if (es(e.settings)) {
+    let t = await gerbangRencanaAi({
+      settings: e.settings,
+      method: e.method,
+      symbol: e.asset.symbol,
+      levels: u,
+      candles: aiCandles,
+      notes: d,
+      rules: f,
+    });
+    if (!t.lepas)
+      return {
+        plan: rencanaTahanAi(e, o, t.alasan, l),
+        evalCandles: o.evalCandles,
+      };
+    (u = t.levels),
+      (d = t.notes),
+      (f = t.rules),
+      (p = t.source),
+      (m = t.sourceLabel),
+      (h = !0);
+  } else if (e.reviewAi !== !1) {
     let t = e.priceOffset,
       n = t
         ? o.entry.map((e) => ({
@@ -36579,6 +36826,20 @@ function bx(e, t) {
                 settings: _a,
               });
               (lo.current = r.evalCandles), mc(bl(r.plan)), Sa(r.plan);
+              if (
+                r.plan &&
+                r.plan.status !== `hold` &&
+                r.plan.source === `ai` &&
+                z.enabled
+              ) {
+                let e = r.plan.side === `short` ? `SELL` : `BUY`;
+                Ec(
+                  `${r.plan.symbol} · ${String(r.plan.method || `intraday`).toUpperCase()} · rencana ${e}`,
+                  `Entry ${L(hargaEntryRencana(r.plan), r.plan.decimals)} · SL ${L(r.plan.stopLoss, r.plan.decimals)} · TP1 ${L(r.plan.takeProfit1, r.plan.decimals)}`,
+                  gc(r.plan, n),
+                  _c(r.plan, `rilis`),
+                );
+              }
             } catch {
               let e = xc({ assetId: W.id, ...t, method: no }),
                 n = co.current[e] ?? yl(e);
@@ -36843,6 +37104,20 @@ function bx(e, t) {
                   )
                     return;
                   Sa(m), !m.summaryLocked && m.status !== `hold` && hc(m, !1);
+                  if (
+                    m.status !== `hold` &&
+                    m.source === `ai` &&
+                    (!l || l.lockedAt !== m.lockedAt) &&
+                    z.enabled
+                  ) {
+                    let e = m.side === `short` ? `SELL` : `BUY`;
+                    Ec(
+                      `${m.symbol} · ${String(m.method || `intraday`).toUpperCase()} · rencana ${e}`,
+                      `Entry ${L(hargaEntryRencana(m), m.decimals)} · SL ${L(m.stopLoss, m.decimals)} · TP1 ${L(m.takeProfit1, m.decimals)}`,
+                      gc(m, i),
+                      _c(m, `rilis`),
+                    );
+                  }
                 } catch {
                   let e = co.current[r] ?? yl(r);
                   e && Sa(e);
@@ -36955,6 +37230,9 @@ function bx(e, t) {
                     .catch(() => void 0);
                 });
             }, [z, ha, hs, x, y]),
+            l.useEffect(() => {
+              void syncAiKeNative(_a);
+            }, [_a]),
             l.useEffect(() => {
               if (n !== `pengaturan`) return;
               let e = () => {
@@ -37395,7 +37673,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.11`,
+                              children: `Pasar langsung · v2.12.12`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -38499,7 +38777,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.11 memakai data pasar publik tanpa kunci API. Kunci LLM opsional disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
+                                        children: `Versi 2.12.12 memakai data pasar publik tanpa kunci API. Jika kunci LLM diisi, AI memeriksa candle sebelum rencana dirilis. Setup yang dinilai jebakan tidak masuk tab rencana terkunci. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
                                       }),
                                     ],
                                   }),
@@ -38519,7 +38797,8 @@ function bx(e, t) {
                                             fm,
                                             JSON.stringify(e),
                                           );
-                                        })(e);
+                                        })(e),
+                                        void syncAiKeNative(e);
                                     },
                                   }),
                                   H.jsx(

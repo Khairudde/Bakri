@@ -18,6 +18,9 @@ const checks = [
   ["rencana terkunci entry satu harga", /label: `ENTRY`/.test(js) && /hargaEntryRencana\(e\)/.test(js)],
   ["live tetap menampilkan rentang zona", /Zona Entry/.test(js) && /entryLow, W\.decimals/.test(js) && /entryHigh, W\.decimals/.test(js)],
   ["tombol Update di pengaturan", /: `Update`/.test(js) && /function PembaruanAplikasi\(/.test(js) && /H\.jsx\(PembaruanAplikasi/.test(js)],
+  ["versi 2.12.12", /APA_VERSI = `2\.12\.12`/.test(js) && /APA_KODE = 37/.test(js)],
+  ["gerbang AI jebakan", /async function gerbangRencanaAi\(/.test(js) && /Rencana baru tidak dirilis/.test(js) && /jebakan/.test(js)],
+  ["kunci kosong tidak memblokir mesin", /if \(!es\(e\.settings\)\) return \{ lepas: !0/.test(js)],
 ];
 
 let failed = false;

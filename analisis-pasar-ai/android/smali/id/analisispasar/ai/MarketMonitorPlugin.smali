@@ -1103,3 +1103,64 @@
 
     return-void
 .end method
+
+.method public syncAiSettings(Lcom/getcapacitor/PluginCall;)V
+    .locals 3
+    .annotation runtime Lcom/getcapacitor/PluginMethod;
+    .end annotation
+
+    const-string v0, "{}"
+
+    :try_start_0
+    const-string v1, "settingsJson"
+
+    invoke-virtual {p1, v1, v0}, Lcom/getcapacitor/PluginCall;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v1
+
+    if-eqz v1, :cond_0
+
+    invoke-virtual {v1}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v2
+
+    if-eqz v2, :cond_1
+
+    :cond_0
+    move-object v1, v0
+
+    :cond_1
+    invoke-virtual {p0}, Lid/analisispasar/ai/MarketMonitorPlugin;->getContext()Landroid/content/Context;
+
+    move-result-object v0
+
+    invoke-static {v0, v1}, Lid/analisispasar/ai/AiPlanGate;->saveSettings(Landroid/content/Context;Ljava/lang/String;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_2
+
+    const-string v0, "Gagal menyimpan pengaturan AI"
+
+    invoke-virtual {p1, v0}, Lcom/getcapacitor/PluginCall;->reject(Ljava/lang/String;)V
+
+    return-void
+
+    :cond_2
+    invoke-virtual {p1}, Lcom/getcapacitor/PluginCall;->resolve()V
+    :try_end_0
+    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
+
+    return-void
+
+    :catch_0
+    move-exception v0
+
+    invoke-virtual {v0}, Ljava/lang/Exception;->getMessage()Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-virtual {p1, v0}, Lcom/getcapacitor/PluginCall;->reject(Ljava/lang/String;)V
+
+    return-void
+.end method
