@@ -1,6 +1,6 @@
 {
-  "versionName": "2.12.25",
-  "versionCode": 50,
-  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/mcp-jarak-jauh-c02e/unduh/analisis-pasar-ai-v2.12.25.apk",
-  "catatan": "Di Pengaturan ada MCP jarak jauh. Nyalakan untuk menitipkan sinyal dan rencana, lalu chat menyambung ke URL yang tampil. MCP lokal di HP tetap ada. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
+  "versionName": "2.12.26",
+  "versionCode": 51,
+  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/analisis-pasar-ai-v2.12.26.apk",
+  "catatan": "Versi 2.12.26 memakai tanda tangan baru. Copot dulu v2.12.25, lalu unduh dan pasang APK. Tombol Update tidak bisa menimpa aplikasi lama karena tanda tangan berbeda."
 }
