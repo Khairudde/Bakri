@@ -11,6 +11,10 @@ public final class MarketMonitorStore {
         return null;
     }
 
+    public static JSONObject loadConfig(Context context) {
+        return new JSONObject();
+    }
+
     public static JSONObject loadLockedPlans(Context context) {
         return new JSONObject();
     }

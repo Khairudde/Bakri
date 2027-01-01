@@ -4,7 +4,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT_DIR="${OUT_DIR:-$ROOT/build}"
-VERSION_NAME="${VERSION_NAME:-2.12.22}"
+VERSION_NAME="${VERSION_NAME:-2.12.23}"
 APK_NAME="${APK_NAME:-analisis-pasar-ai-v${VERSION_NAME}.apk}"
 KEYSTORE="${KEYSTORE:-}"
 KEY_ALIAS="${KEY_ALIAS:-analisispasar}"
@@ -72,6 +72,7 @@ fi
 
 bash "$ROOT/scripts/compile-app-update.sh"
 bash "$ROOT/scripts/compile-live-static-plan.sh"
+bash "$ROOT/scripts/compile-mcp-server.sh"
 node "$ROOT/scripts/check-web.mjs"
 bash "$ROOT/scripts/sync-web.sh"
 

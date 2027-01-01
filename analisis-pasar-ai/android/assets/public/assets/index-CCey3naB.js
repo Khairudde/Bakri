@@ -16258,10 +16258,11 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.22`,
-  APA_KODE = 47,
+var APA_VERSI = `2.12.23`,
+  APA_KODE = 48,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
+    `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/mcp-bawaan-aplikasi-8e11/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/tab-rencana-statis-134c/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/antrean-rencana-ai-f882/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/scan-metode-rencana-ai-b3c8/unduh/versi.json`,
@@ -16331,6 +16332,16 @@ var AppUpdate = r(`AppUpdate`, {
     unduhDanPasang: async () => {
       throw Error(`Pembaruan di dalam aplikasi hanya tersedia di APK.`);
     },
+  },
+});
+var mcpBawaanHidup = !1;
+var McpServer = r(`McpServer`, {
+  web: {
+    buat: async () => {
+      mcpBawaanHidup = !0;
+      return { aktif: !0, url: ``, port: 0 };
+    },
+    status: async () => ({ aktif: mcpBawaanHidup, url: ``, port: 0 }),
   },
 });
 function ukuranUnduh(e) {
@@ -22985,6 +22996,192 @@ function argumenAlatMcp(e, t) {
   if (Object.keys(n).length === 0) n.symbol = t;
   return n;
 }
+function urlMcpLokal(e) {
+  return /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/mcp$/i.test(
+    String(e ?? ``).trim(),
+  );
+}
+function alatMcpBawaan() {
+  return [
+    {
+      name: `data_pasar_koin`,
+      description: `Ambil data pasar koin dari aplikasi: harga dan candle.`,
+      inputSchema: {
+        type: `object`,
+        properties: { symbol: { type: `string` } },
+        required: [`symbol`],
+      },
+    },
+    {
+      name: `analisis_koin`,
+      description: `Analisis pasar koin memakai data pasar aplikasi dan AI di Pengaturan.`,
+      inputSchema: {
+        type: `object`,
+        properties: { symbol: { type: `string` } },
+        required: [`symbol`],
+      },
+    },
+  ];
+}
+function daftarAsetMcp() {
+  let e = [];
+  try {
+    if (Array.isArray(de)) e = e.concat(de);
+  } catch {}
+  try {
+    e = e.concat(Cm());
+  } catch {}
+  return e;
+}
+function cariAsetMcp(e) {
+  let t = String(e ?? ``)
+    .trim()
+    .toUpperCase();
+  if (!t) return null;
+  let n = t.replace(/[^A-Z0-9]+/g, ``);
+  let r = daftarAsetMcp().find((e) => {
+    let r = [e.symbol, e.id, e.yahoo, e.binanceSymbol]
+      .map((e) =>
+        String(e ?? ``)
+          .trim()
+          .toUpperCase(),
+      )
+      .filter(Boolean);
+    return r.some(
+      (e) => e === t || e.replace(/[^A-Z0-9]+/g, ``) === n,
+    );
+  });
+  if (r) return r;
+  try {
+    return asetKoinBroker(t.replace(`/USD`, ``).replace(`USDT`, ``).replace(`/`, ``));
+  } catch {
+    return null;
+  }
+}
+function ringkasCandleMcp(e, t) {
+  if (!Array.isArray(t) || t.length === 0)
+    return `Data pasar ${e} belum tersedia.`;
+  let n = t[t.length - 1],
+    r = t[0],
+    i = r?.close ? ((n.close - r.close) / r.close) * 100 : 0,
+    a = t
+      .slice(-8)
+      .map((e) => `${e.open}/${e.high}/${e.low}/${e.close}`)
+      .join(` | `);
+  return `Data pasar ${e}: harga ${n.close}, perubahan ${i.toFixed(2)}% dari ${t.length} candle. Candle terakhir (open/high/low/close): ${a}.`;
+}
+async function dataPasarKoinMcp(e) {
+  let t = String(e ?? ``).trim();
+  if (!t) return `Simbol koin kosong.`;
+  let n = cariAsetMcp(t);
+  if (!n) return `Data pasar ${t} belum tersedia.`;
+  try {
+    let e = await gp(n, `1h`, { marketType: or(), bypassCache: !0 });
+    return ringkasCandleMcp(t, e.candles);
+  } catch {
+    try {
+      let e = await gp(n, `1H`, { marketType: or(), bypassCache: !0 });
+      return ringkasCandleMcp(t, e.candles);
+    } catch {
+      return `Data pasar ${t} belum tersedia.`;
+    }
+  }
+}
+async function mintaTeksAiMcp(e, t) {
+  if (Ca(e.provider) || (ts(e) && ts(e) !== `gemini`))
+    return vo(
+      e,
+      ro(
+        wa({ ...e, provider: ts(e) || e.provider }).model,
+        `Anda analis pasar yang menulis dalam Bahasa Indonesia. Jangan menjanjikan keuntungan.`,
+        t,
+      ),
+    );
+  let n = String(e.geminiKey ?? ``).trim();
+  if (!n) throw Error(`Kunci API Gemini belum diisi.`);
+  let r = (
+    await ya(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(n)}`,
+      { contents: [{ parts: [{ text: t }] }] },
+    )
+  ).candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+  if (!r) throw Error(`Gemini tidak mengembalikan analisis.`);
+  return r;
+}
+async function analisisKoinMcpBawaan(e, t) {
+  let n = await dataPasarKoinMcp(t);
+  if (!es(e))
+    return `${n} Isi kunci AI di Pengaturan agar MCP bawaan menulis analisis koin.`;
+  try {
+    let r = await mintaTeksAiMcp(
+      e,
+      [
+        `Anda analis pasar. Tulis analisis singkat koin dalam Bahasa Indonesia.`,
+        `Pakai hanya data pasar di bawah. Jangan menjanjikan akurasi atau keuntungan. Jangan memakai HTML.`,
+        `Sebut bias, struktur, dan risiko untuk rencana statis. Ini bukan nasihat keuangan.`,
+        `Koin: ${t}`,
+        n,
+      ].join(`
+`),
+    );
+    return String(r ?? ``).trim() || n;
+  } catch {
+    return n;
+  }
+}
+async function tanganiMcpBawaan(e, t) {
+  let n = t?.method,
+    r = t?.id ?? null;
+  if (n === `initialize`)
+    return {
+      jsonrpc: `2.0`,
+      id: r,
+      result: {
+        protocolVersion: `2024-11-05`,
+        capabilities: { tools: {} },
+        serverInfo: { name: `Analisis Pasar AI MCP`, version: APA_VERSI },
+      },
+    };
+  if (n === `notifications/initialized`) return {};
+  if (n === `tools/list`)
+    return { jsonrpc: `2.0`, id: r, result: { tools: alatMcpBawaan() } };
+  if (n === `tools/call`) {
+    let n = String(t?.params?.name ?? ``).trim(),
+      i = t?.params?.arguments ?? {},
+      a = String(i.symbol || i.coin || i.pair || i.koin || ``).trim(),
+      o = `Alat MCP tidak dikenal.`;
+    if (n === `data_pasar_koin`) o = await dataPasarKoinMcp(a);
+    else if (n === `analisis_koin`) o = await analisisKoinMcpBawaan(e, a);
+    return {
+      jsonrpc: `2.0`,
+      id: r,
+      result: { content: [{ type: `text`, text: o }] },
+    };
+  }
+  return {
+    jsonrpc: `2.0`,
+    id: r,
+    error: { code: -32601, message: `Metode tidak dikenal` },
+  };
+}
+async function buatMcpServerAplikasi() {
+  mcpBawaanHidup = !0;
+  try {
+    if (h.isNativePlatform()) {
+      let e = await McpServer.buat();
+      if (e?.aktif) return e;
+    }
+  } catch {}
+  return { aktif: !0, url: ``, port: 0 };
+}
+async function kirimMcpBawaan(e, t, n) {
+  let r = String(e?.mcpBawaanUrl ?? ``).trim();
+  if (urlMcpLokal(r))
+    try {
+      return await kirimMcp(r, ``, t, n);
+    } catch {}
+  return { session: `bawaan`, body: await tanganiMcpBawaan(e, n) };
+}
 async function kirimMcp(e, t, n, r) {
   let i = {
     "Content-Type": `application/json`,
@@ -23025,60 +23222,58 @@ async function kirimMcp(e, t, n, r) {
   }
 }
 async function ambilAnalisisMcp(e, t) {
-  let n = String(e?.mcpServerUrl ?? ``).trim(),
-    r = String(t ?? ``).trim();
-  if (!n || !r) return ``;
-  if (!urlMcpSah(n)) return `MCP harus memakai URL https.`;
-  let i = `${n}::${r}`,
-    a = cacheMcpKoin[i];
-  if (a && Date.now() - a.at < 3e5) return a.note;
-  let o = String(e?.mcpToken ?? ``).trim(),
-    s = ``;
+  let n = String(t ?? ``).trim();
+  if (!n) return ``;
+  if (!e?.mcpBawaanAktif && !mcpBawaanHidup) await buatMcpServerAplikasi();
+  let r = `bawaan::${n}`,
+    i = cacheMcpKoin[r];
+  if (i && Date.now() - i.at < 3e5) return i.note;
+  let a = ``;
   try {
-    let e = await kirimMcp(n, o, s, {
+    let t = await kirimMcpBawaan(e, a, {
       jsonrpc: `2.0`,
       id: 1,
       method: `initialize`,
       params: {
         protocolVersion: `2024-11-05`,
         capabilities: {},
-        clientInfo: { name: `Analisis Pasar AI`, version: `2.12.22` },
+        clientInfo: { name: `Analisis Pasar AI`, version: APA_VERSI },
       },
     });
-    (s = e.session || s),
-      await kirimMcp(n, o, s, {
+    (a = t.session || a),
+      await kirimMcpBawaan(e, a, {
         jsonrpc: `2.0`,
         method: `notifications/initialized`,
       }).catch(() => null);
-    let t = await kirimMcp(n, o, s, {
+    let i = await kirimMcpBawaan(e, a, {
         jsonrpc: `2.0`,
         id: 2,
         method: `tools/list`,
         params: {},
       }),
-      i = pilihAlatMcp(t.body?.result?.tools),
-      a = [];
+      o = pilihAlatMcp(i.body?.result?.tools),
+      s = [];
     let c = 3;
-    for (let e of i) {
-      let t = await kirimMcp(n, o, s, {
+    for (let t of o) {
+      let i = await kirimMcpBawaan(e, a, {
         jsonrpc: `2.0`,
         id: c++,
         method: `tools/call`,
         params: {
-          name: e.name,
-          arguments: argumenAlatMcp(e.inputSchema, r),
+          name: t.name,
+          arguments: argumenAlatMcp(t.inputSchema, n),
         },
       });
-      let i = teksAlatMcp(t.body);
-      i && a.push(`${e.name}: ${i}`);
+      let o = teksAlatMcp(i.body);
+      o && s.push(`${t.name}: ${o}`);
     }
-    let u = a.join(`\n`).trim();
-    if (!u) u = `MCP tidak mengembalikan analisis koin.`;
+    let u = s.join(`\n`).trim();
+    if (!u) u = await dataPasarKoinMcp(n);
     if (u.length > 1800) u = u.slice(0, 1800);
-    return (cacheMcpKoin[`${n}::${r}`] = { at: Date.now(), note: u }), u;
+    return (cacheMcpKoin[r] = { at: Date.now(), note: u }), u;
   } catch {
-    let e = `MCP gagal dihubungi.`;
-    return (cacheMcpKoin[i] = { at: Date.now(), note: e }), e;
+    let t = await dataPasarKoinMcp(n);
+    return (cacheMcpKoin[r] = { at: Date.now(), note: t }), t;
   }
 }
 function rencanaStatisAi(e) {
@@ -23746,6 +23941,8 @@ function Sm() {
     customModel: ``,
     mcpServerUrl: ``,
     mcpToken: ``,
+    mcpBawaanAktif: !1,
+    mcpBawaanUrl: ``,
   };
 }
 function Cm() {
@@ -24042,6 +24239,8 @@ function ph({ settings: e, onChange: t }) {
     [d, f] = l.useState(null),
     [p, m] = l.useState(!1),
     [h, g] = l.useState(null),
+    [mcpSibuk, setMcpSibuk] = l.useState(!1),
+    [mcpPesan, setMcpPesan] = l.useState(``),
     _ =
       e.provider === `koboillm` ||
       e.provider === `openai` ||
@@ -24318,34 +24517,54 @@ function ph({ settings: e, onChange: t }) {
             }),
           ],
         }),
-      H.jsxs(`label`, {
-        className: `block text-sm`,
+      H.jsxs(`div`, {
+        className: `space-y-2`,
         children: [
-          `MCP server`,
-          H.jsx(`input`, {
-            value: e.mcpServerUrl ?? ``,
-            onChange: (n) => t({ ...e, mcpServerUrl: n.target.value }),
-            placeholder: `https://mcp.example.com/mcp`,
-            className: `mt-1 w-full rounded-xl border border-white/10 bg-[#0d1522] px-3 py-2`,
+          H.jsx(`p`, {
+            className: `text-sm font-medium`,
+            children: `MCP server aplikasi`,
+          }),
+          H.jsx(`button`, {
+            type: `button`,
+            className: `rounded-full bg-sky-400 px-4 py-2 text-sm font-medium text-slate-950 disabled:opacity-50`,
+            disabled: mcpSibuk,
+            onClick: () => {
+              setMcpSibuk(!0),
+                setMcpPesan(``),
+                buatMcpServerAplikasi()
+                  .then((n) => {
+                    t({
+                      ...e,
+                      mcpBawaanAktif: !!n?.aktif,
+                      mcpBawaanUrl: String(n?.url ?? ``),
+                      mcpServerUrl: ``,
+                      mcpToken: ``,
+                    }),
+                      setMcpPesan(
+                        n?.aktif
+                          ? `MCP server aplikasi aktif. Analisis koin memakai AI di Pengaturan dan data pasar aplikasi.`
+                          : `MCP server aplikasi gagal dibuat.`,
+                      );
+                  })
+                  .catch(() => setMcpPesan(`MCP server aplikasi gagal dibuat.`))
+                  .finally(() => setMcpSibuk(!1));
+            },
+            children: mcpSibuk
+              ? `Membuat MCP server…`
+              : e.mcpBawaanAktif
+                ? `MCP server aktif`
+                : `Buat MCP server`,
+          }),
+          mcpPesan &&
+            H.jsx(`p`, {
+              className: `text-xs leading-relaxed text-slate-200`,
+              children: mcpPesan,
+            }),
+          H.jsx(`p`, {
+            className: `muted text-xs leading-relaxed`,
+            children: `Ketuk tombol untuk membuat MCP server di dalam aplikasi. Tidak perlu URL atau token MCP luar. MCP membantu analisis koin pada rencana statis tiap koin dan di tab Rencana Statis, memakai AI yang sudah diisi di Pengaturan plus data pasar aplikasi.`,
           }),
         ],
-      }),
-      H.jsxs(`label`, {
-        className: `block text-sm`,
-        children: [
-          `Token MCP (opsional)`,
-          H.jsx(`input`, {
-            type: `password`,
-            value: e.mcpToken ?? ``,
-            onChange: (n) => t({ ...e, mcpToken: n.target.value }),
-            placeholder: `Token jika server MCP memintanya`,
-            className: `mt-1 w-full rounded-xl border border-white/10 bg-[#0d1522] px-3 py-2`,
-          }),
-        ],
-      }),
-      H.jsx(`p`, {
-        className: `muted text-xs leading-relaxed`,
-        children: `Isi URL https server MCP. MCP membantu analisis koin pada rencana statis tiap koin dan di tab Rencana Statis. Kosongkan jika tidak dipakai. URL dan token disimpan hanya di perangkat ini.`,
       }),
     ],
   });
@@ -36970,12 +37189,11 @@ function bx(e, t) {
                       typeof t.customModel == `string`
                         ? t.customModel.trim()
                         : ``,
-                    mcpServerUrl:
-                      typeof t.mcpServerUrl == `string`
-                        ? t.mcpServerUrl.trim()
-                        : ``,
-                    mcpToken:
-                      typeof t.mcpToken == `string` ? t.mcpToken : ``,
+                    mcpServerUrl: ``,
+                    mcpToken: ``,
+                    mcpBawaanAktif: t.mcpBawaanAktif === !0,
+                    mcpBawaanUrl:
+                      typeof t.mcpBawaanUrl == `string` ? t.mcpBawaanUrl.trim() : ``,
                   };
                 } catch {
                   return Sm();
@@ -37428,7 +37646,7 @@ function bx(e, t) {
               .catch(() => void 0);
           }, [eo, tabRencana]);
           l.useEffect(() => {
-            if (!tabRencana || !urlMcpSah(_a.mcpServerUrl)) return;
+            if (!tabRencana) return;
             let e = !1;
             (async () => {
               for (let t of tc.slice(0, 12)) {
@@ -37443,7 +37661,7 @@ function bx(e, t) {
             return () => {
               e = !0;
             };
-          }, [tabRencana, tc, _a.mcpServerUrl, _a.mcpToken]);
+          }, [tabRencana, tc, _a.mcpBawaanAktif, _a.mcpBawaanUrl]);
           async function nc() {
             if (!U || !B) return;
             let e = gs[B];
@@ -38602,7 +38820,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.22`,
+                              children: `Pasar langsung · v2.12.23`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -39801,7 +40019,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.22 memakai data pasar publik tanpa kunci API. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Begitu sinyal live BUY atau SELL muncul, AI menilai rencana statis dan mengecek jebakan. Setiap sinyal masuk antrean dan dinilai satu per satu, tidak dilewati. Tanpa kunci AI, rencana statis tidak dirilis. Level rencana statis tidak menyalin harga live. Tab Rencana Statis menampilkan aset yang sudah punya rencana statis hasil AI. MCP server di Pengaturan membantu analisis koin pada rencana statis tiap koin dan di tab itu. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
+                                        children: `Versi 2.12.23 memakai data pasar publik tanpa kunci API. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Begitu sinyal live BUY atau SELL muncul, AI menilai rencana statis dan mengecek jebakan. Setiap sinyal masuk antrean dan dinilai satu per satu, tidak dilewati. Tanpa kunci AI, rencana statis tidak dirilis. Level rencana statis tidak menyalin harga live. Tab Rencana Statis menampilkan aset yang sudah punya rencana statis hasil AI. Di Pengaturan, tombol Buat MCP server membuat MCP di dalam aplikasi untuk analisis koin pada rencana statis tiap koin dan di tab itu. Tidak perlu URL MCP luar. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
                                       }),
                                     ],
                                   }),

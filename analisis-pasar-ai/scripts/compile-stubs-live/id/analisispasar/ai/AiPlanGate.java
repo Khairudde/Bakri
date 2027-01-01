@@ -14,4 +14,16 @@ public final class AiPlanGate {
     public static JSONObject reviewSignal(JSONObject plan, List<SignalEngine.Candle> candles) {
         return plan;
     }
+
+    static boolean hasKey(JSONObject settings) {
+        return false;
+    }
+
+    static String callGemini(String key, String prompt) {
+        return "";
+    }
+
+    static String callOpenAiCompatible(JSONObject settings, String prompt) {
+        return "";
+    }
 }
