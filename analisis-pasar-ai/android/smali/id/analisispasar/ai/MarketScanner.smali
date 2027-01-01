@@ -672,6 +672,32 @@
 
     move-object/from16 v26, v11
 
+    invoke-virtual {v4}, Lid/analisispasar/ai/SignalEngine$Result;->actionable()Z
+
+    move-result v1
+
+    if-eqz v1, :goto_178
+
+    move-object/from16 v25, v4
+
+    move-object/from16 v27, v0
+
+    move-object/from16 v1, p0
+
+    move-object/from16 v2, p1
+
+    move-object v3, v6
+
+    move-object v4, v10
+
+    move-object/from16 v5, v21
+
+    move-object/from16 v6, v25
+
+    move-object/from16 v7, v27
+
+    invoke-static/range {v1 .. v7}, Lid/analisispasar/ai/LiveStaticPlan;->consider(Landroid/content/Context;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lid/analisispasar/ai/SignalEngine$Result;Ljava/util/List;)V
+
     .line 141
     :goto_178
     goto :goto_186
@@ -4995,7 +5021,9 @@
 
     .line 40
     :cond_14
-    invoke-static {}, Lid/analisispasar/ai/LiveStaticPlan;->resetBudget()V
+    invoke-static {}, Lid/analisispasar/ai/LiveStaticPlan;->beginCycle()V
+
+    invoke-static {p0}, Lid/analisispasar/ai/LiveStaticPlan;->drainQueue(Landroid/content/Context;)V
 
     .line 41
     invoke-static {v0}, Lid/analisispasar/ai/MarketScanner;->scopedAssets(Lorg/json/JSONObject;)Ljava/util/List;
@@ -5129,6 +5157,8 @@
     move-result-object v0
 
     invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->apply()V
+
+    invoke-static {p0}, Lid/analisispasar/ai/LiveStaticPlan;->drainQueue(Landroid/content/Context;)V
 
     .line 60
     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J

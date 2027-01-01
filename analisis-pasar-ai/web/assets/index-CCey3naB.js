@@ -16258,10 +16258,11 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.20`,
-  APA_KODE = 45,
+var APA_VERSI = `2.12.21`,
+  APA_KODE = 46,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
+    `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/antrean-rencana-ai-f882/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/scan-metode-rencana-ai-b3c8/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/daftar-koin-broker-9c6c/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/pilih-broker-harga-1100/unduh/versi.json`,
@@ -22875,6 +22876,96 @@ async function nm(e) {
       }),
     evalCandles: o.evalCandles,
   };
+}
+var ANTREAN_AI = `apa.aiPlanQueue`,
+  antreanAiJalan = !1;
+function bacaAntreanAi() {
+  try {
+    let e = JSON.parse(localStorage.getItem(ANTREAN_AI) || `[]`);
+    return Array.isArray(e) ? e : [];
+  } catch {
+    return [];
+  }
+}
+function tulisAntreanAi(e) {
+  try {
+    localStorage.setItem(ANTREAN_AI, JSON.stringify(Array.isArray(e) ? e : []));
+  } catch {}
+}
+function rencanaMasihBerlaku(e) {
+  return !!(e && Number.isFinite(e.expiresAt) && e.expiresAt > Date.now());
+}
+function antreRencanaAi(e) {
+  if (!e?.asset?.id || !e.method) return;
+  let t = xc({
+      assetId: e.asset.id,
+      exchange: e.exchange,
+      marketType: e.marketType,
+      method: e.method,
+    }),
+    n = bacaAntreanAi().filter((e) => e.key !== t);
+  n.push({
+    key: t,
+    asset: {
+      id: e.asset.id,
+      symbol: e.asset.symbol,
+      decimals: e.asset.decimals,
+      category: e.asset.category,
+      yahoo: e.asset.yahoo ?? ``,
+      binanceSymbol: e.asset.binanceSymbol ?? ``,
+    },
+    exchange: e.exchange,
+    marketType: e.marketType,
+    method: e.method,
+    priceOffset: e.priceOffset ?? 0,
+    livePrice: e.livePrice ?? null,
+    liveBias: e.liveBias ?? null,
+    liveLevels: e.liveLevels ?? null,
+    queuedAt: Date.now(),
+  }),
+    tulisAntreanAi(n);
+}
+async function kerjakanAntreanRencanaAi(e) {
+  if (antreanAiJalan) return [];
+  antreanAiJalan = !0;
+  let t = [];
+  try {
+    for (;;) {
+      if (e?.batal?.()) break;
+      let n = bacaAntreanAi();
+      if (n.length === 0) break;
+      let r = n[0],
+        i = yl(r.key);
+      if (rencanaMasihBerlaku(i)) {
+        tulisAntreanAi(n.filter((e) => !(e.key === r.key && e.queuedAt === r.queuedAt)));
+        continue;
+      }
+      try {
+        let n = await nm({
+          asset: r.asset,
+          exchange: r.exchange,
+          marketType: r.marketType,
+          method: r.method,
+          priceOffset: r.priceOffset ?? 0,
+          now: Date.now(),
+          refreshNote: null,
+          settings: e.settings,
+          livePrice: r.livePrice,
+          liveBias: r.liveBias,
+          liveLevels: r.liveLevels,
+        });
+        n?.plan && (bl(n.plan), t.push(n.plan)),
+          tulisAntreanAi(
+            bacaAntreanAi().filter((e) => !(e.key === r.key && e.queuedAt === r.queuedAt)),
+          );
+      } catch {
+        break;
+      }
+    }
+  } finally {
+    antreanAiJalan = !1;
+  }
+  return t;
 }
 var rm = [`Binance`, `Bitget`, `Gate`, `Coinbase`, `Kraken`, `OKX`, `Bybit`],
   im = [`Binance`, `Bitget`, `Gate`, `OKX`, `Bybit`],
@@ -37598,6 +37689,42 @@ function bx(e, t) {
                   let n = Date.now(),
                     r = O.current;
                   try {
+                    let antreAwal = await kerjakanAntreanRencanaAi({
+                      settings: _a,
+                      batal: () => e || r !== O.current,
+                    });
+                    for (let rencana of antreAwal) {
+                      if (
+                        rencana.status !== `hold` &&
+                        rencana.source === `ai` &&
+                        z.enabled
+                      )
+                        await Ec(
+                          `${rencana.symbol} · ${String(rencana.method || `intraday`).toUpperCase()} · rencana ${rencana.side === `short` ? `SELL` : `BUY`}`,
+                          `Entry ${L(hargaEntryRencana(rencana), rencana.decimals)} · SL ${L(rencana.stopLoss, rencana.decimals)} · TP1 ${L(rencana.takeProfit1, rencana.decimals)}`,
+                          {
+                            targetType: `asset`,
+                            assetId: rencana.assetId,
+                            symbol: rencana.symbol,
+                            timeframe: rencana.timeframe,
+                            exchange: rencana.exchange,
+                            market: rencana.marketType,
+                            source: `statis`,
+                            section: `locked-plan`,
+                            signal: rencana.side === `short` ? `SELL` : `BUY`,
+                            notifiedAt: n,
+                            method: rencana.method,
+                          },
+                          xi({
+                            assetId: rencana.assetId,
+                            exchange: rencana.exchange,
+                            market: rencana.marketType,
+                            timeframe: rencana.method,
+                            planId: `${rencana.key}:${rencana.lockedAt}`,
+                            event: `rilis`,
+                          }),
+                        );
+                    }
                     let { batch: t, nextCursor: i } = yr(
                       vr(hs, ha, z.scope),
                       na.current,
@@ -37730,15 +37857,12 @@ function bx(e, t) {
                                   }),
                                 );
                               try {
-                                let rencana = await nm({
+                                antreRencanaAi({
                                   asset: i,
                                   exchange: pasar.exchange,
                                   marketType: pasar.market,
                                   method: metode.method,
                                   priceOffset: a,
-                                  now: n,
-                                  refreshNote: null,
-                                  settings: _a,
                                   livePrice: harga.price,
                                   liveBias: l.bias,
                                   liveLevels: {
@@ -37747,43 +37871,117 @@ function bx(e, t) {
                                     takeProfit1: harga.takeProfit1,
                                   },
                                 });
-                                if (rencana?.plan) {
-                                  bl(rencana.plan);
+                                let selesai = await kerjakanAntreanRencanaAi({
+                                  settings: _a,
+                                  batal: () => e || r !== O.current,
+                                });
+                                for (let rencana of selesai) {
                                   if (
-                                    rencana.plan.status !== `hold` &&
-                                    rencana.plan.source === `ai` &&
+                                    rencana.status !== `hold` &&
+                                    rencana.source === `ai` &&
                                     z.enabled
                                   )
                                     await Ec(
-                                      `${rencana.plan.symbol} · ${String(rencana.plan.method || metode.method).toUpperCase()} · rencana ${rencana.plan.side === `short` ? `SELL` : `BUY`}`,
-                                      `Entry ${L(hargaEntryRencana(rencana.plan), rencana.plan.decimals)} · SL ${L(rencana.plan.stopLoss, rencana.plan.decimals)} · TP1 ${L(rencana.plan.takeProfit1, rencana.plan.decimals)}`,
+                                      `${rencana.symbol} · ${String(rencana.method || metode.method).toUpperCase()} · rencana ${rencana.side === `short` ? `SELL` : `BUY`}`,
+                                      `Entry ${L(hargaEntryRencana(rencana), rencana.decimals)} · SL ${L(rencana.stopLoss, rencana.decimals)} · TP1 ${L(rencana.takeProfit1, rencana.decimals)}`,
                                       {
                                         targetType: `asset`,
-                                        assetId: rencana.plan.assetId,
-                                        symbol: rencana.plan.symbol,
-                                        timeframe: rencana.plan.timeframe,
-                                        exchange: rencana.plan.exchange,
-                                        market: rencana.plan.marketType,
+                                        assetId: rencana.assetId,
+                                        symbol: rencana.symbol,
+                                        timeframe: rencana.timeframe,
+                                        exchange: rencana.exchange,
+                                        market: rencana.marketType,
                                         source: `statis`,
                                         section: `locked-plan`,
                                         signal:
-                                          rencana.plan.side === `short`
+                                          rencana.side === `short`
                                             ? `SELL`
                                             : `BUY`,
                                         notifiedAt: n,
-                                        method: rencana.plan.method,
+                                        method: rencana.method,
                                       },
                                       xi({
-                                        assetId: rencana.plan.assetId,
-                                        exchange: rencana.plan.exchange,
-                                        market: rencana.plan.marketType,
-                                        timeframe: rencana.plan.method,
-                                        planId: `${rencana.plan.key}:${rencana.plan.lockedAt}`,
+                                        assetId: rencana.assetId,
+                                        exchange: rencana.exchange,
+                                        market: rencana.marketType,
+                                        timeframe: rencana.method,
+                                        planId: `${rencana.key}:${rencana.lockedAt}`,
                                         event: `rilis`,
                                       }),
                                     );
                                 }
                               } catch {}
+                            } else if (
+                              l.bias === `BUY` ||
+                              l.bias === `SELL` ||
+                              l.bias === `STRONG BUY` ||
+                              l.bias === `STRONG SELL`
+                            ) {
+                              let harga = wr(l, t.price, a),
+                                pasar = gr(i)
+                                  ? { exchange: x, market: y }
+                                  : { exchange: `macro`, market: `spot` },
+                                kunciRencana = xc({
+                                  assetId: i.id,
+                                  exchange: pasar.exchange,
+                                  marketType: pasar.market,
+                                  method: metode.method,
+                                });
+                              if (!rencanaMasihBerlaku(yl(kunciRencana))) {
+                                antreRencanaAi({
+                                  asset: i,
+                                  exchange: pasar.exchange,
+                                  marketType: pasar.market,
+                                  method: metode.method,
+                                  priceOffset: a,
+                                  livePrice: harga.price,
+                                  liveBias: l.bias,
+                                  liveLevels: {
+                                    entry: harga.entry,
+                                    stopLoss: harga.stopLoss,
+                                    takeProfit1: harga.takeProfit1,
+                                  },
+                                });
+                                let selesai = await kerjakanAntreanRencanaAi({
+                                  settings: _a,
+                                  batal: () => e || r !== O.current,
+                                });
+                                for (let rencana of selesai) {
+                                  if (
+                                    rencana.status !== `hold` &&
+                                    rencana.source === `ai` &&
+                                    z.enabled
+                                  )
+                                    await Ec(
+                                      `${rencana.symbol} · ${String(rencana.method || metode.method).toUpperCase()} · rencana ${rencana.side === `short` ? `SELL` : `BUY`}`,
+                                      `Entry ${L(hargaEntryRencana(rencana), rencana.decimals)} · SL ${L(rencana.stopLoss, rencana.decimals)} · TP1 ${L(rencana.takeProfit1, rencana.decimals)}`,
+                                      {
+                                        targetType: `asset`,
+                                        assetId: rencana.assetId,
+                                        symbol: rencana.symbol,
+                                        timeframe: rencana.timeframe,
+                                        exchange: rencana.exchange,
+                                        market: rencana.marketType,
+                                        source: `statis`,
+                                        section: `locked-plan`,
+                                        signal:
+                                          rencana.side === `short`
+                                            ? `SELL`
+                                            : `BUY`,
+                                        notifiedAt: n,
+                                        method: rencana.method,
+                                      },
+                                      xi({
+                                        assetId: rencana.assetId,
+                                        exchange: rencana.exchange,
+                                        market: rencana.marketType,
+                                        timeframe: rencana.method,
+                                        planId: `${rencana.key}:${rencana.lockedAt}`,
+                                        event: `rilis`,
+                                      }),
+                                    );
+                                }
+                              }
                             }
                           } catch {}
                     }
@@ -38082,7 +38280,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.20`,
+                              children: `Pasar langsung · v2.12.21`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -39198,7 +39396,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.20 memakai data pasar publik tanpa kunci API. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Jika kunci LLM diisi, setelah sinyal live AI menyusun rencana statis sesuai metode dan menolak jebakan. Tanpa kunci AI, rencana statis tidak dirilis. Level rencana statis tidak menyalin harga live. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
+                                        children: `Versi 2.12.21 memakai data pasar publik tanpa kunci API. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Begitu sinyal live BUY atau SELL muncul, AI menilai rencana statis dan mengecek jebakan. Setiap sinyal masuk antrean dan dinilai satu per satu, tidak dilewati. Tanpa kunci AI, rencana statis tidak dirilis. Level rencana statis tidak menyalin harga live. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
                                       }),
                                     ],
                                   }),
