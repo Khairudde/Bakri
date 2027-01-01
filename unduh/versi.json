@@ -2,5 +2,5 @@
   "versionName": "2.12.26",
   "versionCode": 51,
   "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/analisis-pasar-ai-v2.12.26.apk",
-  "catatan": "Saat sinyal live muncul, MCP yang terhubung scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Sinyal yang lolos punya rencana statis sendiri dengan entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana Statis dan di dalam koin. Notifikasi rencana berlabel statis. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
+  "catatan": "Versi 2.12.26 memakai tanda tangan baru. Copot dulu v2.12.25, lalu unduh dan pasang APK. Tombol Update tidak bisa menimpa aplikasi lama karena tanda tangan berbeda."
 }
