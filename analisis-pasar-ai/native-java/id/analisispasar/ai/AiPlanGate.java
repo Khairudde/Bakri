@@ -87,7 +87,7 @@ public final class AiPlanGate {
                     return hold(plan, reason);
                 }
                 try {
-                    plan.put("mcpNote", vonisMcp.toString());
+                    plan.put("mcpNote", vonisMcp.optString("alasan", "MCP menilai sinyal live."));
                     if (vonisMcp.optDouble("hargaLive", 0) > 0) plan.put("livePrice", vonisMcp.optDouble("hargaLive"));
                 } catch (Exception unused) {
                 }
@@ -121,6 +121,7 @@ public final class AiPlanGate {
                 return hold(plan, "Level dari AI tidak lolos validasi. Rencana baru tidak dirilis.");
             }
             isiNamaKoin(released);
+            if (vonisMcp != null) isiDetailMcp(released, vonisMcp);
             if (notificationsEnabled(context)) notifyReleased(context, released);
             return released;
         } catch (Exception unused) {
@@ -393,7 +394,32 @@ public final class AiPlanGate {
         if (rules != null && rules.length() > 0) plan.put("rules", rules);
         String alasan = verdict.optString("alasan", "").trim();
         if (!alasan.isEmpty()) plan.put("refreshNote", alasan);
+        isiDetailMcp(plan, verdict);
         return plan;
+    }
+
+    static void isiDetailMcp(JSONObject plan, JSONObject verdict) throws Exception {
+        if (plan == null || verdict == null) return;
+        String alasan = verdict.optString("alasan", "").trim();
+        if (alasan.isEmpty()) alasan = "Sinyal live dinilai asli setelah candle berjalan dicek.";
+        String tf = verdict.optString("timeframe", plan.optString("timeframe", ""));
+        JSONArray notes = plan.optJSONArray("notes");
+        if (notes == null) notes = new JSONArray();
+        notes.put("MCP menilai sinyal asli. Alasan: " + alasan);
+        if (verdict.has("candleClose")) {
+            notes.put("Candle berjalan " + tf + ": open " + verdict.optDouble("candleOpen")
+                    + ", high " + verdict.optDouble("candleHigh")
+                    + ", low " + verdict.optDouble("candleLow")
+                    + ", close " + verdict.optDouble("candleClose") + ".");
+        }
+        notes.put("Rencana statis dikunci dan tidak menyalin level live. Alasan: entry, SL, dan target harus tetap sampai pemicu, SL, TP, atau batas waktu.");
+        plan.put("notes", notes);
+        JSONArray rules = plan.optJSONArray("rules");
+        if (rules == null) rules = new JSONArray();
+        rules.put("Masuk hanya setelah harga menyentuh entry terkunci. Alasan: level rencana tidak mengikuti harga live.");
+        rules.put("Keluar di SL, TP1, TP2, TP3, atau batas waktu. Alasan: strategi dikunci saat rencana dibuat.");
+        plan.put("rules", rules);
+        plan.put("mcpNote", alasan);
     }
 
     static JSONObject hold(JSONObject plan, String reason) {

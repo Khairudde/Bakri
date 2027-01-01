@@ -16258,8 +16258,8 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.26`,
-  APA_KODE = 51,
+var APA_VERSI = `2.12.27`,
+  APA_KODE = 52,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/versi.json`,
@@ -19402,11 +19402,6 @@ function nu({
         H.jsx(`p`, {
           className: `mt-1.5 text-xs leading-snug text-slate-300`,
           children: e.refreshNote,
-        }),
-      e.mcpNote &&
-        H.jsx(`p`, {
-          className: `mt-1.5 text-xs leading-snug text-sky-100`,
-          children: `MCP · ${e.mcpNote}`,
         }),
       !A &&
         H.jsxs(H.Fragment, {
@@ -22648,7 +22643,7 @@ async function nm(e) {
     }
     e = {
       ...e,
-      mcpNote: JSON.stringify(vonisMcp),
+      mcpNote: ringkasAnalisisMcp(vonisMcp),
       livePrice: vonisMcp.hargaLive > 0 ? vonisMcp.hargaLive : e.livePrice,
       vonisMcp,
     };
@@ -23053,6 +23048,11 @@ async function nm(e) {
       (p = t.source),
       (m = t.sourceLabel),
       (h = !0);
+    if (e.vonisMcp) {
+      let n = catatanDetailMcp(e.vonisMcp, e.method);
+      (d = gabungCatatanRencana(n.notes, d)),
+        (f = gabungCatatanRencana(n.rules, f));
+    }
   } else if (e.vonisMcp && !vonisJebakan(e.vonisMcp)) {
     let t = e.levels
       ? terapkanLevelAi(u, e.vonisMcp, e.method)
@@ -23068,11 +23068,8 @@ async function nm(e) {
         evalCandles: o.evalCandles,
       };
     (u = t),
-      (d = [`MCP menyusun strategi dari harga live broker.`]),
-      (f = [
-        `Masuk hanya setelah pemicu tercapai.`,
-        `R:R ke TP1 minimal 1,80.`,
-      ]),
+      (d = catatanDetailMcp(e.vonisMcp, e.method).notes),
+      (f = catatanDetailMcp(e.vonisMcp, e.method).rules),
       (p = `ai`),
       (m = `MCP`),
       (h = !0);
@@ -23485,16 +23482,18 @@ async function nilaiSinyalMcpLokal(e) {
       alasan: `Koin tidak ada di daftar broker yang dipilih.`,
     };
   let o = [];
+  let tf = nc(e?.method || `intraday`).entryTimeframe;
   try {
     if (i) {
-      let e = await gp(i, `1h`, {
+      let n = await gp(i, tf, {
         marketType: konteksBrokerMcp.marketType,
         bypassCache: !0,
       });
-      o = e.candles ?? [];
+      o = n.candles ?? [];
     }
   } catch {}
-  let s = o.length > 0 ? Number(o[o.length - 1].close) : Number(e?.livePrice);
+  let s = Number(e?.livePrice) > 0 ? Number(e.livePrice) : o.length > 0 ? Number(o[o.length - 1].close) : 0;
+  o = candleBerjalanMcp(o, s);
   if (!(s > 0))
     return { ...r, hargaLive: 0, alasan: `Harga live tidak tersedia. Sinyal dilewati.` };
   let c = alasanJebakanMcp(e?.bias || e?.liveBias, o, s);
@@ -23513,7 +23512,54 @@ async function nilaiSinyalMcpLokal(e) {
     marketType: konteksBrokerMcp.marketType,
     jumlahKoin: konteksBrokerMcp.koin.length,
     hargaLive: s,
-    alasan: `Harga live dicek. Sinyal bukan jebakan.`,
+    timeframe: tf,
+    candleBerjalan: o.length ? o[o.length - 1] : null,
+    alasan: `Candle ${tf} yang sedang berjalan dicek. Sinyal bukan jebakan.`,
+  };
+}
+function candleBerjalanMcp(e, t) {
+  if (!Array.isArray(e) || e.length === 0 || !(t > 0)) return Array.isArray(e) ? e : [];
+  let n = e[e.length - 1] || {};
+  let r = {
+    ...n,
+    close: t,
+    high: Math.max(Number(n.high) || t, t),
+    low: Math.min(Number(n.low) || t, t),
+  };
+  return e.slice(0, -1).concat([r]);
+}
+function ringkasAnalisisMcp(e) {
+  let t = String(e?.alasan ?? ``).trim();
+  return t || `MCP menilai sinyal live dari candle yang sedang berjalan.`;
+}
+function gabungCatatanRencana(e, t) {
+  let n = [];
+  for (let r of [...(Array.isArray(e) ? e : []), ...(Array.isArray(t) ? t : [])]) {
+    let e = String(r ?? ``).trim();
+    if (!e || e.startsWith(`{`) || e.includes(`"jebakan"`)) continue;
+    if (!n.includes(e)) n.push(e);
+  }
+  return n;
+}
+function catatanDetailMcp(e, t) {
+  let n = nc(t || `intraday`);
+  let r = String(e?.alasan ?? ``).trim() || `Sinyal live dinilai asli setelah candle berjalan dicek.`;
+  let i = e?.candleBerjalan;
+  let a = i
+    ? `Candle berjalan ${e.timeframe || n.entryTimeframe}: open ${i.open}, high ${i.high}, low ${i.low}, close ${i.close}.`
+    : `Candle ${e?.timeframe || n.entryTimeframe} yang sedang berjalan sudah dicek.`;
+  return {
+    notes: [
+      `MCP menilai sinyal asli. Alasan: ${r}`,
+      a,
+      `Rencana statis dikunci dan tidak menyalin level live. Alasan: entry, SL, dan target harus tetap sampai pemicu, SL, TP, atau batas waktu.`,
+      `Timeframe entry ${n.entryTimeframe}, konfirmasi ${n.confirmTimeframe}, tren ${n.trendTimeframe}.`,
+    ],
+    rules: [
+      `Masuk hanya setelah harga menyentuh entry terkunci. Alasan: level rencana tidak mengikuti harga live.`,
+      `Keluar di SL, TP1, TP2, TP3, atau batas waktu. Alasan: strategi dikunci saat rencana dibuat.`,
+      `R:R ke TP1 minimal 1,80. Alasan: target pertama harus lebih jauh dari risiko SL.`,
+    ],
   };
 }
 async function panggilAlatMcpJarak(e, t, n) {
@@ -39604,7 +39650,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.26`,
+                              children: `Pasar langsung · v2.12.27`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -40718,7 +40764,7 @@ function bx(e, t) {
                                                       {
                                                         className: `mt-1 text-[11px] text-sky-200`,
                                                         children: [
-                                                          `${nc(t.method).shortLabel} · ${t.side === `short` ? `SELL` : `BUY`} · Entry `,
+                                                          `${nc(t.method).shortLabel} · ${t.timeframe || nc(t.method).entryTimeframe} · ${t.side === `short` ? `SELL` : `BUY`} · Entry `,
                                                           L(
                                                             hargaEntryRencana(t),
                                                             e.decimals,
@@ -40749,28 +40795,6 @@ function bx(e, t) {
                                                       t.key,
                                                     ),
                                                   ),
-                                                tabRencana &&
-                                                  (catatanMcpTab[e.id] ||
-                                                    rencanaAiUntukAset(
-                                                      e,
-                                                      gr(e) ? x : `macro`,
-                                                      gr(e) ? y : `spot`,
-                                                      petaRencanaAi,
-                                                    ).find((e) => e.mcpNote)
-                                                      ?.mcpNote) &&
-                                                  H.jsx(`p`, {
-                                                    className: `mt-1 text-[11px] text-slate-300`,
-                                                    children: `MCP · ${
-                                                      catatanMcpTab[e.id] ||
-                                                      rencanaAiUntukAset(
-                                                        e,
-                                                        gr(e) ? x : `macro`,
-                                                        gr(e) ? y : `spot`,
-                                                        petaRencanaAi,
-                                                      ).find((e) => e.mcpNote)
-                                                        ?.mcpNote
-                                                    }`,
-                                                  }),
                                               ],
                                             }),
                                             H.jsx(`div`, {
@@ -40839,7 +40863,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.26 memakai data pasar publik tanpa kunci API. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana Statis dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
+                                        children: `Versi 2.12.27 memakai data pasar publik tanpa kunci API. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana Statis dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
                                       }),
                                     ],
                                   }),

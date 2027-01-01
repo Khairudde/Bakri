@@ -184,7 +184,7 @@ public final class McpCoinAssist {
             result.put("capabilities", new JSONObject().put("tools", new JSONObject()));
             JSONObject server = new JSONObject();
             server.put("name", "Analisis Pasar AI MCP");
-            server.put("version", "2.12.26");
+            server.put("version", "2.12.27");
             result.put("serverInfo", server);
             return rpcResult(id, result);
         }
@@ -384,10 +384,32 @@ public final class McpCoinAssist {
         return false;
     }
 
+    static String timeframeMetode(String method) {
+        if ("scalping".equals(method)) return "5m";
+        if ("swing".equals(method)) return "4h";
+        return "1h";
+    }
+
+    static List<SignalEngine.Candle> candleBerjalan(List<SignalEngine.Candle> candles, double live) {
+        if (candles == null || candles.isEmpty() || !(live > 0)) return candles;
+        SignalEngine.Candle last = candles.get(candles.size() - 1);
+        List<SignalEngine.Candle> next = new ArrayList<SignalEngine.Candle>(candles);
+        next.set(next.size() - 1, new SignalEngine.Candle(
+                last.open,
+                Math.max(last.high, live),
+                Math.min(last.low, live),
+                live));
+        return next;
+    }
+
     static List<SignalEngine.Candle> loadMarketCandles(Context context, JSONObject asset) throws Exception {
+        return loadMarketCandles(context, asset, "1h");
+    }
+
+    static List<SignalEngine.Candle> loadMarketCandles(Context context, JSONObject asset, String interval) throws Exception {
         if (context != null && asset != null) {
             try {
-                List<SignalEngine.Candle> candles = MarketScanner.loadCandles(context, asset, "1h");
+                List<SignalEngine.Candle> candles = MarketScanner.loadCandles(context, asset, interval == null ? "1h" : interval);
                 if (candles != null && !candles.isEmpty()) return candles;
             } catch (Exception unused) {
             }
@@ -445,7 +467,7 @@ public final class McpCoinAssist {
         params.put("capabilities", new JSONObject());
         JSONObject client = new JSONObject();
         client.put("name", "Analisis Pasar AI");
-        client.put("version", "2.12.26");
+        client.put("version", "2.12.27");
         params.put("clientInfo", client);
         return params;
     }
@@ -686,20 +708,27 @@ public final class McpCoinAssist {
                 return vonisTahan(out, "Koin tidak ada di daftar broker yang dipilih.");
             }
             JSONObject asset = findAsset(context, symbol);
-            List<SignalEngine.Candle> candles = loadMarketCandles(context, asset);
-            double live = hargaDariCandle(candles);
-            if (!(live > 0) && hinted > 0) live = hinted;
+            String timeframe = timeframeMetode(method);
+            List<SignalEngine.Candle> candles = loadMarketCandles(context, asset, timeframe);
+            double live = hinted > 0 ? hinted : hargaDariCandle(candles);
+            candles = candleBerjalan(candles, live);
             out.put("hargaLive", live);
+            out.put("timeframe", timeframe);
             if (!(live > 0) || candles == null || candles.isEmpty()) {
                 return vonisTahan(out, "Harga live tidak tersedia. Sinyal dilewati.");
             }
+            SignalEngine.Candle jalan = candles.get(candles.size() - 1);
+            out.put("candleOpen", jalan.open);
+            out.put("candleHigh", jalan.high);
+            out.put("candleLow", jalan.low);
+            out.put("candleClose", jalan.close);
             String alasan = alasanJebakan(bias, candles, live);
             if (alasan != null) return vonisTahan(out, alasan);
             JSONObject level = susunStrategi(bias, candles, live, method);
             if (level == null) return vonisTahan(out, "Strategi statis gagal disusun dari harga live.");
             out.put("jebakan", false);
             out.put("keputusan", "rilis");
-            out.put("alasan", "Harga live dicek. Sinyal bukan jebakan.");
+            out.put("alasan", "Candle " + timeframe + " yang sedang berjalan dicek. Sinyal bukan jebakan.");
             out.put("side", level.optString("side"));
             out.put("orderKind", level.optString("orderKind"));
             out.put("entry", level.optDouble("entry"));
