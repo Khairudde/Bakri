@@ -16258,10 +16258,11 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.21`,
-  APA_KODE = 46,
+var APA_VERSI = `2.12.22`,
+  APA_KODE = 47,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
+    `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/tab-rencana-statis-134c/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/antrean-rencana-ai-f882/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/scan-metode-rencana-ai-b3c8/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/daftar-koin-broker-9c6c/unduh/versi.json`,
@@ -18748,6 +18749,8 @@ function hl(e, t = ``) {
       typeof e.sourceLabel == `string` && e.sourceLabel.trim()
         ? e.sourceLabel.trim()
         : `Mesin Teknikal`,
+    mcpNote:
+      typeof e.mcpNote == `string` && e.mcpNote.trim() ? e.mcpNote.trim() : null,
     summaryLocked: e.summaryLocked === !0,
     refreshNote:
       typeof e.refreshNote == `string` && e.refreshNote.trim()
@@ -19210,6 +19213,11 @@ function nu({
         H.jsx(`p`, {
           className: `mt-1.5 text-xs leading-snug text-slate-300`,
           children: e.refreshNote,
+        }),
+      e.mcpNote &&
+        H.jsx(`p`, {
+          className: `mt-1.5 text-xs leading-snug text-sky-100`,
+          children: `MCP · ${e.mcpNote}`,
         }),
       !A &&
         H.jsxs(H.Fragment, {
@@ -22141,6 +22149,7 @@ function promptJebakanAi(e) {
       .slice(-16)
       .map((e) => `${e.time}:${e.open}/${e.high}/${e.low}/${e.close}`)
       .join(` | `)}`,
+    e.mcpNote ? `Catatan MCP untuk analisis koin: ${e.mcpNote}` : ``,
     `Balas HANYA JSON valid tanpa markdown:`,
     `{"jebakan":false,"keputusan":"rilis","alasan":"...","side":"long|short","orderKind":"BUY|SELL|BUY LIMIT|SELL LIMIT|BUY STOP|SELL STOP","entry":0,"stopLoss":0,"takeProfit1":0,"takeProfit2":0,"takeProfit3":0,"notes":["..."],"rules":["..."]}`,
     `jebakan true jika false break, stop hunt, atau setup tanggung. keputusan rilis hanya jika peluang asli.`,
@@ -22350,6 +22359,7 @@ function rencanaTahanAi(e, t, n, r) {
     rules: [`Jangan merilis rencana sebelum AI menyatakan peluang asli.`],
     source: `ai`,
     sourceLabel: `AI`,
+    mcpNote: e.mcpNote ?? null,
     summaryLocked: !0,
     refreshNote: null,
     lockBarTime: r?.time ?? null,
@@ -22420,6 +22430,11 @@ async function tm(e, t, n) {
 }
 async function nm(e) {
   var t, n, r, i;
+  if (!e.mcpNote && e.settings)
+    e = {
+      ...e,
+      mcpNote: await ambilAnalisisMcp(e.settings, e.asset?.symbol),
+    };
   let a = e.marketType,
     o = await tm(e.asset, e.method, a),
     s = o.entry[o.entry.length - 1]?.close,
@@ -22645,6 +22660,7 @@ async function nm(e) {
         livePrice: Number.isFinite(s) ? s : null,
         liveBias: e.liveBias ?? null,
         liveLevels: e.liveLevels ?? null,
+        mcpNote: e.mcpNote ?? null,
       });
     if (!n.lepas)
       return {
@@ -22781,6 +22797,7 @@ async function nm(e) {
       livePrice: e.livePrice ?? null,
       liveBias: e.liveBias ?? null,
       liveLevels: e.liveLevels ?? null,
+      mcpNote: e.mcpNote ?? null,
     });
     if (!t.lepas)
       return {
@@ -22868,6 +22885,7 @@ async function nm(e) {
         rules: r.rules,
         source: r.source,
         sourceLabel: r.sourceLabel,
+        mcpNote: e.mcpNote ?? null,
         summaryLocked: r.summaryLocked,
         refreshNote: r.refreshNote ?? null,
         lockBarTime: r.lockBar?.time ?? null,
@@ -22876,6 +22894,219 @@ async function nm(e) {
       }),
     evalCandles: o.evalCandles,
   };
+}
+
+var cacheMcpKoin = {};
+function urlMcpSah(e) {
+  return /^https:\/\//i.test(String(e ?? ``).trim());
+}
+function kunciSimbolMcp(e) {
+  let t = String(e ?? ``)
+    .trim()
+    .toLowerCase();
+  return (
+    t === `symbol` ||
+    t === `coin` ||
+    t === `asset` ||
+    t === `pair` ||
+    t === `ticker` ||
+    t === `query` ||
+    t === `q` ||
+    t === `instrument` ||
+    t === `market` ||
+    t === `koin`
+  );
+}
+function bacaRpcMcp(e) {
+  let t = String(e ?? ``).trim();
+  if (!t) return null;
+  if (t.startsWith(`{`))
+    try {
+      return JSON.parse(t);
+    } catch {
+      return null;
+    }
+  let n = null;
+  for (let e of t.split(`\n`)) {
+    let t = e.trim();
+    if (!t.startsWith(`data:`)) continue;
+    let r = t.slice(5).trim();
+    if (!r.startsWith(`{`)) continue;
+    try {
+      n = JSON.parse(r);
+    } catch {}
+  }
+  return n;
+}
+function teksAlatMcp(e) {
+  let t = e?.result;
+  if (!t) return ``;
+  let n = Array.isArray(t.content) ? t.content : [];
+  let r = n
+    .map((e) => (typeof e?.text == `string` ? e.text.trim() : ``))
+    .filter(Boolean)
+    .join(` `);
+  return r || (typeof t == `string` ? t : ``);
+}
+function pilihAlatMcp(e) {
+  let t = Array.isArray(e) ? e.filter((e) => e && typeof e.name == `string`) : [],
+    n = [],
+    r = [];
+  for (let e of t) {
+    let t = `${e.name} ${e.description ?? ``}`.toLowerCase(),
+      i =
+        t.includes(`analy`) ||
+        t.includes(`coin`) ||
+        t.includes(`crypto`) ||
+        t.includes(`market`) ||
+        t.includes(`quote`) ||
+        t.includes(`price`) ||
+        t.includes(`news`) ||
+        t.includes(`ticker`) ||
+        t.includes(`symbol`) ||
+        t.includes(`chart`) ||
+        t.includes(`koin`) ||
+        t.includes(`pasar`);
+    let a = e.inputSchema?.properties && typeof e.inputSchema.properties == `object`
+      ? Object.keys(e.inputSchema.properties).some(kunciSimbolMcp)
+      : !1;
+    if (i) n.push(e);
+    else if (a) r.push(e);
+  }
+  let i = n.length > 0 ? n : r.length > 0 ? r : t.length <= 3 ? t : [];
+  return i.slice(0, 3);
+}
+function argumenAlatMcp(e, t) {
+  let n = {},
+    r = e?.properties && typeof e.properties == `object` ? e.properties : {};
+  for (let e of Object.keys(r)) kunciSimbolMcp(e) && (n[e] = t);
+  if (Object.keys(n).length === 0 && Array.isArray(e?.required) && e.required.length === 1)
+    n[e.required[0]] = t;
+  if (Object.keys(n).length === 0) n.symbol = t;
+  return n;
+}
+async function kirimMcp(e, t, n, r) {
+  let i = {
+    "Content-Type": `application/json`,
+    Accept: `application/json, text/event-stream`,
+  };
+  t && (i.Authorization = `Bearer ${t}`);
+  n && (i[`Mcp-Session-Id`] = n);
+  if (h.isNativePlatform()) {
+    let t = await ee.post({
+      url: e,
+      headers: i,
+      data: r,
+      connectTimeout: 8e3,
+      readTimeout: 8e3,
+    });
+    if (t.status < 200 || t.status >= 300) throw Error(`HTTP ${t.status}`);
+    let n = t.headers ?? {},
+      a = n[`Mcp-Session-Id`] || n[`mcp-session-id`] || ``;
+    let o = typeof t.data == `string` ? t.data : JSON.stringify(t.data ?? {});
+    return { session: String(a || ``), body: bacaRpcMcp(o) };
+  }
+  let a = new AbortController(),
+    o = setTimeout(() => a.abort(), 8e3);
+  try {
+    let t = await fetch(e, {
+      method: `POST`,
+      headers: i,
+      body: JSON.stringify(r),
+      signal: a.signal,
+    });
+    if (!t.ok) throw Error(`HTTP ${t.status}`);
+    return {
+      session: t.headers.get(`Mcp-Session-Id`) || ``,
+      body: bacaRpcMcp(await t.text()),
+    };
+  } finally {
+    clearTimeout(o);
+  }
+}
+async function ambilAnalisisMcp(e, t) {
+  let n = String(e?.mcpServerUrl ?? ``).trim(),
+    r = String(t ?? ``).trim();
+  if (!n || !r) return ``;
+  if (!urlMcpSah(n)) return `MCP harus memakai URL https.`;
+  let i = `${n}::${r}`,
+    a = cacheMcpKoin[i];
+  if (a && Date.now() - a.at < 3e5) return a.note;
+  let o = String(e?.mcpToken ?? ``).trim(),
+    s = ``;
+  try {
+    let e = await kirimMcp(n, o, s, {
+      jsonrpc: `2.0`,
+      id: 1,
+      method: `initialize`,
+      params: {
+        protocolVersion: `2024-11-05`,
+        capabilities: {},
+        clientInfo: { name: `Analisis Pasar AI`, version: `2.12.22` },
+      },
+    });
+    (s = e.session || s),
+      await kirimMcp(n, o, s, {
+        jsonrpc: `2.0`,
+        method: `notifications/initialized`,
+      }).catch(() => null);
+    let t = await kirimMcp(n, o, s, {
+        jsonrpc: `2.0`,
+        id: 2,
+        method: `tools/list`,
+        params: {},
+      }),
+      i = pilihAlatMcp(t.body?.result?.tools),
+      a = [];
+    let c = 3;
+    for (let e of i) {
+      let t = await kirimMcp(n, o, s, {
+        jsonrpc: `2.0`,
+        id: c++,
+        method: `tools/call`,
+        params: {
+          name: e.name,
+          arguments: argumenAlatMcp(e.inputSchema, r),
+        },
+      });
+      let i = teksAlatMcp(t.body);
+      i && a.push(`${e.name}: ${i}`);
+    }
+    let u = a.join(`\n`).trim();
+    if (!u) u = `MCP tidak mengembalikan analisis koin.`;
+    if (u.length > 1800) u = u.slice(0, 1800);
+    return (cacheMcpKoin[`${n}::${r}`] = { at: Date.now(), note: u }), u;
+  } catch {
+    let e = `MCP gagal dihubungi.`;
+    return (cacheMcpKoin[i] = { at: Date.now(), note: e }), e;
+  }
+}
+function rencanaStatisAi(e) {
+  return !!(
+    e &&
+    e.source === `ai` &&
+    e.status !== `hold` &&
+    rencanaMasihBerlaku(e) &&
+    Number(e.entry) > 0
+  );
+}
+function rencanaAiUntukAset(e, t, n, r = K()) {
+  let i = [];
+  if (!e) return i;
+  for (let a of U) {
+    let o = xc({
+      assetId: e.id,
+      exchange: t || `auto`,
+      marketType: n === `futures` ? `futures` : `spot`,
+      method: a,
+    });
+    let s = r[o];
+    rencanaStatisAi(s) && i.push(s);
+  }
+  if (i.length === 0)
+    for (let t of Object.values(r))
+      t && t.assetId === e.id && rencanaStatisAi(t) && i.push(t);
+  return i;
 }
 var ANTREAN_AI = `apa.aiPlanQueue`,
   antreanAiJalan = !1;
@@ -23513,6 +23744,8 @@ function Sm() {
     customKey: ``,
     customBaseUrl: ``,
     customModel: ``,
+    mcpServerUrl: ``,
+    mcpToken: ``,
   };
 }
 function Cm() {
@@ -24085,6 +24318,35 @@ function ph({ settings: e, onChange: t }) {
             }),
           ],
         }),
+      H.jsxs(`label`, {
+        className: `block text-sm`,
+        children: [
+          `MCP server`,
+          H.jsx(`input`, {
+            value: e.mcpServerUrl ?? ``,
+            onChange: (n) => t({ ...e, mcpServerUrl: n.target.value }),
+            placeholder: `https://mcp.example.com/mcp`,
+            className: `mt-1 w-full rounded-xl border border-white/10 bg-[#0d1522] px-3 py-2`,
+          }),
+        ],
+      }),
+      H.jsxs(`label`, {
+        className: `block text-sm`,
+        children: [
+          `Token MCP (opsional)`,
+          H.jsx(`input`, {
+            type: `password`,
+            value: e.mcpToken ?? ``,
+            onChange: (n) => t({ ...e, mcpToken: n.target.value }),
+            placeholder: `Token jika server MCP memintanya`,
+            className: `mt-1 w-full rounded-xl border border-white/10 bg-[#0d1522] px-3 py-2`,
+          }),
+        ],
+      }),
+      H.jsx(`p`, {
+        className: `muted text-xs leading-relaxed`,
+        children: `Isi URL https server MCP. MCP membantu analisis koin pada rencana statis tiap koin dan di tab Rencana Statis. Kosongkan jika tidak dipakai. URL dan token disimpan hanya di perangkat ini.`,
+      }),
     ],
   });
 }
@@ -36493,6 +36755,9 @@ function bx(e, t) {
           let [n, r] = l.useState(`pasar`),
             [i, a] = l.useState(`semua`),
             [o, s] = l.useState(!1),
+            [tabRencana, setTabRencana] = l.useState(!1),
+            [petaRencanaAi, setPetaRencanaAi] = l.useState({}),
+            [catatanMcpTab, setCatatanMcpTab] = l.useState({}),
             [c, u] = l.useState({}),
             [d, f] = l.useState(!1),
             [p, m] = l.useState(!1),
@@ -36705,6 +36970,12 @@ function bx(e, t) {
                       typeof t.customModel == `string`
                         ? t.customModel.trim()
                         : ``,
+                    mcpServerUrl:
+                      typeof t.mcpServerUrl == `string`
+                        ? t.mcpServerUrl.trim()
+                        : ``,
+                    mcpToken:
+                      typeof t.mcpToken == `string` ? t.mcpToken : ``,
                   };
                 } catch {
                   return Sm();
@@ -37089,6 +37360,25 @@ function bx(e, t) {
           }, [U]);
           let Es = l.useMemo(() => ds(Object.values(c)), [c]),
             tc = l.useMemo(() => {
+              if (n === `pasar` && tabRencana) {
+                let e = j.trim().toLowerCase();
+                return hs.filter((t) => {
+                  let n = rencanaAiUntukAset(
+                    t,
+                    gr(t) ? x : `macro`,
+                    gr(t) ? y : `spot`,
+                    petaRencanaAi,
+                  );
+                  if (n.length === 0) return !1;
+                  return (
+                    !e ||
+                    t.symbol.toLowerCase().includes(e) ||
+                    t.name.toLowerCase().includes(e) ||
+                    t.yahoo.toLowerCase().includes(e) ||
+                    t.id.includes(e)
+                  );
+                });
+              }
               if (n === `pasar` && o)
                 return (function (e, t, n) {
                   let r = ds(Object.values(t)),
@@ -37121,7 +37411,39 @@ function bx(e, t) {
                     t.yahoo.toLowerCase().includes(e) ||
                     t.id.includes(e),
               );
-            }, [hs, i, j, o, c, n, ha]);
+            }, [hs, i, j, o, c, n, ha, tabRencana, petaRencanaAi, x, y]);
+          l.useEffect(() => {
+            let e = () => setPetaRencanaAi({ ...K() });
+            e();
+            ma()
+              .then((t) => {
+                if (!t) return;
+                try {
+                  let n = gl(JSON.parse(t));
+                  for (let [t, r] of Object.entries(n))
+                    gc[t] || (gc[t] = r);
+                  e();
+                } catch {}
+              })
+              .catch(() => void 0);
+          }, [eo, tabRencana]);
+          l.useEffect(() => {
+            if (!tabRencana || !urlMcpSah(_a.mcpServerUrl)) return;
+            let e = !1;
+            (async () => {
+              for (let t of tc.slice(0, 12)) {
+                if (e) return;
+                let n = await ambilAnalisisMcp(_a, t.symbol);
+                if (e || !n) continue;
+                setCatatanMcpTab((e) =>
+                  e[t.id] === n ? e : { ...e, [t.id]: n },
+                );
+              }
+            })();
+            return () => {
+              e = !0;
+            };
+          }, [tabRencana, tc, _a.mcpServerUrl, _a.mcpToken]);
           async function nc() {
             if (!U || !B) return;
             let e = gs[B];
@@ -38280,7 +38602,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.21`,
+                              children: `Pasar langsung · v2.12.22`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -39207,9 +39529,9 @@ function bx(e, t) {
                                             {
                                               type: `button`,
                                               onClick: () => {
-                                                s(!1), a(e.id);
+                                                s(!1), setTabRencana(!1), a(e.id);
                                               },
-                                              className: `rounded-full px-3 py-1.5 text-sm ${!o && i === e.id ? `bg-sky-400 text-slate-950` : `bg-white/5 text-slate-300`}`,
+                                              className: `rounded-full px-3 py-1.5 text-sm ${!o && !tabRencana && i === e.id ? `bg-sky-400 text-slate-950` : `bg-white/5 text-slate-300`}`,
                                               children: e.label,
                                             },
                                             e.id,
@@ -39217,13 +39539,37 @@ function bx(e, t) {
                                         ),
                                         H.jsxs(`button`, {
                                           type: `button`,
-                                          onClick: () => s(!0),
+                                          onClick: () => {
+                                            setTabRencana(!1), s(!0);
+                                          },
                                           className: `rounded-full px-3 py-1.5 text-sm ${o ? `bg-sky-400 text-slate-950` : `bg-white/5 text-slate-300`}`,
                                           children: [
                                             `Sinyal A/B`,
                                             H.jsx(`span`, {
                                               className: `ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] ${o ? `bg-slate-950/15` : `bg-sky-400/20 text-sky-200`}`,
                                               children: Es.length,
+                                            }),
+                                          ],
+                                        }),
+                                        H.jsxs(`button`, {
+                                          type: `button`,
+                                          onClick: () => {
+                                            s(!1), setTabRencana(!0);
+                                          },
+                                          className: `rounded-full px-3 py-1.5 text-sm ${tabRencana ? `bg-sky-400 text-slate-950` : `bg-white/5 text-slate-300`}`,
+                                          children: [
+                                            `Rencana Statis`,
+                                            H.jsx(`span`, {
+                                              className: `ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] ${tabRencana ? `bg-slate-950/15` : `bg-sky-400/20 text-sky-200`}`,
+                                              children: hs.filter(
+                                                (e) =>
+                                                  rencanaAiUntukAset(
+                                                    e,
+                                                    gr(e) ? x : `macro`,
+                                                    gr(e) ? y : `spot`,
+                                                    petaRencanaAi,
+                                                  ).length > 0,
+                                              ).length,
                                             }),
                                           ],
                                         }),
@@ -39260,7 +39606,15 @@ function bx(e, t) {
                                       ],
                                     }),
                                   n === `pasar` &&
+                                    tabRencana &&
+                                    tc.length === 0 &&
+                                    H.jsx(`div`, {
+                                      className: `card p-5 text-sm muted`,
+                                      children: `Belum ada aset dengan rencana statis hasil AI.`,
+                                    }),
+                                  n === `pasar` &&
                                     !o &&
+                                    !tabRencana &&
                                     tc.length === 0 &&
                                     H.jsx(`div`, {
                                       className: `card p-5 text-sm muted`,
@@ -39327,6 +39681,57 @@ function bx(e, t) {
                                                         e.decimals,
                                                       ),
                                                     ],
+                                                  }),
+                                                tabRencana &&
+                                                  rencanaAiUntukAset(
+                                                    e,
+                                                    gr(e) ? x : `macro`,
+                                                    gr(e) ? y : `spot`,
+                                                    petaRencanaAi,
+                                                  ).map((t) =>
+                                                    H.jsxs(
+                                                      `p`,
+                                                      {
+                                                        className: `mt-1 text-[11px] text-sky-200`,
+                                                        children: [
+                                                          `${nc(t.method).shortLabel} · ${t.side === `short` ? `SELL` : `BUY`} · Entry `,
+                                                          L(
+                                                            hargaEntryRencana(t),
+                                                            e.decimals,
+                                                          ),
+                                                          ` · SL `,
+                                                          L(t.stopLoss, e.decimals),
+                                                          ` · TP1 `,
+                                                          L(
+                                                            t.takeProfit1,
+                                                            e.decimals,
+                                                          ),
+                                                        ],
+                                                      },
+                                                      t.key,
+                                                    ),
+                                                  ),
+                                                tabRencana &&
+                                                  (catatanMcpTab[e.id] ||
+                                                    rencanaAiUntukAset(
+                                                      e,
+                                                      gr(e) ? x : `macro`,
+                                                      gr(e) ? y : `spot`,
+                                                      petaRencanaAi,
+                                                    ).find((e) => e.mcpNote)
+                                                      ?.mcpNote) &&
+                                                  H.jsx(`p`, {
+                                                    className: `mt-1 text-[11px] text-slate-300`,
+                                                    children: `MCP · ${
+                                                      catatanMcpTab[e.id] ||
+                                                      rencanaAiUntukAset(
+                                                        e,
+                                                        gr(e) ? x : `macro`,
+                                                        gr(e) ? y : `spot`,
+                                                        petaRencanaAi,
+                                                      ).find((e) => e.mcpNote)
+                                                        ?.mcpNote
+                                                    }`,
                                                   }),
                                               ],
                                             }),
@@ -39396,7 +39801,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.21 memakai data pasar publik tanpa kunci API. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Begitu sinyal live BUY atau SELL muncul, AI menilai rencana statis dan mengecek jebakan. Setiap sinyal masuk antrean dan dinilai satu per satu, tidak dilewati. Tanpa kunci AI, rencana statis tidak dirilis. Level rencana statis tidak menyalin harga live. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
+                                        children: `Versi 2.12.22 memakai data pasar publik tanpa kunci API. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Begitu sinyal live BUY atau SELL muncul, AI menilai rencana statis dan mengecek jebakan. Setiap sinyal masuk antrean dan dinilai satu per satu, tidak dilewati. Tanpa kunci AI, rencana statis tidak dirilis. Level rencana statis tidak menyalin harga live. Tab Rencana Statis menampilkan aset yang sudah punya rencana statis hasil AI. MCP server di Pengaturan membantu analisis koin pada rencana statis tiap koin dan di tab itu. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
                                       }),
                                     ],
                                   }),

@@ -9,6 +9,7 @@ D8="${D8:-$SDK/build-tools/34.0.0/d8}"
 BAKSMALI_JAR="${BAKSMALI_JAR:-/tmp/tools/baksmali-2.5.2.jar}"
 STUBS="$ROOT/scripts/compile-stubs-live"
 SRC="$ROOT/native-java/id/analisispasar/ai/LiveStaticPlan.java"
+MCP_SRC="$ROOT/native-java/id/analisispasar/ai/McpCoinAssist.java"
 OUT="$ROOT/build/live-static-plan-compile"
 SMALI_DIR="$ROOT/android/smali/id/analisispasar/ai"
 
@@ -30,12 +31,14 @@ mkdir -p "$OUT/classes" "$OUT/dex" "$OUT/smali"
 
 find "$STUBS" -name '*.java' > "$OUT/sources.txt"
 echo "$SRC" >> "$OUT/sources.txt"
+echo "$MCP_SRC" >> "$OUT/sources.txt"
 
 javac --release 8 -encoding UTF-8 -cp "$ANDROID_JAR" -d "$OUT/classes" @"$OUT/sources.txt"
 
-"$D8" --min-api 24 --output "$OUT/dex" "$OUT/classes/id/analisispasar/ai/LiveStaticPlan.class"
+"$D8" --min-api 24 --output "$OUT/dex" "$OUT/classes/id/analisispasar/ai/LiveStaticPlan.class" "$OUT/classes/id/analisispasar/ai/McpCoinAssist.class" "$OUT/classes/id/analisispasar/ai/McpCoinAssist\$Session.class"
 
 java -jar "$BAKSMALI_JAR" d "$OUT/dex/classes.dex" -o "$OUT/smali"
 
 cp "$OUT/smali/id/analisispasar/ai/"LiveStaticPlan*.smali "$SMALI_DIR/"
-echo "Smali LiveStaticPlan disalin ke $SMALI_DIR"
+cp "$OUT/smali/id/analisispasar/ai/"McpCoinAssist*.smali "$SMALI_DIR/"
+echo "Smali LiveStaticPlan dan McpCoinAssist disalin ke $SMALI_DIR"
