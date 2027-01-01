@@ -8,8 +8,10 @@ public final class MarketMonitorStore {
     private MarketMonitorStore() {}
 
     public static SharedPreferences prefs(Context context) {
-        return null;
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
+
+    public static final String PREFS = "apa_market_monitor";
 
     public static JSONObject loadConfig(Context context) {
         return new JSONObject();

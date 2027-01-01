@@ -64,6 +64,7 @@ const sandbox = {
   Cm: () => [],
   asetKoinBroker: () => null,
   or: () => "spot",
+  gr: (e) => !e || e.category === "crypto" || String(e.yahoo || "").endsWith("-USD"),
   gp: async () => ({ candles }),
   es: () => false,
   ts: () => null,
@@ -87,6 +88,7 @@ vm.runInContext(
     "var cacheMcpKoin = {};",
     "var mcpBawaanHidup = false;",
     "var mcpBawaanPortWeb = 17321;",
+    "var konteksBrokerMcp = { exchange: `bybit`, marketType: `futures`, koin: [{ id: `btc-usd`, symbol: `BTC/USD`, yahoo: `BTC-USD`, binanceSymbol: `BTCUSDT`, category: `crypto` }, { id: `eth-usd`, symbol: `ETH/USD`, yahoo: `ETH-USD`, binanceSymbol: `ETHUSDT`, category: `crypto` }] };",
     extract("statusMcpWeb"),
     extract("urlMcpSah"),
     extract("urlMcpLokal"),
@@ -94,8 +96,16 @@ vm.runInContext(
     extract("bacaRpcMcp"),
     extract("teksAlatMcp"),
     extract("pilihAlatMcp"),
+    extract("skorAlatCatatanMcp"),
     extract("argumenAlatMcp"),
     extract("alatMcpBawaan"),
+    extract("namaKoinRencana"),
+    extract("koinAdaDiBrokerMcp"),
+    extract("atrCandleMcp"),
+    extract("alasanJebakanMcp"),
+    extract("batasMetodeMcp"),
+    extract("strategiDariHargaMcp"),
+    "async function nilaiSinyalMcpLokal(e){ return { jebakan:false, keputusan:`rilis`, symbol: e.symbol, hargaLive: 100, entry: 99, stopLoss: 97, takeProfit1: 103, takeProfit2: 105, takeProfit3: 107, riskReward: 1.8, side: `long` }; }",
     extract("daftarAsetMcp"),
     extract("cariAsetMcp"),
     extract("ringkasCandleMcp"),
@@ -130,6 +140,9 @@ const listed = await sandbox.tanganiMcpBawaan(
 const names = (listed.result.tools || []).map((tool) => tool.name);
 if (!names.includes("analisis_koin") || !names.includes("data_pasar_koin")) {
   throw new Error("MCP bawaan harus punya alat analisis koin");
+}
+if (!names.includes("daftar_koin_broker") || !names.includes("harga_live") || !names.includes("nilai_sinyal")) {
+  throw new Error("MCP bawaan harus scan broker, harga live, dan nilai sinyal");
 }
 
 const called = await sandbox.tanganiMcpBawaan(

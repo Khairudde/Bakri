@@ -16258,10 +16258,11 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.25`,
-  APA_KODE = 50,
+var APA_VERSI = `2.12.26`,
+  APA_KODE = 51,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
+    `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/mcp-jarak-jauh-c02e/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/mcp-tombol-url-e330/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/mcp-bawaan-aplikasi-8e11/unduh/versi.json`,
@@ -16425,6 +16426,12 @@ function kumpulTitipanMcpJarakJauh() {
   return {
     versi: APA_VERSI,
     diperbarui: new Date().toISOString(),
+    broker: konteksBrokerMcp.exchange,
+    marketType: konteksBrokerMcp.marketType,
+    koin: konteksBrokerMcp.koin.map((e) => ({
+      id: e.id ?? null,
+      symbol: namaKoinRencana(e),
+    })),
     sinyal: e.map((e) => ({
       assetId: e.assetId ?? null,
       symbol: e.symbol ?? null,
@@ -16439,10 +16446,13 @@ function kumpulTitipanMcpJarakJauh() {
     })),
     rencana: t.map((e) => ({
       assetId: e.assetId ?? null,
-      symbol: e.symbol ?? null,
+      symbol: namaKoinRencana(e),
       method: e.method ?? null,
       timeframe: e.timeframe ?? null,
       side: e.side ?? null,
+      takeProfit2: e.takeProfit2 ?? null,
+      takeProfit3: e.takeProfit3 ?? null,
+      riskReward: e.riskReward ?? null,
       grade: e.grade ?? null,
       entry: e.entry ?? null,
       stopLoss: e.stopLoss ?? null,
@@ -22609,6 +22619,40 @@ async function tm(e, t, n) {
 }
 async function nm(e) {
   var t, n, r, i;
+  if (e.asset)
+    e = {
+      ...e,
+      asset: { ...e.asset, symbol: namaKoinRencana(e.asset) },
+    };
+  let vonisMcp = null;
+  if (e.settings && mcpSedangTerhubung(e.settings)) {
+    vonisMcp = await vonisSinyalMcp(e.settings, {
+      symbol: e.asset?.symbol,
+      assetId: e.asset?.id,
+      bias: e.liveBias,
+      liveBias: e.liveBias,
+      method: e.method,
+      livePrice: e.livePrice,
+    });
+    if (!vonisMcp || vonisJebakan(vonisMcp)) {
+      let t = String(vonisMcp?.alasan ?? ``).trim();
+      return {
+        plan: rencanaTahanAi(
+          e,
+          { entryTimeframe: nc(e.method).entryTimeframe, fallbackNote: null },
+          t ? `MCP menilai jebakan: ${t}` : `MCP menilai setup ini jebakan. Rencana tidak dirilis.`,
+          null,
+        ),
+        evalCandles: [],
+      };
+    }
+    e = {
+      ...e,
+      mcpNote: JSON.stringify(vonisMcp),
+      livePrice: vonisMcp.hargaLive > 0 ? vonisMcp.hargaLive : e.livePrice,
+      vonisMcp,
+    };
+  }
   if (!e.mcpNote && e.settings)
     e = {
       ...e,
@@ -22854,12 +22898,12 @@ async function nm(e) {
       rules: n.rules,
     };
     e = { ...e, aiSiap: n };
-  } else if (c.status === `hold`)
+  } else if (c.status === `hold` && !(e.vonisMcp && !vonisJebakan(e.vonisMcp)))
     return {
       plan:
         ((t = {
           assetId: e.asset.id,
-          symbol: e.asset.symbol,
+          symbol: namaKoinRencana(e.asset),
           exchange: e.exchange,
           marketType: e.marketType,
           method: e.method,
@@ -22920,6 +22964,26 @@ async function nm(e) {
         }),
       evalCandles: o.evalCandles,
     };
+  if (c.status === `hold` && e.vonisMcp && !vonisJebakan(e.vonisMcp)) {
+    let t = levelDariVonisAi(e.vonisMcp, e.method);
+    if (!t)
+      return {
+        plan: rencanaTahanAi(
+          e,
+          o,
+          `Level MCP tidak lolos validasi metode. Rencana baru tidak dirilis.`,
+          l,
+        ),
+        evalCandles: o.evalCandles,
+      };
+    c = {
+      status: `ready`,
+      fallbackNote: c.fallbackNote,
+      levels: t,
+      notes: [`MCP menyusun strategi dari harga live broker.`],
+      rules: [`Masuk hanya setelah pemicu tercapai.`, `R:R ke TP1 minimal 1,80.`],
+    };
+  }
   let u = (function (e, t) {
       if (!t) return e;
       let n = (e) =>
@@ -22989,6 +23053,29 @@ async function nm(e) {
       (p = t.source),
       (m = t.sourceLabel),
       (h = !0);
+  } else if (e.vonisMcp && !vonisJebakan(e.vonisMcp)) {
+    let t = e.levels
+      ? terapkanLevelAi(u, e.vonisMcp, e.method)
+      : levelDariVonisAi(e.vonisMcp, e.method);
+    if (!t)
+      return {
+        plan: rencanaTahanAi(
+          e,
+          o,
+          `Level MCP tidak lolos validasi metode. Rencana baru tidak dirilis.`,
+          l,
+        ),
+        evalCandles: o.evalCandles,
+      };
+    (u = t),
+      (d = [`MCP menyusun strategi dari harga live broker.`]),
+      (f = [
+        `Masuk hanya setelah pemicu tercapai.`,
+        `R:R ke TP1 minimal 1,80.`,
+      ]),
+      (p = `ai`),
+      (m = `MCP`),
+      (h = !0);
   } else
     return {
       plan: rencanaTahanAi(
@@ -23029,7 +23116,7 @@ async function nm(e) {
           method: r.method,
         }),
         assetId: r.asset.id,
-        symbol: r.asset.symbol,
+        symbol: namaKoinRencana(r.asset),
         exchange: r.exchange,
         marketType: r.marketType,
         method: r.method,
@@ -23152,8 +23239,15 @@ function pilihAlatMcp(e) {
     if (i) n.push(e);
     else if (a) r.push(e);
   }
-  let i = n.length > 0 ? n : r.length > 0 ? r : t.length <= 3 ? t : [];
-  return i.slice(0, 3);
+  let urut = (n.length > 0 ? n : r.length > 0 ? r : t.length <= 3 ? t : []).slice();
+  urut.sort((e, t) => skorAlatCatatanMcp(t) - skorAlatCatatanMcp(e));
+  return urut.slice(0, 3);
+}
+function skorAlatCatatanMcp(e) {
+  let t = String(e?.name ?? ``).toLowerCase();
+  if (t === `analisis_koin` || t === `data_pasar_koin`) return 5;
+  if (t === `nilai_sinyal` || t === `harga_live` || t === `daftar_koin_broker`) return 0;
+  return 1;
 }
 function argumenAlatMcp(e, t) {
   let n = {},
@@ -23189,10 +23283,50 @@ function alatMcpBawaan() {
         required: [`symbol`],
       },
     },
+    {
+      name: `daftar_koin_broker`,
+      description: `Daftar koin broker yang sedang dipilih. Tiap broker punya daftar sendiri.`,
+      inputSchema: { type: `object`, properties: {} },
+    },
+    {
+      name: `harga_live`,
+      description: `Cek harga live satu koin dari broker yang sedang dipilih.`,
+      inputSchema: {
+        type: `object`,
+        properties: { symbol: { type: `string` } },
+        required: [`symbol`],
+      },
+    },
+    {
+      name: `nilai_sinyal`,
+      description: `Scan koin broker, cek harga live, dan putuskan sinyal jebakan atau peluang asli.`,
+      inputSchema: {
+        type: `object`,
+        properties: {
+          symbol: { type: `string` },
+          bias: { type: `string` },
+          method: { type: `string` },
+          livePrice: { type: `number` },
+        },
+        required: [`symbol`],
+      },
+    },
   ];
+}
+var konteksBrokerMcp = { exchange: `auto`, marketType: `spot`, koin: [] };
+function simpanKonteksBrokerMcp(e, t, n) {
+  konteksBrokerMcp = {
+    exchange: e || `auto`,
+    marketType: t === `futures` ? `futures` : `spot`,
+    koin: Array.isArray(n) ? n : [],
+  };
 }
 function daftarAsetMcp() {
   let e = [];
+  try {
+    if (Array.isArray(konteksBrokerMcp.koin) && konteksBrokerMcp.koin.length > 0)
+      e = e.concat(konteksBrokerMcp.koin);
+  } catch {}
   try {
     if (Array.isArray(de)) e = e.concat(de);
   } catch {}
@@ -23200,6 +23334,253 @@ function daftarAsetMcp() {
     e = e.concat(Cm());
   } catch {}
   return e;
+}
+function namaKoinRencana(e, t) {
+  let n = [e?.symbol, t?.symbol, e?.name, t?.name, e?.assetId, t?.assetId, e?.id, t?.id]
+    .map((e) => String(e ?? ``).trim())
+    .find((e) => e);
+  if (n && !/-usd$/i.test(n)) return n;
+  let r = String(n || e?.id || t?.id || ``)
+    .trim()
+    .toUpperCase()
+    .replace(/-USD$/i, ``)
+    .replace(/USD$/i, ``);
+  if (r) return `${r}/USD`;
+  return `Koin`;
+}
+function judulRencanaStatis(e) {
+  return nn(
+    namaKoinRencana(e),
+    e?.method || `intraday`,
+    `aktif`,
+    e?.side === `short` ? `SELL` : `BUY`,
+  );
+}
+function mcpSedangTerhubung(e) {
+  return !!(e?.mcpBawaanAktif || e?.mcpJarakJauhAktif);
+}
+function koinAdaDiBrokerMcp(e) {
+  let t = String(e ?? ``)
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, ``);
+  if (!t) return !1;
+  let n = konteksBrokerMcp.koin;
+  if (!Array.isArray(n) || n.length === 0) return !0;
+  return n.some((e) =>
+    [e?.symbol, e?.id, e?.yahoo, e?.binanceSymbol, e?.name]
+      .map((e) =>
+        String(e ?? ``)
+          .trim()
+          .toUpperCase()
+          .replace(/[^A-Z0-9]+/g, ``),
+      )
+      .some((e) => e && (e === t || e.includes(t) || t.includes(e))),
+  );
+}
+function atrCandleMcp(e, t) {
+  if (!Array.isArray(e) || e.length < 2) return t > 0 ? t * 0.01 : 0;
+  let n = 0,
+    r = 0,
+    i = Math.max(1, e.length - 14);
+  for (let t = i; t < e.length; t += 1) {
+    let i = e[t],
+      a = e[t - 1],
+      o = Math.max(
+        i.high - i.low,
+        Math.abs(i.high - a.close),
+        Math.abs(i.low - a.close),
+      );
+    o > 0 && ((n += o), (r += 1));
+  }
+  return r > 0 ? n / r : t * 0.01;
+}
+function alasanJebakanMcp(e, t, n) {
+  if (!(n > 0)) return `Harga live tidak tersedia. Sinyal dilewati.`;
+  if (!Array.isArray(t) || t.length === 0) return null;
+  let r = String(e ?? ``).toUpperCase(),
+    i = r.includes(`SELL`),
+    a = r.includes(`BUY`);
+  if (!i && !a) return `Sisi sinyal tidak jelas. Sinyal dilewati.`;
+  let o = t[t.length - 1],
+    s = o.high - o.low;
+  if (s > 0) {
+    let e = o.high - Math.max(o.open, o.close),
+      t = Math.min(o.open, o.close) - o.low;
+    if (a && e / s >= 0.55 && o.close < o.open)
+      return `Harga live menolak naik. Sinyal BUY dinilai jebakan.`;
+    if (i && t / s >= 0.55 && o.close > o.open)
+      return `Harga live menolak turun. Sinyal SELL dinilai jebakan.`;
+  }
+  if (t.length >= 2) {
+    let e = t[t.length - 2];
+    if (e.close > 0) {
+      let t = (n - e.close) / e.close;
+      if (a && t <= -0.012)
+        return `Harga live sudah berbalik turun. Sinyal BUY dinilai jebakan.`;
+      if (i && t >= 0.012)
+        return `Harga live sudah berbalik naik. Sinyal SELL dinilai jebakan.`;
+    }
+  }
+  return null;
+}
+function batasMetodeMcp(e) {
+  if (e === `scalping`) return { sl: 0.018, tp: 0.06 };
+  if (e === `swing`) return { sl: 0.1, tp: 0.32 };
+  return { sl: 0.045, tp: 0.14 };
+}
+function strategiDariHargaMcp(e, t, n, r) {
+  let i = String(e ?? ``)
+      .toUpperCase()
+      .includes(`SELL`),
+    a = atrCandleMcp(t, n),
+    o = batasMetodeMcp(r);
+  if (!(a > 0 && n > 0)) return null;
+  let s = i ? n + a * 0.15 : n - a * 0.15,
+    c = Math.min(a * 1.2, s * o.sl),
+    l = i ? s + c : s - c,
+    u = Math.abs(s - l);
+  if (!(s > 0 && l > 0 && u > 0)) return null;
+  let d = i ? s - u * 1.8 : s + u * 1.8,
+    f = i ? s - u * 2.5 : s + u * 2.5,
+    p = i ? s - u * 3.5 : s + u * 3.5,
+    m = i ? s * (1 - o.tp) : s * (1 + o.tp);
+  if (i ? p < m : p > m) p = m;
+  if (i ? !(p < f && f < d) : !(p > f && f > d)) return null;
+  let c1 = d,
+    l1 = f,
+    u1 = p;
+  if (!(c1 > 0 && l1 > 0 && u1 > 0)) return null;
+  return {
+    jebakan: !1,
+    keputusan: `rilis`,
+    side: i ? `short` : `long`,
+    orderKind: i ? `SELL LIMIT` : `BUY LIMIT`,
+    entry: s,
+    stopLoss: l,
+    takeProfit1: c1,
+    takeProfit2: l1,
+    takeProfit3: u1,
+    riskReward: 1.8,
+  };
+}
+async function nilaiSinyalMcpLokal(e) {
+  let t = namaKoinRencana(e),
+    n = konteksBrokerMcp.exchange || `auto`,
+    r = {
+      jebakan: !0,
+      keputusan: `tunggu`,
+      symbol: t,
+      broker: n,
+      marketType: konteksBrokerMcp.marketType,
+      jumlahKoin: konteksBrokerMcp.koin.length,
+    };
+  if (!t || t === `Koin` && !e?.symbol && !e?.assetId)
+    return { ...r, alasan: `Nama koin kosong. Sinyal dilewati.` };
+  let i = cariAsetMcp(t);
+  let a = !i || gr(i);
+  if (a && !koinAdaDiBrokerMcp(t))
+    return {
+      ...r,
+      alasan: `Koin tidak ada di daftar broker yang dipilih.`,
+    };
+  let o = [];
+  try {
+    if (i) {
+      let e = await gp(i, `1h`, {
+        marketType: konteksBrokerMcp.marketType,
+        bypassCache: !0,
+      });
+      o = e.candles ?? [];
+    }
+  } catch {}
+  let s = o.length > 0 ? Number(o[o.length - 1].close) : Number(e?.livePrice);
+  if (!(s > 0))
+    return { ...r, hargaLive: 0, alasan: `Harga live tidak tersedia. Sinyal dilewati.` };
+  let c = alasanJebakanMcp(e?.bias || e?.liveBias, o, s);
+  if (c) return { ...r, hargaLive: s, alasan: c };
+  let l = strategiDariHargaMcp(e?.bias || e?.liveBias, o, s, e?.method);
+  if (!l)
+    return {
+      ...r,
+      hargaLive: s,
+      alasan: `Strategi statis gagal disusun dari harga live.`,
+    };
+  return {
+    ...l,
+    symbol: t,
+    broker: n,
+    marketType: konteksBrokerMcp.marketType,
+    jumlahKoin: konteksBrokerMcp.koin.length,
+    hargaLive: s,
+    alasan: `Harga live dicek. Sinyal bukan jebakan.`,
+  };
+}
+async function panggilAlatMcpJarak(e, t, n) {
+  let r = String(e?.mcpJarakJauhUrl ?? ``).trim();
+  if (!e?.mcpJarakJauhAktif || !urlMcpJarakJauhSah(r)) return null;
+  try {
+    let e = await kirimMcp(r, ``, ``, {
+      jsonrpc: `2.0`,
+      id: 1,
+      method: `initialize`,
+      params: {
+        protocolVersion: `2024-11-05`,
+        capabilities: {},
+        clientInfo: { name: `Analisis Pasar AI`, version: APA_VERSI },
+      },
+    });
+    let i = await kirimMcp(r, ``, e.session || ``, {
+      jsonrpc: `2.0`,
+      id: 3,
+      method: `tools/call`,
+      params: { name: t, arguments: n || {} },
+    });
+    return teksAlatMcp(i.body);
+  } catch {
+    return null;
+  }
+}
+async function vonisSinyalMcp(e, t) {
+  if (!mcpSedangTerhubung(e)) return null;
+  let lokal = await nilaiSinyalMcpLokal(t);
+  if (e?.mcpBawaanAktif) {
+    try {
+      if (!mcpBawaanHidup) await buatMcpServerAplikasi();
+      let n = await kirimMcpBawaan(e, ``, {
+        jsonrpc: `2.0`,
+        id: 8,
+        method: `tools/call`,
+        params: {
+          name: `nilai_sinyal`,
+          arguments: {
+            symbol: namaKoinRencana(t),
+            bias: t?.bias || t?.liveBias || ``,
+            method: t?.method || `intraday`,
+            livePrice: t?.livePrice ?? 0,
+          },
+        },
+      });
+      let r = bacaVonisAi(teksAlatMcp(n.body));
+      if (r && typeof r.jebakan == `boolean`) return r;
+    } catch {}
+  }
+  if (e?.mcpJarakJauhAktif) {
+    await panggilAlatMcpJarak(e, `daftar_koin_broker`, {});
+    await panggilAlatMcpJarak(e, `harga_live`, {
+      symbol: namaKoinRencana(t),
+    });
+    let n = bacaVonisAi(
+      await panggilAlatMcpJarak(e, `nilai_sinyal`, {
+        symbol: namaKoinRencana(t),
+        bias: t?.bias || t?.liveBias || ``,
+        method: t?.method || `intraday`,
+        livePrice: lokal?.hargaLive || t?.livePrice || 0,
+      }),
+    );
+    if (n && n.jebakan === !0) return n;
+  }
+  return lokal;
 }
 function cariAsetMcp(e) {
   let t = String(e ?? ``)
@@ -23320,6 +23701,42 @@ async function tanganiMcpBawaan(e, t) {
       o = `Alat MCP tidak dikenal.`;
     if (n === `data_pasar_koin`) o = await dataPasarKoinMcp(a);
     else if (n === `analisis_koin`) o = await analisisKoinMcpBawaan(e, a);
+    else if (n === `daftar_koin_broker`)
+      o = JSON.stringify({
+        broker: konteksBrokerMcp.exchange,
+        marketType: konteksBrokerMcp.marketType,
+        jumlah: konteksBrokerMcp.koin.length,
+        koin: konteksBrokerMcp.koin
+          .map((e) => namaKoinRencana(e))
+          .filter((e) => e && e !== `Koin`),
+      });
+    else if (n === `harga_live`) {
+      let e = cariAsetMcp(a);
+      try {
+        let t = e
+          ? await gp(e, `1h`, {
+              marketType: konteksBrokerMcp.marketType,
+              bypassCache: !0,
+            })
+          : null;
+        let n = t?.candles?.[t.candles.length - 1]?.close;
+        o =
+          n > 0
+            ? `Harga live ${namaKoinRencana({ symbol: a })} di broker ${konteksBrokerMcp.exchange}: ${n}`
+            : `Harga live ${a || `koin`} belum tersedia.`;
+      } catch {
+        o = `Harga live ${a || `koin`} belum tersedia.`;
+      }
+    } else if (n === `nilai_sinyal`)
+      o = JSON.stringify(
+        await nilaiSinyalMcpLokal({
+          symbol: a,
+          bias: i.bias || i.liveBias,
+          liveBias: i.liveBias || i.bias,
+          method: i.method,
+          livePrice: i.livePrice,
+        }),
+      );
     return {
       jsonrpc: `2.0`,
       id: r,
@@ -37586,7 +38003,8 @@ function bx(e, t) {
             let e = !1;
             muatDaftarKoinBroker(x, y).then((t) => {
               e ||
-                (ubahKoinBroker(t.aset),
+                (simpanKonteksBrokerMcp(x, y, t.aset),
+                ubahKoinBroker(t.aset),
                 ubahInfoKoin({
                   ok: t.ok,
                   jumlah: t.aset.length,
@@ -38159,7 +38577,7 @@ function bx(e, t) {
               ) {
                 let e = r.plan.side === `short` ? `SELL` : `BUY`;
                 Ec(
-                  `${r.plan.symbol} · ${String(r.plan.method || `intraday`).toUpperCase()} · rencana ${e}`,
+                  judulRencanaStatis(r.plan),
                   `Entry ${L(hargaEntryRencana(r.plan), r.plan.decimals)} · SL ${L(r.plan.stopLoss, r.plan.decimals)} · TP1 ${L(r.plan.takeProfit1, r.plan.decimals)}`,
                   gc(r.plan, n),
                   _c(r.plan, `rilis`),
@@ -38437,7 +38855,7 @@ function bx(e, t) {
                   ) {
                     let e = m.side === `short` ? `SELL` : `BUY`;
                     Ec(
-                      `${m.symbol} · ${String(m.method || `intraday`).toUpperCase()} · rencana ${e}`,
+                      judulRencanaStatis(m),
                       `Entry ${L(hargaEntryRencana(m), m.decimals)} · SL ${L(m.stopLoss, m.decimals)} · TP1 ${L(m.takeProfit1, m.decimals)}`,
                       gc(m, i),
                       _c(m, `rilis`),
@@ -38606,7 +39024,7 @@ function bx(e, t) {
                         z.enabled
                       )
                         await Ec(
-                          `${rencana.symbol} · ${String(rencana.method || `intraday`).toUpperCase()} · rencana ${rencana.side === `short` ? `SELL` : `BUY`}`,
+                                      judulRencanaStatis(rencana),
                           `Entry ${L(hargaEntryRencana(rencana), rencana.decimals)} · SL ${L(rencana.stopLoss, rencana.decimals)} · TP1 ${L(rencana.takeProfit1, rencana.decimals)}`,
                           {
                             targetType: `asset`,
@@ -38788,12 +39206,12 @@ function bx(e, t) {
                                     z.enabled
                                   )
                                     await Ec(
-                                      `${rencana.symbol} · ${String(rencana.method || metode.method).toUpperCase()} · rencana ${rencana.side === `short` ? `SELL` : `BUY`}`,
+                                      judulRencanaStatis(rencana),
                                       `Entry ${L(hargaEntryRencana(rencana), rencana.decimals)} · SL ${L(rencana.stopLoss, rencana.decimals)} · TP1 ${L(rencana.takeProfit1, rencana.decimals)}`,
                                       {
                                         targetType: `asset`,
                                         assetId: rencana.assetId,
-                                        symbol: rencana.symbol,
+                                        symbol: namaKoinRencana(rencana),
                                         timeframe: rencana.timeframe,
                                         exchange: rencana.exchange,
                                         market: rencana.marketType,
@@ -38859,12 +39277,12 @@ function bx(e, t) {
                                     z.enabled
                                   )
                                     await Ec(
-                                      `${rencana.symbol} · ${String(rencana.method || metode.method).toUpperCase()} · rencana ${rencana.side === `short` ? `SELL` : `BUY`}`,
+                                      judulRencanaStatis(rencana),
                                       `Entry ${L(hargaEntryRencana(rencana), rencana.decimals)} · SL ${L(rencana.stopLoss, rencana.decimals)} · TP1 ${L(rencana.takeProfit1, rencana.decimals)}`,
                                       {
                                         targetType: `asset`,
                                         assetId: rencana.assetId,
-                                        symbol: rencana.symbol,
+                                        symbol: namaKoinRencana(rencana),
                                         timeframe: rencana.timeframe,
                                         exchange: rencana.exchange,
                                         market: rencana.marketType,
@@ -39186,7 +39604,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.25`,
+                              children: `Pasar langsung · v2.12.26`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -40217,7 +40635,29 @@ function bx(e, t) {
                                         `button`,
                                         {
                                           type: `button`,
-                                          onClick: () => V(e.id),
+                                          onClick: () => {
+                                            V(e.id);
+                                            if (!tabRencana) return;
+                                            let t = rencanaAiUntukAset(
+                                              e,
+                                              gr(e) ? x : `macro`,
+                                              gr(e) ? y : `spot`,
+                                              petaRencanaAi,
+                                            )[0];
+                                            t?.method &&
+                                              (oc(e.id, t.method),
+                                              Ea(t.method),
+                                              to((e) => e + 1));
+                                            pi({
+                                              section: `locked-plan`,
+                                              source: `statis`,
+                                              signal:
+                                                t?.side === `short`
+                                                  ? `SELL`
+                                                  : `BUY`,
+                                              method: t?.method,
+                                            });
+                                          },
                                           className: `card flex w-full items-center justify-between px-4 py-3 text-left`,
                                           children: [
                                             H.jsxs(`div`, {
@@ -40227,7 +40667,7 @@ function bx(e, t) {
                                                   children: [
                                                     H.jsx(`p`, {
                                                       className: `font-semibold`,
-                                                      children: e.symbol,
+                                                      children: namaKoinRencana(e),
                                                     }),
                                                     ha.includes(e.id) &&
                                                       H.jsx(`span`, {
@@ -40290,6 +40730,20 @@ function bx(e, t) {
                                                             t.takeProfit1,
                                                             e.decimals,
                                                           ),
+                                                          ` · TP2 `,
+                                                          L(
+                                                            t.takeProfit2,
+                                                            e.decimals,
+                                                          ),
+                                                          ` · TP3 `,
+                                                          L(
+                                                            t.takeProfit3,
+                                                            e.decimals,
+                                                          ),
+                                                          ` · R:R `,
+                                                          Number(
+                                                            t.riskReward,
+                                                          ).toFixed(2),
                                                         ],
                                                       },
                                                       t.key,
@@ -40385,7 +40839,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.25 memakai data pasar publik tanpa kunci API. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Begitu sinyal live BUY atau SELL muncul, AI menilai rencana statis dan mengecek jebakan. Setiap sinyal masuk antrean dan dinilai satu per satu, tidak dilewati. Tanpa kunci AI, rencana statis tidak dirilis. Level rencana statis tidak menyalin harga live. Tab Rencana Statis menampilkan aset yang sudah punya rencana statis hasil AI. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
+                                        children: `Versi 2.12.26 memakai data pasar publik tanpa kunci API. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana Statis dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
                                       }),
                                     ],
                                   }),

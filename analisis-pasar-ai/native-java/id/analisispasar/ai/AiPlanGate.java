@@ -75,8 +75,35 @@ public final class AiPlanGate {
             String status = plan.optString("status", "");
             if ("hold".equals(status)) return plan;
             JSONObject settings = loadSettings(context);
+            isiNamaKoin(plan);
             McpCoinAssist.attach(context, plan);
+            JSONObject vonisMcp = null;
+            if (McpCoinAssist.mcpTerhubung(context, settings)) {
+                vonisMcp = McpCoinAssist.nilaiSinyal(context, settings, plan);
+                if (vonisMcp == null || vonisMcp.optBoolean("jebakan", true) || isTrap(vonisMcp)) {
+                    String reason = vonisMcp == null ? "" : vonisMcp.optString("alasan", "").trim();
+                    if (reason.isEmpty()) reason = "MCP menilai setup ini jebakan. Rencana tidak dirilis.";
+                    else reason = "MCP menilai jebakan: " + reason;
+                    return hold(plan, reason);
+                }
+                try {
+                    plan.put("mcpNote", vonisMcp.toString());
+                    if (vonisMcp.optDouble("hargaLive", 0) > 0) plan.put("livePrice", vonisMcp.optDouble("hargaLive"));
+                } catch (Exception unused) {
+                }
+            }
             if (!hasKey(settings)) {
+                if (vonisMcp != null) {
+                    JSONObject releasedMcp = applyLevels(plan, vonisMcp);
+                    if (releasedMcp == null) {
+                        return hold(plan, "Level MCP tidak lolos validasi. Rencana baru tidak dirilis.");
+                    }
+                    isiNamaKoin(releasedMcp);
+                    releasedMcp.put("source", "ai");
+                    releasedMcp.put("sourceLabel", "MCP");
+                    if (notificationsEnabled(context)) notifyReleased(context, releasedMcp);
+                    return releasedMcp;
+                }
                 return hold(plan, "Isi kunci AI di Pengaturan sebelum rencana statis dirilis.");
             }
             JSONObject verdict = askAi(settings, plan, candles);
@@ -93,6 +120,7 @@ public final class AiPlanGate {
             if (released == null) {
                 return hold(plan, "Level dari AI tidak lolos validasi. Rencana baru tidak dirilis.");
             }
+            isiNamaKoin(released);
             if (notificationsEnabled(context)) notifyReleased(context, released);
             return released;
         } catch (Exception unused) {
@@ -405,10 +433,11 @@ public final class AiPlanGate {
         try {
             String key = plan.optString("key") + ":" + plan.optLong("lockedAt") + ":rilis";
             if (!AlertDedupe.claim(context, key, System.currentTimeMillis())) return;
+            isiNamaKoin(plan);
             String symbol = plan.optString("symbol", "");
-            String method = plan.optString("method", "intraday").toUpperCase(Locale.US);
+            String method = plan.optString("method", "intraday");
             String side = "short".equals(plan.optString("side")) ? "SELL" : "BUY";
-            String title = symbol + " · " + method + " · rencana " + side;
+            String title = NotificationCopy.statisMethodTitle(symbol, method, "aktif", side);
             String body = "Entry " + plan.optDouble("entry")
                     + " · SL " + plan.optDouble("stopLoss")
                     + " · TP1 " + plan.optDouble("takeProfit1");
@@ -421,6 +450,15 @@ public final class AiPlanGate {
             }
             Intent intent = new Intent(context, MainActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            NotificationTarget.apply(intent, NotificationTarget.statisExtras(
+                    plan.optString("assetId", ""),
+                    symbol,
+                    plan.optString("exchange", ""),
+                    plan.optString("marketType", ""),
+                    plan.optString("timeframe", ""),
+                    side,
+                    System.currentTimeMillis(),
+                    method));
             int flags = PendingIntent.FLAG_UPDATE_CURRENT;
             if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
             PendingIntent pending = PendingIntent.getActivity(
@@ -461,6 +499,16 @@ public final class AiPlanGate {
         if ("scalping".equals(method)) return 7.0;
         if ("swing".equals(method)) return 36.0;
         return 16.0;
+    }
+
+    static void isiNamaKoin(JSONObject plan) {
+        if (plan == null) return;
+        try {
+            String symbol = McpCoinAssist.namaKoin(plan.optString("symbol", ""), plan.optString("assetId", ""));
+            if (symbol.isEmpty()) symbol = "Koin";
+            plan.put("symbol", symbol);
+        } catch (Exception unused) {
+        }
     }
 
     static String mcpLine(JSONObject plan) {

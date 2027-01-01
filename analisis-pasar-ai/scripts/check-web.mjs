@@ -19,7 +19,8 @@ const checks = [
   ["live tetap menampilkan rentang zona", /Zona Entry/.test(js) && /entryLow, W\.decimals/.test(js) && /entryHigh, W\.decimals/.test(js)],
   ["tombol Update di pengaturan", /: `Update`/.test(js) && /function PembaruanAplikasi\(/.test(js) && /H\.jsx\(PembaruanAplikasi/.test(js)],
   ["update di dalam aplikasi", /AppUpdate\.unduhDanPasang/.test(js) && /Buka ulang aplikasi/.test(js) && !/bukaTautanLuar\(n\.apkUrl\)/.test(js)],
-  ["versi 2.12.25", /APA_VERSI = `2\.12\.25`/.test(js) && /APA_KODE = 50/.test(js)],
+  ["versi 2.12.26", /APA_VERSI = `2\.12\.26`/.test(js) && /APA_KODE = 51/.test(js)],
+  ["MCP scan broker dan jebakan", /async function vonisSinyalMcp\(/.test(js) && /daftar_koin_broker/.test(js) && /nilai_sinyal/.test(js) && /judulRencanaStatis\(/.test(js) && /namaKoinRencana\(/.test(js)],
   ["tab Rencana Statis", /`Rencana Statis`/.test(js) && /function rencanaStatisAi\(/.test(js) && /function rencanaAiUntukAset\(/.test(js)],
   ["tab Sinyal A/B tetap", /`Sinyal A\/B`/.test(js) && /Belum ada sinyal Grade A\/B aktif saat ini/.test(js)],
   ["tombol MCP server aplikasi", /Nyalakan MCP server/.test(js) && /Matikan MCP server/.test(js) && /async function buatMcpServerAplikasi\(/.test(js) && /async function hentikanMcpServerAplikasi\(/.test(js) && /async function alihkanMcpServerAplikasi\(/.test(js) && /e\.mcpBawaanUrl/.test(js) && /async function ambilAnalisisMcp\(/.test(js) && /async function tanganiMcpBawaan\(/.test(js) && !/placeholder: `https:\/\/mcp\.example\.com\/mcp`/.test(js) && !/Token MCP \(opsional\)/.test(js) && !/Buat MCP server/.test(js)],
@@ -109,6 +110,8 @@ const mainSmali = fs.readFileSync(
 const mcpNativeOk =
   /analisis_koin/.test(mcpSmali) &&
   /data_pasar_koin/.test(mcpSmali) &&
+  /nilai_sinyal/.test(mcpSmali) &&
+  /daftar_koin_broker/.test(mcpSmali) &&
   /tools\/list/.test(mcpSmali) &&
   /McpLocalServer;->start/.test(mcpSmali) &&
   /McpCoinAssist;->attach/.test(gateSmaliMcp) &&

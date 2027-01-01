@@ -4,7 +4,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT_DIR="${OUT_DIR:-$ROOT/build}"
-VERSION_NAME="${VERSION_NAME:-2.12.25}"
+VERSION_NAME="${VERSION_NAME:-2.12.26}"
 APK_NAME="${APK_NAME:-analisis-pasar-ai-v${VERSION_NAME}.apk}"
 KEYSTORE="${KEYSTORE:-}"
 KEY_ALIAS="${KEY_ALIAS:-analisispasar}"

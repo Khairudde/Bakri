@@ -149,7 +149,7 @@ public final class LiveStaticPlan {
 
             JSONObject spec = new JSONObject();
             spec.put("assetId", assetId);
-            spec.put("symbol", asset.optString("symbol"));
+            spec.put("symbol", McpCoinAssist.namaKoin(asset.optString("symbol"), assetId));
             spec.put("exchange", exchange);
             spec.put("marketType", marketType);
             spec.put("decimals", asset.optInt("decimals", 2));

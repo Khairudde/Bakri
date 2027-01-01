@@ -910,6 +910,10 @@
     .line 152
     invoke-virtual {v14, v10}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
 
+    move-result-object v4
+
+    invoke-static {v4, v3}, Lid/analisispasar/ai/McpCoinAssist;->namaKoin(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
     move-result-object v3
 
     invoke-virtual {v1, v10, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
@@ -961,9 +965,9 @@
 
     move-result v5
 
-    if-eqz v5, :cond_e0
+    if-eqz v5, :cond_e4
 
-    if-eqz v4, :cond_d2
+    if-eqz v4, :cond_d6
 
     invoke-interface {v4}, Ljava/util/List;->size()I
 
@@ -971,10 +975,10 @@
 
     const/16 v6, 0x23
 
-    if-ge v5, v6, :cond_e0
+    if-ge v5, v6, :cond_e4
 
     .line 163
-    :cond_d2
+    :cond_d6
     move-object/from16 v2, v16
 
     invoke-static {v0, v14, v2, v3}, Lid/analisispasar/ai/LiveStaticPlan;->fetch(Landroid/content/Context;Lorg/json/JSONObject;Ljava/lang/String;Ljava/util/List;)Ljava/util/List;
@@ -991,15 +995,15 @@
 
     move-object/from16 v20, v5
 
-    goto :goto_e4
+    goto :goto_e8
 
     .line 167
-    :cond_e0
+    :cond_e4
     move-object/from16 v19, v2
 
     move-object/from16 v20, v3
 
-    :goto_e4
+    :goto_e8
     invoke-static {v13}, Lid/analisispasar/ai/LockedPlanMethods;->confirmTimeframe(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v2
@@ -1023,13 +1027,13 @@
     move-result-object v17
 
     .line 170
-    if-eqz v4, :cond_10f
+    if-eqz v4, :cond_113
 
     invoke-interface {v4}, Ljava/util/List;->isEmpty()Z
 
     move-result v2
 
-    if-nez v2, :cond_10f
+    if-nez v2, :cond_113
 
     invoke-interface {v4}, Ljava/util/List;->size()I
 
@@ -1047,13 +1051,13 @@
 
     move-object/from16 v25, v2
 
-    goto :goto_111
+    goto :goto_115
 
-    :cond_10f
+    :cond_113
     move-object/from16 v25, v3
 
     .line 171
-    :goto_111
+    :goto_115
     const/16 v23, 0x0
 
     const/16 v24, 0x0
@@ -1115,33 +1119,33 @@
 
     .line 178
     invoke-static/range {p0 .. p0}, Lid/analisispasar/ai/AiPlanGate;->bind(Landroid/content/Context;)V
-    :try_end_14f
-    .catch Ljava/lang/Exception; {:try_start_1a .. :try_end_14f} :catch_16d
+    :try_end_153
+    .catch Ljava/lang/Exception; {:try_start_1a .. :try_end_153} :catch_171
 
     .line 181
-    :try_start_14f
+    :try_start_153
     invoke-static {v1, v4}, Lid/analisispasar/ai/AiPlanGate;->reviewSignal(Lorg/json/JSONObject;Ljava/util/List;)Lorg/json/JSONObject;
 
     move-result-object v1
-    :try_end_153
-    .catchall {:try_start_14f .. :try_end_153} :catchall_167
+    :try_end_157
+    .catchall {:try_start_153 .. :try_end_157} :catchall_16b
 
     .line 183
-    :try_start_153
+    :try_start_157
     invoke-static {}, Lid/analisispasar/ai/AiPlanGate;->unbind()V
 
     .line 184
     nop
 
     .line 185
-    if-nez v1, :cond_15b
+    if-nez v1, :cond_15f
 
     const/4 v1, 0x0
 
     return v1
 
     .line 186
-    :cond_15b
+    :cond_15f
     move-object/from16 v2, v30
 
     move-object/from16 v3, v31
@@ -1157,7 +1161,7 @@
     return v0
 
     .line 183
-    :catchall_167
+    :catchall_16b
     move-exception v0
 
     move-object v1, v0
@@ -1166,11 +1170,11 @@
 
     .line 184
     throw v1
-    :try_end_16d
-    .catch Ljava/lang/Exception; {:try_start_153 .. :try_end_16d} :catch_16d
+    :try_end_171
+    .catch Ljava/lang/Exception; {:try_start_157 .. :try_end_171} :catch_171
 
     .line 189
-    :catch_16d
+    :catch_171
     move-exception v0
 
     .line 190
