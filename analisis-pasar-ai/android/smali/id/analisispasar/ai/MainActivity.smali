@@ -314,6 +314,10 @@
     const-class v0, Lid/analisispasar/ai/AppUpdatePlugin;
 
     invoke-virtual {p0, v0}, Lid/analisispasar/ai/MainActivity;->registerPlugin(Ljava/lang/Class;)V
+
+    const-class v0, Lid/analisispasar/ai/McpServerPlugin;
+
+    invoke-virtual {p0, v0}, Lid/analisispasar/ai/MainActivity;->registerPlugin(Ljava/lang/Class;)V
     :try_end_0
     .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
 

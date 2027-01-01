@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
         try {
             registerPlugin(MarketMonitorPlugin.class);
             registerPlugin(AppUpdatePlugin.class);
+            registerPlugin(McpServerPlugin.class);
         } catch (Exception unused) {
         }
         super.onCreate(bundle);

@@ -19,10 +19,10 @@ const checks = [
   ["live tetap menampilkan rentang zona", /Zona Entry/.test(js) && /entryLow, W\.decimals/.test(js) && /entryHigh, W\.decimals/.test(js)],
   ["tombol Update di pengaturan", /: `Update`/.test(js) && /function PembaruanAplikasi\(/.test(js) && /H\.jsx\(PembaruanAplikasi/.test(js)],
   ["update di dalam aplikasi", /AppUpdate\.unduhDanPasang/.test(js) && /Buka ulang aplikasi/.test(js) && !/bukaTautanLuar\(n\.apkUrl\)/.test(js)],
-  ["versi 2.12.22", /APA_VERSI = `2\.12\.22`/.test(js) && /APA_KODE = 47/.test(js)],
+  ["versi 2.12.23", /APA_VERSI = `2\.12\.23`/.test(js) && /APA_KODE = 48/.test(js)],
   ["tab Rencana Statis", /`Rencana Statis`/.test(js) && /function rencanaStatisAi\(/.test(js) && /function rencanaAiUntukAset\(/.test(js)],
   ["tab Sinyal A/B tetap", /`Sinyal A\/B`/.test(js) && /Belum ada sinyal Grade A\/B aktif saat ini/.test(js)],
-  ["isian MCP server", /mcpServerUrl/.test(js) && /async function ambilAnalisisMcp\(/.test(js) && /MCP server/.test(js)],
+  ["tombol MCP server aplikasi", /Buat MCP server/.test(js) && /async function buatMcpServerAplikasi\(/.test(js) && /async function ambilAnalisisMcp\(/.test(js) && /async function tanganiMcpBawaan\(/.test(js) && !/placeholder: `https:\/\/mcp\.example\.com\/mcp`/.test(js) && !/Token MCP \(opsional\)/.test(js)],
   ["antrean AI tanpa batas 3", /function antreRencanaAi\(/.test(js) && /async function kerjakanAntreanRencanaAi\(/.test(js) && /apa\.aiPlanQueue/.test(js)],
   ["scan otomatis tiga metode", /METODE_SCAN_LIVE/.test(js) && /method: `scalping`/.test(js) && /timeframe: `15m`/.test(js) && /method: `swing`/.test(js) && /timeframe: `1D`/.test(js)],
   ["notifikasi menyebut metode", /labelScanLive\(metode\)/.test(js) && /SCALPING/.test(js) && /INTRADAY/.test(js) && /SWING/.test(js)],
@@ -97,11 +97,24 @@ const gateSmaliMcp = fs.readFileSync(
   path.join(root, "android/smali/id/analisispasar/ai/AiPlanGate.smali"),
   "utf8",
 );
+const mcpServerSmaliPath = path.join(root, "android/smali/id/analisispasar/ai/McpLocalServer.smali");
+const mcpServerSmali = fs.existsSync(mcpServerSmaliPath) ? fs.readFileSync(mcpServerSmaliPath, "utf8") : "";
+const mcpPluginSmaliPath = path.join(root, "android/smali/id/analisispasar/ai/McpServerPlugin.smali");
+const mcpPluginSmali = fs.existsSync(mcpPluginSmaliPath) ? fs.readFileSync(mcpPluginSmaliPath, "utf8") : "";
+const mainSmali = fs.readFileSync(
+  path.join(root, "android/smali/id/analisispasar/ai/MainActivity.smali"),
+  "utf8",
+);
 const mcpNativeOk =
-  /mcpServerUrl/.test(mcpSmali) &&
+  /analisis_koin/.test(mcpSmali) &&
+  /data_pasar_koin/.test(mcpSmali) &&
   /tools\/list/.test(mcpSmali) &&
+  /McpLocalServer;->start/.test(mcpSmali) &&
   /McpCoinAssist;->attach/.test(gateSmaliMcp) &&
-  /Catatan MCP untuk analisis koin/.test(gateSmaliMcp);
+  /Catatan MCP untuk analisis koin/.test(gateSmaliMcp) &&
+  /127\.0\.0\.1/.test(mcpServerSmali) &&
+  /McpServer/.test(mcpPluginSmali) &&
+  /McpServerPlugin/.test(mainSmali);
 console.log(`${mcpNativeOk ? "OK" : "GAGAL"}  MCP native membantu rencana statis`);
 if (!mcpNativeOk) failed = true;
 

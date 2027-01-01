@@ -22,10 +22,10 @@
 .method private constructor <init>()V
     .registers 2
 
-    .line 268
+    .line 583
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 269
+    .line 584
     const-string v0, ""
 
     iput-object v0, p0, Lid/analisispasar/ai/McpCoinAssist$Session;->id:Ljava/lang/String;
@@ -36,7 +36,7 @@
 .method synthetic constructor <init>(Lid/analisispasar/ai/McpCoinAssist$1;)V
     .registers 2
 
-    .line 268
+    .line 583
     invoke-direct {p0}, Lid/analisispasar/ai/McpCoinAssist$Session;-><init>()V
 
     return-void
