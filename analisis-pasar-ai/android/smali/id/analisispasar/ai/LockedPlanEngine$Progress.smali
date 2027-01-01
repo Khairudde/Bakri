@@ -22,16 +22,17 @@
 
 # direct methods
 .method constructor <init>(Lorg/json/JSONObject;I)V
-    .locals 0
+    .registers 3
 
-    .line 146
+    .line 165
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 147
+    .line 166
     iput-object p1, p0, Lid/analisispasar/ai/LockedPlanEngine$Progress;->plan:Lorg/json/JSONObject;
 
-    .line 148
+    .line 167
     iput p2, p0, Lid/analisispasar/ai/LockedPlanEngine$Progress;->notifyTp:I
 
+    .line 168
     return-void
 .end method

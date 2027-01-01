@@ -16245,6 +16245,16 @@ function angkaHarga(e) {
   let t = typeof e == `number` ? e : Number(e);
   return Number.isFinite(t) && t > 0 ? t : null;
 }
+function hargaEntryTampil(e) {
+  let t = hargaEntryRencana(e);
+  if (t != null) return t;
+  return (
+    angkaHarga(e?.entry) ??
+    angkaHarga(e?.triggerPrice) ??
+    angkaHarga(e?.entryLow) ??
+    angkaHarga(e?.entryHigh)
+  );
+}
 function hargaEntryRencana(e) {
   if (!e) return null;
   let t = angkaHarga(e.triggerPrice);
@@ -16258,8 +16268,8 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.27`,
-  APA_KODE = 52,
+var APA_VERSI = `2.12.28`,
+  APA_KODE = 53,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/versi.json`,
@@ -18601,14 +18611,37 @@ function el(e, t) {
   }
 }
 function tl(e, t) {
-  return `Rencana sebelumnya ${e === `expired` ? `kedaluwarsa` : e === `tp` ? `mencapai TP` : `batal`} — diperbarui otomatis ${(function (
+  return `Rencana sebelumnya ${e === `expired` ? `kedaluwarsa` : e === `tp` ? `batal karena TP1` : `batal`} — diperbarui otomatis ${(function (
     e,
   ) {
     return el(e, !1);
   })(t)} WIB`;
 }
 function nl(e, t) {
-  return e.side === `long` ? t.price <= e.stopLoss : t.price >= e.stopLoss;
+  let n = Number.isFinite(t?.close) ? t.close : t?.price;
+  return e.side === `long` ? n < e.stopLoss : n > e.stopLoss;
+}
+function arahRencanaMasihSesuai(e, t) {
+  let n = Array.isArray(t) && t.length ? t[t.length - 1] : null;
+  if (!n || !Number.isFinite(n.open) || !Number.isFinite(n.close)) return !0;
+  let r = Number.isFinite(e?.priceOffset) ? e.priceOffset : 0,
+    i = n.open + r,
+    a = n.close + r;
+  return e?.side === `short` ? a <= i : a >= i;
+}
+function catatanPantauRencana(e, t) {
+  let n = e?.side === `short` ? `SELL` : `BUY`,
+    r = e?.side === `short` ? `turun` : `naik`;
+  return t
+    ? `Candle berjalan masih ${r} sesuai ${n}. Rencana tetap dipantau.`
+    : `Candle berjalan belum lanjut sesuai arah ${n}. Rencana tetap dipantau dan hanya berhenti bila candle tutup melewati SL, harga sentuh TP1, atau batas waktu habis.`;
+}
+function sentuhTp1Rencana(e, t) {
+  let n = e.takeProfit1;
+  if (!(n > 0)) return !1;
+  return e.side === `long`
+    ? t.high >= n || t.price >= n
+    : t.low <= n || t.price <= n;
 }
 function rl(e, t, n) {
   return e.side === `long` ? t.price >= n : t.price <= n;
@@ -18651,7 +18684,11 @@ function sl(e, t) {
       notifyActivation: !1,
       notifyTp: null,
     };
-  if (t.now >= e.expiresAt)
+  if (
+    t.now >= e.expiresAt ||
+    (Number.isFinite(e.lockedAt) &&
+      t.now >= e.lockedAt + nc(e.method || `intraday`).lifetimeMs)
+  )
     return {
       plan: e,
       activated: !1,
@@ -18664,22 +18701,30 @@ function sl(e, t) {
       return {
         plan: e,
         activated: !1,
-        finished: `invalidated`,
+        finished: `sl`,
         notifyActivation: !1,
         notifyTp: null,
+      };
+    if (sentuhTp1Rencana(e, t))
+      return {
+        plan: { ...e, tp1Hit: !0, updatedAt: t.now },
+        activated: !1,
+        finished: `tp`,
+        notifyActivation: !1,
+        notifyTp: 1,
       };
     if (ol(e, t)) {
       let n = al(
         { ...e, status: `active`, activatedAt: t.now, updatedAt: t.now },
         t,
       );
-      return il(n.plan, t)
+      return sentuhTp1Rencana(n.plan, t) || n.plan.tp1Hit
         ? {
-            plan: n.plan,
+            plan: { ...n.plan, tp1Hit: !0 },
             activated: !0,
             finished: `tp`,
             notifyActivation: !e.activationNotified,
-            notifyTp: n.notifyTp,
+            notifyTp: 1,
           }
         : {
             plan: n.plan,
@@ -18706,13 +18751,13 @@ function sl(e, t) {
         notifyActivation: !1,
         notifyTp: n.notifyTp,
       }
-    : il(n.plan, t)
+    : sentuhTp1Rencana(n.plan, t) || n.plan.tp1Hit
       ? {
-          plan: n.plan,
+          plan: { ...n.plan, tp1Hit: !0 },
           activated: !1,
           finished: `tp`,
           notifyActivation: !1,
-          notifyTp: n.notifyTp,
+          notifyTp: 1,
         }
       : {
           plan: n.plan,
@@ -18783,7 +18828,18 @@ function dl(e, t, n, r) {
         : e.time === s &&
           (t > c && (a = Math.max(a, t)), n < l && (o = Math.min(o, n)));
     }
-  return { price: n, high: Math.max(a, n), low: Math.min(o, n), now: r };
+  let tutup = n;
+  if (t && t.length >= 2 && Number.isFinite(t[t.length - 2]?.close))
+    tutup = t[t.length - 2].close + i;
+  else if (t && t.length >= 1 && Number.isFinite(t[t.length - 1]?.close))
+    tutup = t[t.length - 1].close + i;
+  return {
+    price: n,
+    high: Math.max(a, n),
+    low: Math.min(o, n),
+    close: tutup,
+    now: r,
+  };
 }
 function fl() {
   return typeof localStorage < `u`;
@@ -18855,7 +18911,10 @@ function hl(e, t = ``) {
     C = g ?? 0,
     w = _ ?? 0,
     T = pl(e.lockedAt) ?? Date.now(),
-    ee = pl(e.expiresAt) ?? T + (ec(n) ? rc(n) : rc(tc(n))),
+    ee = Math.min(
+      pl(e.expiresAt) ?? T + r.lifetimeMs,
+      T + r.lifetimeMs,
+    ),
     E = pl(e.updatedAt) ?? T,
     D = pl(e.triggerPrice) ?? (y >= v ? y : v),
     O = u
@@ -19031,6 +19090,11 @@ function bl(e, t = K()) {
   if (!n) return gl(t);
   let r = { ...gl(t), [n.key]: n };
   return vl(r), r;
+}
+function hapusRencanaTersimpan(e, t = K()) {
+  let n = { ...gl(t) };
+  delete n[e];
+  return vl(n), n;
 }
 function xl(e, t, n, r, i) {
   return {
@@ -19279,12 +19343,11 @@ function nu({
         ? `border-emerald-400/40 bg-emerald-500/15 text-emerald-100`
         : `border-amber-400/30 bg-amber-500/10 text-amber-100`,
     ne = es(r),
-    M = (function (e, t, n) {
-      let r = t - e;
-      if (!Number.isFinite(r) || r <= 0) return 0;
-      let i = Math.max(0, t - n);
-      return Math.min(1, Math.max(0, i / r));
-    })(e.lockedAt, e.expiresAt, T),
+    M = (function (e, t, n, r) {
+      let i = nc(r).lifetimeMs,
+        a = Math.min(i, Math.max(0, t - n));
+      return i > 0 ? Math.min(1, Math.max(0, a / i)) : 0;
+    })(e.lockedAt, e.expiresAt, T, f),
     re = [
       `${nc(f).label} · entry ${e.timeframe || nc(f).entryTimeframe} · tren ${e.trendTimeframe || nc(f).trendTimeframe}`,
       e.fallbackNote,
@@ -19425,7 +19488,7 @@ function nu({
                   return `⏱ Batas ${r.label}: sisa ${i <= 0 ? `0 menit` : n} (maks ${r.maxLabel})`;
                 }
                 return `⏱ Batas ${r.label}: sisa ${i <= 0 ? `0 menit` : `${a} menit`} (maks ${r.maxLabel})`;
-              })(f, e.expiresAt, T),
+              })(f, Math.min(e.expiresAt, e.lockedAt + nc(f).lifetimeMs), T),
             }),
             H.jsx(`div`, {
               className: `mt-1 h-1 overflow-hidden rounded-full bg-white/10`,
@@ -19438,8 +19501,8 @@ function nu({
               H.jsxs(`p`, {
                 className: `mt-1 text-[11px] text-emerald-200`,
                 children: [
-                  e.tp2Hit ? `TP2 tercapai` : `TP1 tercapai`,
-                  ` · rencana tetap aktif sampai TP3, SL, atau batas waktu`,
+                  `TP1 tercapai`,
+                  ` · rencana batal karena harga menyentuh TP1`,
                 ],
               }),
             H.jsxs(`div`, {
@@ -19447,7 +19510,7 @@ function nu({
               children: [
                 H.jsx(ru, {
                   label: `ENTRY`,
-                  value: G(hargaEntryRencana(e), D),
+                  value: G(hargaEntryTampil(e), D),
                 }),
                 H.jsx(ru, {
                   label: `STOP LOSS`,
@@ -19521,8 +19584,8 @@ function nu({
             }),
             H.jsx(`ul`, {
               className: `space-y-1`,
-              children: k.map((e, t) =>
-                H.jsxs(`li`, { children: [`• `, e] }, `${t}-${e}`),
+              children: gabungCatatanRencana(aturanRencanaStatis(e), k).map(
+                (e, t) => H.jsxs(`li`, { children: [`• `, e] }, `${t}-${e}`),
               ),
             }),
           ],
@@ -19736,12 +19799,14 @@ function _u(e) {
 }
 function vu(e, t, n) {
   var r;
-  let i = e.tp3Hit || t === `tp` ? 3 : e.tp2Hit ? 2 : +!!e.tp1Hit,
+  let i = e.tp3Hit ? 3 : e.tp2Hit ? 2 : e.tp1Hit || t === `tp` ? 1 : 0,
     a = e.activatedAt != null || e.status === `active`,
     o = `BATAL-not triggered`;
-  t === `tp` || i === 3
-    ? (o = `TP3`)
-    : t === `sl`
+  t === `tp`
+    ? (o = i >= 3 ? `TP3` : i === 2 ? `TP2` : `TP1`)
+    : i === 3
+      ? (o = `TP3`)
+      : t === `sl`
       ? (o = `SL`)
       : t === `expired` && a
         ? (o = `BATAL-active expired`)
@@ -23129,8 +23194,8 @@ async function nm(e) {
         grade: r.levels.grade,
         entryLow: r.levels.entryLow,
         entryHigh: r.levels.entryHigh,
-        entry: r.levels.entry,
-        triggerPrice: r.levels.triggerPrice,
+        entry: r.levels.entry || r.levels.triggerPrice || r.levels.entryHigh || r.levels.entryLow,
+        triggerPrice: r.levels.triggerPrice || r.levels.entry || r.levels.entryHigh || r.levels.entryLow,
         stopLoss: r.levels.stopLoss,
         takeProfit1: r.levels.takeProfit1,
         takeProfit2: r.levels.takeProfit2,
@@ -23139,7 +23204,7 @@ async function nm(e) {
         decimals: r.decimals,
         priceOffset: r.priceOffset,
         lockedAt: r.now,
-        expiresAt: r.now + i.lifetimeMs,
+        expiresAt: r.now + nc(r.method).lifetimeMs,
         updatedAt: r.now,
         status: `waiting`,
         activatedAt: null,
@@ -23541,6 +23606,21 @@ function gabungCatatanRencana(e, t) {
   }
   return n;
 }
+function aturanRencanaStatis(e) {
+  let t = nc(e?.method || `intraday`);
+  let n = el(e?.expiresAt, !0);
+  let r = e?.side === `short` ? `SELL` : `BUY`;
+  let i =
+    e?.side === `short`
+      ? `Untuk SELL, batal jika candle tutup di atas SL.`
+      : `Untuk BUY, batal jika candle tutup di bawah SL.`;
+  return [
+    `Berlaku sampai ${n} WIB. Alasan: batas ${t.label} maksimal ${t.maxLabel}, dihitung dari sisa waktu pada batas biru.`,
+    `Berlaku selama harga belum sentuh TP1 (TP1 ${L(e?.takeProfit1, e?.decimals ?? 2)}). Alasan: sentuhan TP1 membatalkan rencana ${t.label} ini.`,
+    `Berlaku selama candle belum tutup melewati SL. Alasan: ${i} Arah ${r} dibedakan dari sisi sebaliknya.`,
+    `Setelah rencana dibuat, candle berjalan tetap dipantau. Kalau harga masih ${e?.side === `short` ? `turun` : `naik`} sesuai ${r}, rencana lanjut. Kalau tidak, rencana berhenti hanya pada SL, TP1, atau batas ${t.label}.`,
+  ];
+}
 function catatanDetailMcp(e, t) {
   let n = nc(t || `intraday`);
   let r = String(e?.alasan ?? ``).trim() || `Sinyal live dinilai asli setelah candle berjalan dicek.`;
@@ -23557,7 +23637,6 @@ function catatanDetailMcp(e, t) {
     ],
     rules: [
       `Masuk hanya setelah harga menyentuh entry terkunci. Alasan: level rencana tidak mengikuti harga live.`,
-      `Keluar di SL, TP1, TP2, TP3, atau batas waktu. Alasan: strategi dikunci saat rencana dibuat.`,
       `R:R ke TP1 minimal 1,80. Alasan: target pertama harus lebih jauh dari risiko SL.`,
     ],
   };
@@ -23946,6 +24025,7 @@ function rencanaStatisAi(e) {
     e &&
     e.source === `ai` &&
     e.status !== `hold` &&
+    !e.tp1Hit &&
     rencanaMasihBerlaku(e) &&
     Number(e.entry) > 0
   );
@@ -38807,7 +38887,7 @@ function bx(e, t) {
                   let i = Date.now(),
                     a = lo.current,
                     o = `${r}:${n.exchange}`,
-                    s = i - fo.current > 6e4;
+                    s = i - fo.current > 15e3;
                   if (uo.current !== o || !a || s)
                     try {
                       (a = (await tm(e, t, n.marketType)).evalCandles),
@@ -38837,7 +38917,7 @@ function bx(e, t) {
                         }
                         let t =
                             r === `tp`
-                              ? `tp3`
+                              ? `tp1`
                               : r === `sl`
                                 ? `sl`
                                 : r === `expired`
@@ -38860,7 +38940,16 @@ function bx(e, t) {
                     });
                     (lo.current = a.evalCandles), (p = a.plan);
                   } else if (d && l) {
-                    if (((p = d.plan), d.notifyActivation && z.enabled)) {
+                    if (
+                      ((p = {
+                        ...d.plan,
+                        refreshNote: catatanPantauRencana(
+                          d.plan,
+                          arahRencanaMasihSesuai(d.plan, a),
+                        ),
+                      }),
+                      d.notifyActivation && z.enabled)
+                    ) {
                       let e = ll(p);
                       (p = cl(p, i)),
                         Ec(e.title, e.body, gc(p, i), _c(p, `activation`));
@@ -38996,6 +39085,82 @@ function bx(e, t) {
                 (e = !0), window.clearInterval(n);
               };
             }, [B, W, no, x, y]),
+            l.useEffect(() => {
+              let e = !1,
+                t = !1,
+                n = async () => {
+                  if (t || e) return;
+                  t = !0;
+                  try {
+                    let n = Object.values(K()).filter(
+                      (e) =>
+                        e &&
+                        e.source === `ai` &&
+                        e.status !== `hold` &&
+                        Number(e.entry) > 0 &&
+                        (rencanaMasihBerlaku(e) ||
+                          e.tp1Hit ||
+                          Date.now() >= e.expiresAt),
+                    );
+                    if (!n.length) return;
+                    let r = !1;
+                    for (let i of n) {
+                      if (e) return;
+                      if (W && i.assetId === W.id && i.method === no) continue;
+                      let n = gs[i.assetId];
+                      if (!n) continue;
+                      let a;
+                      try {
+                        a = (
+                          await tm(n, i.method || `intraday`, i.marketType || y)
+                        ).evalCandles;
+                      } catch {
+                        continue;
+                      }
+                      let o = a?.[a.length - 1]?.close,
+                        s = Date.now(),
+                        c = dl(i, a, Number(o), s),
+                        l = sl(i, c);
+                      if ((l?.finished || i.tp1Hit) && i.status !== `hold`) {
+                        let t = l?.finished || `tp`;
+                        hu(vu({ ...l.plan, tp1Hit: t === `tp` || l.plan.tp1Hit }, t, s));
+                        try {
+                          let a = await nm({
+                            asset: n,
+                            exchange: i.exchange,
+                            marketType: i.marketType || y,
+                            method: i.method || `intraday`,
+                            priceOffset: cc,
+                            now: s,
+                            refreshNote: tl(t, s),
+                            settings: _a,
+                          });
+                          a?.plan ? bl(a.plan) : hapusRencanaTersimpan(i.key);
+                        } catch {
+                          hapusRencanaTersimpan(i.key);
+                        }
+                        (r = !0);
+                        continue;
+                      }
+                      let u = arahRencanaMasihSesuai(i, a),
+                        d = bl({
+                          ...l.plan,
+                          refreshNote: catatanPantauRencana(i, u),
+                          updatedAt: s,
+                        });
+                      d && (r = !0);
+                    }
+                    r && !e && (vl(K()), io((e) => e + 1));
+                  } finally {
+                    t = !1;
+                  }
+                };
+              n();
+              let r = window.setInterval(n, 15e3);
+              return () => {
+                (e = !0), window.clearInterval(r);
+              };
+            }, [W, no, gs, y, cc, _a]),
             l.useEffect(() => {
               aa(
                 (function (e, t, n) {
@@ -39650,7 +39815,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.27`,
+                              children: `Pasar langsung · v2.12.28`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -40766,8 +40931,8 @@ function bx(e, t) {
                                                         children: [
                                                           `${nc(t.method).shortLabel} · ${t.timeframe || nc(t.method).entryTimeframe} · ${t.side === `short` ? `SELL` : `BUY`} · Entry `,
                                                           L(
-                                                            hargaEntryRencana(t),
-                                                            e.decimals,
+                                                            hargaEntryTampil(t) ?? 0,
+                                                            t.decimals ?? e.decimals,
                                                           ),
                                                           ` · SL `,
                                                           L(t.stopLoss, e.decimals),
@@ -40863,7 +41028,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.27 memakai data pasar publik tanpa kunci API. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana Statis dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
+                                        children: `Versi 2.12.28 memakai data pasar publik tanpa kunci API. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana Statis dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
                                       }),
                                     ],
                                   }),

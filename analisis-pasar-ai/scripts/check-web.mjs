@@ -19,7 +19,7 @@ const checks = [
   ["live tetap menampilkan rentang zona", /Zona Entry/.test(js) && /entryLow, W\.decimals/.test(js) && /entryHigh, W\.decimals/.test(js)],
   ["tombol Update di pengaturan", /: `Update`/.test(js) && /function PembaruanAplikasi\(/.test(js) && /H\.jsx\(PembaruanAplikasi/.test(js)],
   ["update di dalam aplikasi", /AppUpdate\.unduhDanPasang/.test(js) && /Buka ulang aplikasi/.test(js) && !/bukaTautanLuar\(n\.apkUrl\)/.test(js)],
-  ["versi 2.12.27", /APA_VERSI = `2\.12\.27`/.test(js) && /APA_KODE = 52/.test(js)],
+  ["versi 2.12.28", /APA_VERSI = `2\.12\.28`/.test(js) && /APA_KODE = 53/.test(js)],
   ["MCP scan broker dan jebakan", /async function vonisSinyalMcp\(/.test(js) && /daftar_koin_broker/.test(js) && /nilai_sinyal/.test(js) && /judulRencanaStatis\(/.test(js) && /namaKoinRencana\(/.test(js)],
   ["tab Rencana Statis", /`Rencana Statis`/.test(js) && /function rencanaStatisAi\(/.test(js) && /function rencanaAiUntukAset\(/.test(js)],
   ["tab Sinyal A/B tetap", /`Sinyal A\/B`/.test(js) && /Belum ada sinyal Grade A\/B aktif saat ini/.test(js)],
@@ -41,6 +41,8 @@ const checks = [
   ["kunci kosong tidak merilis rencana statis", /Isi kunci AI di Pengaturan sebelum rencana statis dirilis/.test(js) && !/if \(!es\(e\.settings\)\) return \{ lepas: !0/.test(js)],
   ["AI tidak menyalin harga live", /salinanHargaLive/.test(js) && /Jangan menyalin harga live/.test(js)],
   ["R:R rencana terkunci tetap 1,80", /e \+ 1e-8 >= 1\.8/.test(js) && /di bawah 1,80/.test(js)],
+  ["rencana tetap dipantau setelah dikunci", /function arahRencanaMasihSesuai\(/.test(js) && /function catatanPantauRencana\(/.test(js) && /Rencana tetap dipantau/.test(js) && /hapusRencanaTersimpan\(/.test(js)],
+  ["TP1 membatalkan lalu rencana baru", /!e\.tp1Hit/.test(js) && /batal karena TP1/.test(js) && /TAKE PROFIT 2/.test(js) && /TAKE PROFIT 3/.test(js) && /await nm\(\{/.test(js)],
 ];
 
 let failed = false;
