@@ -28,6 +28,15 @@ public class McpServerPlugin extends Plugin {
         }
     }
 
+    @PluginMethod
+    public void hentikan(PluginCall call) {
+        try {
+            call.resolve(toJs(McpLocalServer.stop()));
+        } catch (Exception e) {
+            call.reject(e.getMessage() == null ? "MCP server aplikasi gagal dimatikan." : e.getMessage());
+        }
+    }
+
     private static JSObject toJs(JSONObject src) {
         JSObject out = new JSObject();
         if (src == null) return out;

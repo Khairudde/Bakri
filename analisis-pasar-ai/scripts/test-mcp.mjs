@@ -40,7 +40,9 @@ if (js.includes("placeholder: `https://mcp.example.com/mcp`")) {
 if (js.includes("Token MCP (opsional)")) {
   throw new Error("kolom token MCP masih ada");
 }
-if (!js.includes("Buat MCP server")) throw new Error("tombol Buat MCP server tidak ada");
+if (!js.includes("Nyalakan MCP server")) throw new Error("tombol Nyalakan MCP server tidak ada");
+if (!js.includes("Matikan MCP server")) throw new Error("tombol Matikan MCP server tidak ada");
+if (!js.includes("e.mcpBawaanUrl")) throw new Error("URL MCP tidak ditampilkan");
 if (!js.includes("Catatan MCP untuk analisis koin")) throw new Error("prompt rencana belum memakai MCP");
 if (!js.includes("MCP ·")) throw new Error("tampilan rencana belum menampilkan MCP");
 
@@ -51,8 +53,9 @@ const candles = [
 
 const sandbox = {
   Date,
-  APA_VERSI: "2.12.23",
+  APA_VERSI: "2.12.24",
   mcpBawaanHidup: false,
+  mcpBawaanPortWeb: 17321,
   cacheMcpKoin: {},
   de: [{ id: "btc-usd", symbol: "BTC/USD", yahoo: "BTC-USD", binanceSymbol: "BTCUSDT" }],
   Cm: () => [],
@@ -67,7 +70,9 @@ const sandbox = {
   ya: async () => ({}),
   h: { isNativePlatform: () => false },
   McpServer: {
-    buat: async () => ({ aktif: true, url: "", port: 0 }),
+    buat: async () => ({ aktif: true, url: "http://127.0.0.1:17321/mcp", port: 17321 }),
+    hentikan: async () => ({ aktif: false, url: "", port: 0 }),
+    status: async () => ({ aktif: false, url: "", port: 0 }),
   },
   kirimMcp: async () => {
     throw new Error("tidak boleh memanggil MCP luar");
@@ -78,6 +83,8 @@ vm.runInContext(
   [
     "var cacheMcpKoin = {};",
     "var mcpBawaanHidup = false;",
+    "var mcpBawaanPortWeb = 17321;",
+    extract("statusMcpWeb"),
     extract("urlMcpSah"),
     extract("urlMcpLokal"),
     extract("kunciSimbolMcp"),
@@ -93,10 +100,14 @@ vm.runInContext(
     extract("mintaTeksAiMcp"),
     extract("analisisKoinMcpBawaan"),
     extract("tanganiMcpBawaan"),
+    extract("hasilMcpAktif"),
     extract("buatMcpServerAplikasi"),
+    extract("hentikanMcpServerAplikasi"),
+    extract("statusMcpServerAplikasi"),
+    extract("alihkanMcpServerAplikasi"),
     extract("kirimMcpBawaan"),
     extract("ambilAnalisisMcp"),
-    "this.ambilAnalisisMcp = ambilAnalisisMcp; this.tanganiMcpBawaan = tanganiMcpBawaan; this.buatMcpServerAplikasi = buatMcpServerAplikasi; this.urlMcpSah = urlMcpSah;",
+    "this.ambilAnalisisMcp = ambilAnalisisMcp; this.tanganiMcpBawaan = tanganiMcpBawaan; this.buatMcpServerAplikasi = buatMcpServerAplikasi; this.hentikanMcpServerAplikasi = hentikanMcpServerAplikasi; this.alihkanMcpServerAplikasi = alihkanMcpServerAplikasi; this.urlMcpSah = urlMcpSah;",
   ].join("\n"),
   sandbox,
 );
@@ -105,6 +116,9 @@ if (sandbox.urlMcpSah("http://example.com")) throw new Error("http luar tidak bo
 
 const created = await sandbox.buatMcpServerAplikasi();
 if (!created.aktif) throw new Error("tombol harus membuat MCP server aplikasi");
+if (!/^http:\/\/127\.0\.0\.1:\d+\/mcp$/.test(created.url)) {
+  throw new Error(`URL MCP tidak tampil: ${created.url}`);
+}
 
 const listed = await sandbox.tanganiMcpBawaan(
   { provider: "openai", openaiKey: "" },
@@ -129,7 +143,14 @@ if (!String(called.result.content[0].text).includes("BTC/USD")) {
 }
 
 const note = await sandbox.ambilAnalisisMcp(
-  { provider: "openai", openaiKey: "", mcpBawaanAktif: false, mcpServerUrl: "", mcpToken: "" },
+  {
+    provider: "openai",
+    openaiKey: "",
+    mcpBawaanAktif: true,
+    mcpBawaanUrl: created.url,
+    mcpServerUrl: "",
+    mcpToken: "",
+  },
   "BTC/USD",
 );
 if (!String(note).includes("BTC/USD") && !String(note).includes("Data pasar")) {
@@ -139,4 +160,13 @@ if (String(note).includes("https")) {
   throw new Error("analisis tidak boleh meminta URL MCP luar");
 }
 
-console.log("OK  MCP bawaan jalan tanpa URL luar dan tombol membuat server aplikasi");
+const stopped = await sandbox.alihkanMcpServerAplikasi(true);
+if (stopped.aktif || stopped.url) throw new Error("tekan lagi harus mematikan MCP");
+
+const skipped = await sandbox.ambilAnalisisMcp(
+  { provider: "openai", openaiKey: "", mcpBawaanAktif: false, mcpServerUrl: "", mcpToken: "" },
+  "BTC/USD",
+);
+if (skipped) throw new Error("MCP mati tidak boleh menganalisis koin");
+
+console.log("OK  MCP nyala menampilkan URL, tekan lagi mematikan");

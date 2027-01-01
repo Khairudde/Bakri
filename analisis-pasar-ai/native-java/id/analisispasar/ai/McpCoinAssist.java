@@ -30,8 +30,9 @@ public final class McpCoinAssist {
         try {
             String existing = plan.optString("mcpNote", "").trim();
             if (!existing.isEmpty()) return;
-            McpLocalServer.start(context);
             JSONObject settings = loadSettings(context);
+            if (!McpLocalServer.diminta(context)) return;
+            McpLocalServer.start(context);
             String note = analyze(context, settings, plan.optString("symbol", ""));
             if (note != null && !note.trim().isEmpty()) plan.put("mcpNote", note.trim());
         } catch (Exception unused) {
@@ -183,7 +184,7 @@ public final class McpCoinAssist {
             result.put("capabilities", new JSONObject().put("tools", new JSONObject()));
             JSONObject server = new JSONObject();
             server.put("name", "Analisis Pasar AI MCP");
-            server.put("version", "2.12.23");
+            server.put("version", "2.12.24");
             result.put("serverInfo", server);
             return rpcResult(id, result);
         }
@@ -415,7 +416,7 @@ public final class McpCoinAssist {
         params.put("capabilities", new JSONObject());
         JSONObject client = new JSONObject();
         client.put("name", "Analisis Pasar AI");
-        client.put("version", "2.12.23");
+        client.put("version", "2.12.24");
         params.put("clientInfo", client);
         return params;
     }
