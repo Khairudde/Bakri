@@ -1,6 +1,7 @@
 {
-  "versionName": "2.12.22",
-  "versionCode": 47,
-  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/tab-rencana-statis-134c/unduh/analisis-pasar-ai-v2.12.22.apk",
-  "catatan": "Tab Rencana Statis menampilkan aset yang sudah punya rencana statis hasil AI. Isi MCP server di Pengaturan untuk membantu analisis koin. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
+  "versionName": "2.12.23",
+  "versionCode": 48,
+  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/mcp-bawaan-aplikasi-8e11/unduh/analisis-pasar-ai-v2.12.23.apk",
+  "catatan": "Di Pengaturan, ketuk Buat MCP server. Aplikasi membuat MCP server sendiri. Tidak perlu URL MCP luar. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
 }
+
