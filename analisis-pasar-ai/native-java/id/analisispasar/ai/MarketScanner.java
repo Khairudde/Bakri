@@ -37,7 +37,8 @@ public final class MarketScanner {
             MarketMonitorStore.setLastScanAt(context, System.currentTimeMillis());
             return;
         }
-        LiveStaticPlan.resetBudget();
+        LiveStaticPlan.beginCycle();
+        LiveStaticPlan.drainQueue(context);
         List<JSONObject> scopedAssets = scopedAssets(loadConfig);
         if (scopedAssets.isEmpty()) {
             MarketMonitorStore.setLastScanAt(context, System.currentTimeMillis());
@@ -57,6 +58,7 @@ public final class MarketScanner {
             }
         }
         MarketMonitorStore.prefs(context).edit().putInt("scanCursor", (i + min) % scopedAssets.size()).apply();
+        LiveStaticPlan.drainQueue(context);
         MarketMonitorStore.setLastScanAt(context, System.currentTimeMillis());
     }
 
@@ -135,6 +137,8 @@ public final class MarketScanner {
                         MarketMonitorStore.markNotified(context, biasKey, now);
                         notifySignal(context, assetId, symbol, analyze, jSONObject.optInt("decimals", 2), key, exchange, marketType, now, label);
                     }
+                }
+                if (analyze.actionable()) {
                     LiveStaticPlan.consider(context, jSONObject, method, exchange, marketType, analyze, entryCandles);
                 }
             } catch (Exception unused) {

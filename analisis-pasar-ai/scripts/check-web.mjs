@@ -19,7 +19,8 @@ const checks = [
   ["live tetap menampilkan rentang zona", /Zona Entry/.test(js) && /entryLow, W\.decimals/.test(js) && /entryHigh, W\.decimals/.test(js)],
   ["tombol Update di pengaturan", /: `Update`/.test(js) && /function PembaruanAplikasi\(/.test(js) && /H\.jsx\(PembaruanAplikasi/.test(js)],
   ["update di dalam aplikasi", /AppUpdate\.unduhDanPasang/.test(js) && /Buka ulang aplikasi/.test(js) && !/bukaTautanLuar\(n\.apkUrl\)/.test(js)],
-  ["versi 2.12.20", /APA_VERSI = `2\.12\.20`/.test(js) && /APA_KODE = 45/.test(js)],
+  ["versi 2.12.21", /APA_VERSI = `2\.12\.21`/.test(js) && /APA_KODE = 46/.test(js)],
+  ["antrean AI tanpa batas 3", /function antreRencanaAi\(/.test(js) && /async function kerjakanAntreanRencanaAi\(/.test(js) && /apa\.aiPlanQueue/.test(js)],
   ["scan otomatis tiga metode", /METODE_SCAN_LIVE/.test(js) && /method: `scalping`/.test(js) && /timeframe: `15m`/.test(js) && /method: `swing`/.test(js) && /timeframe: `1D`/.test(js)],
   ["notifikasi menyebut metode", /labelScanLive\(metode\)/.test(js) && /SCALPING/.test(js) && /INTRADAY/.test(js) && /SWING/.test(js)],
   ["daftar koin mengikuti broker", /async function muatDaftarKoinBroker\(/.test(js) && /function koinBawaan\(/.test(js)],
@@ -69,9 +70,23 @@ const scannerOk =
   /SCALPING/.test(scannerSmali) &&
   /INTRADAY/.test(scannerSmali) &&
   /SWING/.test(scannerSmali) &&
+  /drainQueue/.test(scannerSmali) &&
+  /actionable/.test(scannerSmali) &&
+  !/resetBudget/.test(scannerSmali) &&
   !/liveTitle\(str2, "1H"/.test(scannerSmali);
 console.log(`${scannerOk ? "OK" : "GAGAL"}  MarketScanner scan tiga metode`);
 if (!scannerOk) failed = true;
+
+const livePlanSmali = fs.readFileSync(
+  path.join(root, "android/smali/id/analisispasar/ai/LiveStaticPlan.smali"),
+  "utf8",
+);
+const livePlanOk =
+  /drainQueue/.test(livePlanSmali) &&
+  /aiPlanQueue/.test(livePlanSmali) &&
+  !/budget/.test(livePlanSmali);
+console.log(`${livePlanOk ? "OK" : "GAGAL"}  antrean rencana AI tanpa batas 3`);
+if (!livePlanOk) failed = true;
 
 const gateSmali = fs.readFileSync(
   path.join(root, "android/smali/id/analisispasar/ai/AiPlanGate.smali"),
