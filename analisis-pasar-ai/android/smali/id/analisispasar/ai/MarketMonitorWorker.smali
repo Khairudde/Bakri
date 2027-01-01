@@ -137,6 +137,10 @@
     :cond_4
     :try_start_3
     invoke-static {v0}, Lid/analisispasar/ai/MarketMonitorScanCycle;->run(Landroid/content/Context;)V
+
+    const-wide/32 v1, 0x2bf20
+
+    invoke-static {v1, v2}, Lid/analisispasar/ai/MarketMonitorScanCycle;->waitUntilIdle(J)V
     :try_end_3
     .catch Ljava/lang/Exception; {:try_start_3 .. :try_end_3} :catch_1
 
@@ -169,6 +173,10 @@
     :catch_3
     :try_start_6
     invoke-static {v0}, Lid/analisispasar/ai/MarketMonitorScanCycle;->run(Landroid/content/Context;)V
+
+    const-wide/32 v1, 0x2bf20
+
+    invoke-static {v1, v2}, Lid/analisispasar/ai/MarketMonitorScanCycle;->waitUntilIdle(J)V
     :try_end_6
     .catch Ljava/lang/Exception; {:try_start_6 .. :try_end_6} :catch_4
 

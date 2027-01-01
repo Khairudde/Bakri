@@ -101,6 +101,7 @@ public class MarketMonitorService extends Service {
                 MarketMonitorStore.setRunning(this, true);
                 MarketMonitorAlarms.scheduleNext(this);
                 MarketMonitorAlarms.scheduleWatchdog(this);
+                MarketMonitorTicker.start(this);
                 registerUnlockReceiver();
                 registerNetworkCallback();
             } catch (Exception unused) {
@@ -139,6 +140,7 @@ public class MarketMonitorService extends Service {
         MarketMonitorStore.setRunning(this, true);
         MarketMonitorAlarms.scheduleNext(this);
         MarketMonitorAlarms.scheduleWatchdog(this);
+        MarketMonitorTicker.start(this);
         new Thread(new Runnable() { // from class: id.analisispasar.ai.MarketMonitorService$$ExternalSyntheticLambda0
             @Override // java.lang.Runnable
             public final void run() {
@@ -182,6 +184,7 @@ public class MarketMonitorService extends Service {
     public void onDestroy() {
         unregisterUnlockReceiver();
         unregisterNetworkCallback();
+        MarketMonitorTicker.stop();
         MarketMonitorStore.setRunning(this, false);
         if (MarketMonitorStore.shouldKeepMonitoring(this)) {
             MarketMonitorAlarms.scheduleNext(this);

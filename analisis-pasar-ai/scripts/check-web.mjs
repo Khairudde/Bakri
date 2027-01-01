@@ -19,7 +19,8 @@ const checks = [
   ["live tetap menampilkan rentang zona", /Zona Entry/.test(js) && /entryLow, W\.decimals/.test(js) && /entryHigh, W\.decimals/.test(js)],
   ["tombol Update di pengaturan", /: `Update`/.test(js) && /function PembaruanAplikasi\(/.test(js) && /H\.jsx\(PembaruanAplikasi/.test(js)],
   ["update di dalam aplikasi", /AppUpdate\.unduhDanPasang/.test(js) && /Buka ulang aplikasi/.test(js) && !/bukaTautanLuar\(n\.apkUrl\)/.test(js)],
-  ["versi 2.12.13", /APA_VERSI = `2\.12\.13`/.test(js) && /APA_KODE = 38/.test(js)],
+  ["versi 2.12.14", /APA_VERSI = `2\.12\.14`/.test(js) && /APA_KODE = 39/.test(js)],
+  ["scan latar tidak menunggu UI", /Pantau 24 Jam/.test(js)],
   ["gerbang AI jebakan", /async function gerbangRencanaAi\(/.test(js) && /Rencana baru tidak dirilis/.test(js) && /jebakan/.test(js)],
   ["kunci kosong tidak memblokir mesin", /if \(!es\(e\.settings\)\) return \{ lepas: !0/.test(js)],
 ];

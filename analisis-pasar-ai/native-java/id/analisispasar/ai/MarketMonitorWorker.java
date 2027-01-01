@@ -31,6 +31,7 @@ public class MarketMonitorWorker extends Worker {
                     if (!z || z2) {
                         try {
                             MarketMonitorScanCycle.run(applicationContext);
+                            MarketMonitorScanCycle.waitUntilIdle(MarketMonitorAlarms.SCAN_DEADLINE_MS);
                         } catch (Exception unused2) {
                         }
                     }
@@ -41,6 +42,7 @@ public class MarketMonitorWorker extends Worker {
             } catch (Exception unused3) {
                 try {
                     MarketMonitorScanCycle.run(applicationContext);
+                    MarketMonitorScanCycle.waitUntilIdle(MarketMonitorAlarms.SCAN_DEADLINE_MS);
                 } catch (Exception unused4) {
                 }
                 return ListenableWorker.Result.retry();
@@ -49,6 +51,7 @@ public class MarketMonitorWorker extends Worker {
             MarketMonitorAlarms.scheduleNext(applicationContext);
             MarketMonitorAlarms.scheduleWatchdog(applicationContext);
             MarketMonitorScanCycle.run(applicationContext);
+            MarketMonitorScanCycle.waitUntilIdle(MarketMonitorAlarms.SCAN_DEADLINE_MS);
             return ListenableWorker.Result.retry();
         }
     }
