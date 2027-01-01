@@ -799,6 +799,8 @@
 
     move-result-object v3
 
+    invoke-static {v2, p0}, Lid/analisispasar/ai/McpCoinAssist;->attach(Landroid/content/Context;Lorg/json/JSONObject;)V
+
     .line 78
     invoke-static {v3}, Lid/analisispasar/ai/AiPlanGate;->hasKey(Lorg/json/JSONObject;)Z
 
@@ -1025,7 +1027,7 @@
 .end method
 
 .method static buildPrompt(Lorg/json/JSONObject;Ljava/util/List;)Ljava/lang/String;
-    .registers 9
+    .registers 10
     .annotation system Ldalvik/annotation/Signature;
         value = {
             "(",
@@ -1036,6 +1038,10 @@
             "Ljava/lang/String;"
         }
     .end annotation
+
+    invoke-static {p0}, Lid/analisispasar/ai/McpCoinAssist;->noteOf(Lorg/json/JSONObject;)Ljava/lang/String;
+
+    move-result-object v7
 
     .line 159
     new-instance v0, Ljava/lang/StringBuilder;
@@ -1450,6 +1456,29 @@
 
     move-result-object p0
 
+    invoke-virtual {v7}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v6
+
+    if-nez v6, :cond_mcp_skip
+
+    const-string v6, "\nCatatan MCP untuk analisis koin: "
+
+    invoke-virtual {p0, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    invoke-virtual {p0, v7}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    const-string v6, "\n"
+
+    invoke-virtual {p0, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    :cond_mcp_skip
     const-string p1, "\nBalas HANYA JSON valid tanpa markdown:\n{\"jebakan\":false,\"keputusan\":\"rilis\",\"alasan\":\"...\",\"side\":\"long|short\",\"orderKind\":\"BUY|SELL|BUY LIMIT|SELL LIMIT|BUY STOP|SELL STOP\",\"entry\":0,\"stopLoss\":0,\"takeProfit1\":0,\"takeProfit2\":0,\"takeProfit3\":0,\"notes\":[\"...\"],\"rules\":[\"...\"]}\njebakan true jika false break, stop hunt, atau setup tanggung. keputusan rilis hanya jika peluang asli."
 
     invoke-virtual {p0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;

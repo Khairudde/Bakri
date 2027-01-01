@@ -75,6 +75,7 @@ public final class AiPlanGate {
             String status = plan.optString("status", "");
             if ("hold".equals(status)) return plan;
             JSONObject settings = loadSettings(context);
+            McpCoinAssist.attach(context, plan);
             if (!hasKey(settings)) {
                 return hold(plan, "Isi kunci AI di Pengaturan sebelum rencana statis dirilis.");
             }
@@ -192,6 +193,7 @@ public final class AiPlanGate {
                 + "SL mesin: " + plan.optDouble("stopLoss") + "\n"
                 + "TP mesin: " + plan.optDouble("takeProfit1") + ", " + plan.optDouble("takeProfit2") + ", " + plan.optDouble("takeProfit3") + "\n"
                 + "Candle (waktu:open/high/low/close): " + candleText + "\n"
+                + mcpLine(plan)
                 + "Balas HANYA JSON valid tanpa markdown:\n"
                 + "{\"jebakan\":false,\"keputusan\":\"rilis\",\"alasan\":\"...\",\"side\":\"long|short\",\"orderKind\":\"BUY|SELL|BUY LIMIT|SELL LIMIT|BUY STOP|SELL STOP\",\"entry\":0,\"stopLoss\":0,\"takeProfit1\":0,\"takeProfit2\":0,\"takeProfit3\":0,\"notes\":[\"...\"],\"rules\":[\"...\"]}\n"
                 + "jebakan true jika false break, stop hunt, atau setup tanggung. keputusan rilis hanya jika peluang asli.";
@@ -459,6 +461,12 @@ public final class AiPlanGate {
         if ("scalping".equals(method)) return 7.0;
         if ("swing".equals(method)) return 36.0;
         return 16.0;
+    }
+
+    static String mcpLine(JSONObject plan) {
+        String note = McpCoinAssist.noteOf(plan);
+        if (note.isEmpty()) return "";
+        return "Catatan MCP untuk analisis koin: " + note + "\n";
     }
 
     static String trimSlash(String value) {
