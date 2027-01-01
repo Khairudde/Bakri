@@ -68,9 +68,25 @@ public final class McpLocalServer {
         return out;
     }
 
-    public static void stop() {
+    public static JSONObject stop() {
         synchronized (LOCK) {
             stopLocked();
+            if (appContext != null) {
+                MarketMonitorStore.prefs(appContext).edit().putBoolean("mcpBawaanAktif", false).apply();
+            }
+            return status();
+        }
+    }
+
+    public static boolean diminta(Context context) {
+        try {
+            Context ctx = context != null ? context.getApplicationContext() : appContext;
+            if (ctx == null) return false;
+            JSONObject settings = McpCoinAssist.loadSettings(ctx);
+            if (settings.has("mcpBawaanAktif")) return settings.optBoolean("mcpBawaanAktif", false);
+            return MarketMonitorStore.prefs(ctx).getBoolean("mcpBawaanAktif", false);
+        } catch (Exception unused) {
+            return false;
         }
     }
 

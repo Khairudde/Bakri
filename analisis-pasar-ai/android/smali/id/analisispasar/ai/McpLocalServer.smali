@@ -49,6 +49,73 @@
     return-void
 .end method
 
+.method public static diminta(Landroid/content/Context;)Z
+    .registers 5
+
+    .line 83
+    const-string v0, "mcpBawaanAktif"
+
+    const/4 v1, 0x0
+
+    if-eqz p0, :cond_a
+
+    :try_start_5
+    invoke-virtual {p0}, Landroid/content/Context;->getApplicationContext()Landroid/content/Context;
+
+    move-result-object p0
+
+    goto :goto_c
+
+    :cond_a
+    sget-object p0, Lid/analisispasar/ai/McpLocalServer;->appContext:Landroid/content/Context;
+
+    .line 84
+    :goto_c
+    if-nez p0, :cond_f
+
+    return v1
+
+    .line 85
+    :cond_f
+    invoke-static {p0}, Lid/analisispasar/ai/McpCoinAssist;->loadSettings(Landroid/content/Context;)Lorg/json/JSONObject;
+
+    move-result-object v2
+
+    .line 86
+    invoke-virtual {v2, v0}, Lorg/json/JSONObject;->has(Ljava/lang/String;)Z
+
+    move-result v3
+
+    if-eqz v3, :cond_1e
+
+    invoke-virtual {v2, v0, v1}, Lorg/json/JSONObject;->optBoolean(Ljava/lang/String;Z)Z
+
+    move-result p0
+
+    return p0
+
+    .line 87
+    :cond_1e
+    invoke-static {p0}, Lid/analisispasar/ai/MarketMonitorStore;->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
+
+    move-result-object p0
+
+    invoke-interface {p0, v0, v1}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+
+    move-result p0
+    :try_end_26
+    .catch Ljava/lang/Exception; {:try_start_5 .. :try_end_26} :catch_27
+
+    return p0
+
+    .line 88
+    :catch_27
+    move-exception p0
+
+    .line 89
+    return v1
+.end method
+
 .method private static handle(Ljava/net/Socket;)V
     .registers 12
     .annotation system Ldalvik/annotation/Throws;
@@ -57,32 +124,32 @@
         }
     .end annotation
 
-    .line 108
+    .line 124
     const-string v0, "{}"
 
     const/16 v1, 0x4e20
 
     invoke-virtual {p0, v1}, Ljava/net/Socket;->setSoTimeout(I)V
 
-    .line 109
+    .line 125
     invoke-virtual {p0}, Ljava/net/Socket;->getInputStream()Ljava/io/InputStream;
 
     move-result-object v1
 
-    .line 110
+    .line 126
     new-instance v2, Ljava/io/ByteArrayOutputStream;
 
     invoke-direct {v2}, Ljava/io/ByteArrayOutputStream;-><init>()V
 
-    .line 111
+    .line 127
     nop
 
-    .line 112
+    .line 128
     const/4 v3, 0x0
 
     move v4, v3
 
-    .line 113
+    .line 129
     :goto_13
     const/4 v5, 0x4
 
@@ -90,21 +157,21 @@
 
     if-ge v4, v5, :cond_49
 
-    .line 114
+    .line 130
     invoke-virtual {v1}, Ljava/io/InputStream;->read()I
 
     move-result v5
 
-    .line 115
+    .line 131
     if-gez v5, :cond_1e
 
     return-void
 
-    .line 116
+    .line 132
     :cond_1e
     invoke-virtual {v2, v5}, Ljava/io/ByteArrayOutputStream;->write(I)V
 
-    .line 117
+    .line 133
     const/16 v7, 0xd
 
     if-eqz v4, :cond_28
@@ -120,7 +187,7 @@
 
     goto :goto_3e
 
-    .line 118
+    .line 134
     :cond_2d
     if-eq v4, v6, :cond_32
 
@@ -137,7 +204,7 @@
 
     goto :goto_3e
 
-    .line 119
+    .line 135
     :cond_39
     if-ne v5, v7, :cond_3c
 
@@ -149,11 +216,11 @@
     :goto_3d
     move v4, v6
 
-    .line 120
+    .line 136
     :goto_3e
     nop
 
-    .line 121
+    .line 137
     invoke-virtual {v2}, Ljava/io/ByteArrayOutputStream;->size()I
 
     move-result v5
@@ -164,11 +231,11 @@
 
     return-void
 
-    .line 122
+    .line 138
     :cond_48
     goto :goto_13
 
-    .line 123
+    .line 139
     :cond_49
     new-instance v4, Ljava/lang/String;
 
@@ -180,14 +247,14 @@
 
     invoke-direct {v4, v2, v5}, Ljava/lang/String;-><init>([BLjava/nio/charset/Charset;)V
 
-    .line 124
+    .line 140
     const-string v2, "\r\n"
 
     invoke-virtual {v4, v2}, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
 
     move-result-object v2
 
-    .line 125
+    .line 141
     array-length v4, v2
 
     if-nez v4, :cond_60
@@ -199,11 +266,11 @@
     :cond_60
     aget-object v4, v2, v3
 
-    .line 126
+    .line 142
     :goto_62
     nop
 
-    .line 127
+    .line 143
     move v5, v3
 
     :goto_64
@@ -211,22 +278,22 @@
 
     if-ge v6, v7, :cond_96
 
-    .line 128
+    .line 144
     aget-object v7, v2, v6
 
-    .line 129
+    .line 145
     const/16 v8, 0x3a
 
     invoke-virtual {v7, v8}, Ljava/lang/String;->indexOf(I)I
 
     move-result v8
 
-    .line 130
+    .line 146
     if-gtz v8, :cond_72
 
     goto :goto_93
 
-    .line 131
+    .line 147
     :cond_72
     invoke-virtual {v7, v3, v8}, Ljava/lang/String;->substring(II)Ljava/lang/String;
 
@@ -236,7 +303,7 @@
 
     move-result-object v9
 
-    .line 132
+    .line 148
     add-int/lit8 v8, v8, 0x1
 
     invoke-virtual {v7, v8}, Ljava/lang/String;->substring(I)Ljava/lang/String;
@@ -247,7 +314,7 @@
 
     move-result-object v7
 
-    .line 133
+    .line 149
     const-string v8, "Content-Length"
 
     invoke-virtual {v8, v9}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
@@ -256,7 +323,7 @@
 
     if-eqz v8, :cond_93
 
-    .line 135
+    .line 151
     :try_start_8c
     invoke-static {v7}, Ljava/lang/Integer;->parseInt(Ljava/lang/String;)I
 
@@ -264,24 +331,24 @@
     :try_end_90
     .catch Ljava/lang/Exception; {:try_start_8c .. :try_end_90} :catch_91
 
-    .line 138
+    .line 154
     goto :goto_93
 
-    .line 136
+    .line 152
     :catch_91
     move-exception v5
 
-    .line 137
+    .line 153
     move v5, v3
 
-    .line 127
+    .line 143
     :cond_93
     :goto_93
     add-int/lit8 v6, v6, 0x1
 
     goto :goto_64
 
-    .line 141
+    .line 157
     :cond_96
     if-ltz v5, :cond_9d
 
@@ -292,37 +359,37 @@
     :cond_9d
     move v5, v3
 
-    .line 142
+    .line 158
     :cond_9e
     new-array v2, v5, [B
 
-    .line 143
+    .line 159
     move v6, v3
 
-    .line 144
+    .line 160
     :goto_a1
     if-ge v6, v5, :cond_ae
 
-    .line 145
+    .line 161
     sub-int v7, v5, v6
 
     invoke-virtual {v1, v2, v6, v7}, Ljava/io/InputStream;->read([BII)I
 
     move-result v7
 
-    .line 146
+    .line 162
     if-gez v7, :cond_ac
 
     goto :goto_ae
 
-    .line 147
+    .line 163
     :cond_ac
     add-int/2addr v6, v7
 
-    .line 148
+    .line 164
     goto :goto_a1
 
-    .line 149
+    .line 165
     :cond_ae
     :goto_ae
     new-instance v1, Ljava/lang/String;
@@ -331,29 +398,29 @@
 
     invoke-direct {v1, v2, v3, v6, v5}, Ljava/lang/String;-><init>([BIILjava/nio/charset/Charset;)V
 
-    .line 150
+    .line 166
     const-string v2, "POST "
 
     invoke-virtual {v4, v2}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
 
     move-result v2
 
-    .line 151
+    .line 167
     const-string v3, "GET "
 
     invoke-virtual {v4, v3}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
 
     move-result v3
 
-    .line 153
+    .line 169
     nop
 
-    .line 154
+    .line 170
     const/16 v4, 0xc8
 
     if-eqz v3, :cond_d0
 
-    .line 155
+    .line 171
     invoke-static {}, Lid/analisispasar/ai/McpLocalServer;->status()Lorg/json/JSONObject;
 
     move-result-object v0
@@ -366,11 +433,11 @@
 
     goto :goto_106
 
-    .line 156
+    .line 172
     :cond_d0
     if-eqz v2, :cond_fe
 
-    .line 159
+    .line 175
     :try_start_d2
     new-instance v2, Lorg/json/JSONObject;
 
@@ -391,19 +458,19 @@
     :try_end_e2
     .catch Ljava/lang/Exception; {:try_start_d2 .. :try_end_e2} :catch_e3
 
-    .line 162
+    .line 178
     goto :goto_e9
 
-    .line 160
+    .line 176
     :catch_e3
     move-exception v1
 
-    .line 161
+    .line 177
     new-instance v2, Lorg/json/JSONObject;
 
     invoke-direct {v2}, Lorg/json/JSONObject;-><init>()V
 
-    .line 163
+    .line 179
     :goto_e9
     sget-object v1, Lid/analisispasar/ai/McpLocalServer;->appContext:Landroid/content/Context;
 
@@ -411,14 +478,14 @@
 
     move-result-object v1
 
-    .line 164
+    .line 180
     sget-object v3, Lid/analisispasar/ai/McpLocalServer;->appContext:Landroid/content/Context;
 
     invoke-static {v3, v1, v2}, Lid/analisispasar/ai/McpCoinAssist;->handleLocal(Landroid/content/Context;Lorg/json/JSONObject;Lorg/json/JSONObject;)Lorg/json/JSONObject;
 
     move-result-object v1
 
-    .line 165
+    .line 181
     if-nez v1, :cond_f8
 
     goto :goto_fc
@@ -428,17 +495,17 @@
 
     move-result-object v0
 
-    .line 166
+    .line 182
     :goto_fc
     move v1, v4
 
     goto :goto_106
 
-    .line 167
+    .line 183
     :cond_fe
     nop
 
-    .line 168
+    .line 184
     const/16 v0, 0x195
 
     const-string v1, "{\"error\":\"method\"}"
@@ -449,7 +516,7 @@
 
     move-object v0, v10
 
-    .line 170
+    .line 186
     :goto_106
     sget-object v2, Ljava/nio/charset/StandardCharsets;->UTF_8:Ljava/nio/charset/Charset;
 
@@ -457,7 +524,7 @@
 
     move-result-object v0
 
-    .line 171
+    .line 187
     new-instance v2, Ljava/lang/StringBuilder;
 
     invoke-direct {v2}, Ljava/lang/StringBuilder;-><init>()V
@@ -508,12 +575,12 @@
 
     move-result-object v1
 
-    .line 176
+    .line 192
     invoke-virtual {p0}, Ljava/net/Socket;->getOutputStream()Ljava/io/OutputStream;
 
     move-result-object p0
 
-    .line 177
+    .line 193
     sget-object v2, Ljava/nio/charset/StandardCharsets;->US_ASCII:Ljava/nio/charset/Charset;
 
     invoke-virtual {v1, v2}, Ljava/lang/String;->getBytes(Ljava/nio/charset/Charset;)[B
@@ -522,20 +589,20 @@
 
     invoke-virtual {p0, v1}, Ljava/io/OutputStream;->write([B)V
 
-    .line 178
+    .line 194
     invoke-virtual {p0, v0}, Ljava/io/OutputStream;->write([B)V
 
-    .line 179
+    .line 195
     invoke-virtual {p0}, Ljava/io/OutputStream;->flush()V
 
-    .line 180
+    .line 196
     return-void
 .end method
 
 .method private static serve()V
     .registers 3
 
-    .line 89
+    .line 105
     nop
 
     :goto_1
@@ -543,16 +610,16 @@
 
     if-eqz v0, :cond_47
 
-    .line 90
+    .line 106
     nop
 
-    .line 92
+    .line 108
     const/4 v0, 0x0
 
     :try_start_7
     sget-object v1, Lid/analisispasar/ai/McpLocalServer;->server:Ljava/net/ServerSocket;
 
-    .line 93
+    .line 109
     if-eqz v1, :cond_1f
 
     invoke-virtual {v1}, Ljava/net/ServerSocket;->isClosed()Z
@@ -563,19 +630,19 @@
 
     goto :goto_1f
 
-    .line 94
+    .line 110
     :cond_12
     invoke-virtual {v1}, Ljava/net/ServerSocket;->accept()Ljava/net/Socket;
 
     move-result-object v0
 
-    .line 95
+    .line 111
     invoke-static {v0}, Lid/analisispasar/ai/McpLocalServer;->handle(Ljava/net/Socket;)V
     :try_end_19
     .catch Ljava/lang/Exception; {:try_start_7 .. :try_end_19} :catch_24
     .catchall {:try_start_7 .. :try_end_19} :catchall_22
 
-    .line 100
+    .line 116
     if-eqz v0, :cond_3b
 
     :try_start_1b
@@ -589,23 +656,23 @@
     :goto_1f
     nop
 
-    .line 102
+    .line 118
     nop
 
-    .line 93
+    .line 109
     return-void
 
-    .line 99
+    .line 115
     :catchall_22
     move-exception v1
 
     goto :goto_3d
 
-    .line 96
+    .line 112
     :catch_24
     move-exception v1
 
-    .line 97
+    .line 113
     :try_start_25
     sget-boolean v1, Lid/analisispasar/ai/McpLocalServer;->running:Z
     :try_end_27
@@ -613,7 +680,7 @@
 
     if-nez v1, :cond_33
 
-    .line 100
+    .line 116
     if-eqz v0, :cond_31
 
     :try_start_2b
@@ -623,22 +690,22 @@
 
     goto :goto_31
 
-    .line 101
+    .line 117
     :catch_2f
     move-exception v0
 
     goto :goto_32
 
-    .line 102
+    .line 118
     :cond_31
     :goto_31
     nop
 
-    .line 97
+    .line 113
     :goto_32
     return-void
 
-    .line 100
+    .line 116
     :cond_33
     if-eqz v0, :cond_3b
 
@@ -649,23 +716,23 @@
 
     goto :goto_3b
 
-    .line 101
+    .line 117
     :catch_39
     move-exception v0
 
-    .line 103
+    .line 119
     goto :goto_3c
 
-    .line 102
+    .line 118
     :cond_3b
     :goto_3b
     nop
 
-    .line 104
+    .line 120
     :goto_3c
     goto :goto_1
 
-    .line 100
+    .line 116
     :goto_3d
     if-eqz v0, :cond_45
 
@@ -676,22 +743,22 @@
 
     goto :goto_45
 
-    .line 101
+    .line 117
     :catch_43
     move-exception v0
 
     goto :goto_46
 
-    .line 102
+    .line 118
     :cond_45
     :goto_45
     nop
 
-    .line 103
+    .line 119
     :goto_46
     throw v1
 
-    .line 105
+    .line 121
     :cond_47
     return-void
 .end method
@@ -971,8 +1038,8 @@
     return-object v0
 .end method
 
-.method public static stop()V
-    .registers 2
+.method public static stop()Lorg/json/JSONObject;
+    .registers 4
 
     .line 72
     sget-object v0, Lid/analisispasar/ai/McpLocalServer;->LOCK:Ljava/lang/Object;
@@ -984,18 +1051,46 @@
     invoke-static {}, Lid/analisispasar/ai/McpLocalServer;->stopLocked()V
 
     .line 74
-    monitor-exit v0
+    sget-object v1, Lid/analisispasar/ai/McpLocalServer;->appContext:Landroid/content/Context;
+
+    if-eqz v1, :cond_1c
 
     .line 75
-    return-void
+    invoke-static {v1}, Lid/analisispasar/ai/MarketMonitorStore;->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
 
-    .line 74
-    :catchall_8
+    move-result-object v1
+
+    invoke-interface {v1}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+
+    move-result-object v1
+
+    const-string v2, "mcpBawaanAktif"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+
+    move-result-object v1
+
+    invoke-interface {v1}, Landroid/content/SharedPreferences$Editor;->apply()V
+
+    .line 77
+    :cond_1c
+    invoke-static {}, Lid/analisispasar/ai/McpLocalServer;->status()Lorg/json/JSONObject;
+
+    move-result-object v1
+
+    monitor-exit v0
+
+    return-object v1
+
+    .line 78
+    :catchall_22
     move-exception v1
 
     monitor-exit v0
-    :try_end_a
-    .catchall {:try_start_3 .. :try_end_a} :catchall_8
+    :try_end_24
+    .catchall {:try_start_3 .. :try_end_24} :catchall_22
 
     throw v1
 .end method
@@ -1003,15 +1098,15 @@
 .method private static stopLocked()V
     .registers 1
 
-    .line 78
+    .line 94
     const/4 v0, 0x0
 
     sput-boolean v0, Lid/analisispasar/ai/McpLocalServer;->running:Z
 
-    .line 79
+    .line 95
     sput v0, Lid/analisispasar/ai/McpLocalServer;->port:I
 
-    .line 81
+    .line 97
     :try_start_5
     sget-object v0, Lid/analisispasar/ai/McpLocalServer;->server:Ljava/net/ServerSocket;
 
@@ -1021,23 +1116,23 @@
     :try_end_c
     .catch Ljava/lang/Exception; {:try_start_5 .. :try_end_c} :catch_d
 
-    .line 83
+    .line 99
     :cond_c
     goto :goto_e
 
-    .line 82
+    .line 98
     :catch_d
     move-exception v0
 
-    .line 84
+    .line 100
     :goto_e
     const/4 v0, 0x0
 
     sput-object v0, Lid/analisispasar/ai/McpLocalServer;->server:Ljava/net/ServerSocket;
 
-    .line 85
+    .line 101
     sput-object v0, Lid/analisispasar/ai/McpLocalServer;->loop:Ljava/lang/Thread;
 
-    .line 86
+    .line 102
     return-void
 .end method
