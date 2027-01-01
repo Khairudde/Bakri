@@ -16258,10 +16258,11 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.18`,
-  APA_KODE = 43,
+var APA_VERSI = `2.12.19`,
+  APA_KODE = 44,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
+    `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/daftar-koin-broker-9c6c/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/pilih-broker-harga-1100/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/hapus-mt5-2f4a/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/crash-launch-f57a/unduh/versi.json`,
@@ -19759,7 +19760,7 @@ function wu(e) {
 }
 function Tu(e) {
   let t = wu(e);
-  return !t || t === `TON` ? null : `${t}USDT`;
+  return t ? `${t}USDT` : null;
 }
 function Eu(e) {
   let t = wu(e);
@@ -20244,8 +20245,9 @@ async function nf(e) {
       await rf(e, t, n);
     } catch {}
   }
-  for (let e of t)
-    if (!n[e.id])
+  let iSisa = t.filter((e) => !n[e.id]);
+  if (iSisa.length > 0 && iSisa.length <= 16)
+    for (let e of iSisa)
       try {
         n[e.id] = await ef(e);
       } catch {}
@@ -20647,9 +20649,7 @@ async function ep(e, t, n, r) {
       .map((e) => Y(e))
       .filter((e) => !!e);
     if (e.length === 0) return;
-    let n = await J(
-        `/api/v3/ticker/24hr?symbols=${encodeURIComponent(JSON.stringify(e))}`,
-      ),
+    let n = await J(`/api/v3/ticker/24hr`),
       r = new Map(n.map((e) => [e.symbol, e]));
     for (let e of a()) {
       let n = r.get(Y(e) ?? ``),
@@ -20741,11 +20741,13 @@ async function tp(e) {
       n = Object.values(t)[0]?.source;
     return n && wn(n), t;
   }
-  let t = e.filter((e) => e.category === `crypto` && e.coingeckoId),
-    n = t.map((e) => e.coingeckoId),
+  let kriptoTp = e.filter((e) => e.category === `crypto`),
+    a = bn(),
+    t =
+      a === `auto` ? kriptoTp.filter((e) => e.coingeckoId) : kriptoTp,
+    n = t.map((e) => e.coingeckoId).filter((e) => !!e),
     r = {},
-    i = Date.now(),
-    a = bn();
+    i = Date.now();
   if (a !== `auto`) {
     try {
       await ep(t, r, a);
@@ -21150,10 +21152,11 @@ async function ip(e) {
       n = Object.values(t)[0]?.source;
     return n && wn(n), t;
   }
-  let t = e.filter((e) => e.category === `crypto` && e.coingeckoId),
+  let kriptoIp = e.filter((e) => e.category === `crypto`),
+    i = bn(),
+    t = i === `auto` ? kriptoIp.filter((e) => e.coingeckoId) : kriptoIp,
     n = {},
-    r = Date.now(),
-    i = bn();
+    r = Date.now();
   if (i !== `auto`) {
     try {
       await ep(t, n, i, 3500);
@@ -21223,7 +21226,10 @@ async function ap(e = de, t) {
   Object.assign(i, s),
     o(),
     await Cf(
-      e.filter((e) => !s[e.id]),
+      e.filter(
+        (e) =>
+          !s[e.id] && (n === `auto` || e.category !== `crypto`),
+      ),
       6,
       async (e) => {
         try {
@@ -23056,16 +23062,25 @@ function um(e, t, n = lm) {
       return n ? [n] : [];
     },
     S = (e, t) => {
+      let n = (e, t, n) => {
+          for (let r = 0; r < e.length; r += t) n(e.slice(r, r + t));
+        },
+        r = 80;
       e === `Bybit`
-        ? Object.keys(y.bybit).forEach((e) => {
-            t.send(JSON.stringify({ op: `subscribe`, args: [`tickers.${e}`] }));
+        ? n(Object.keys(y.bybit).slice(0, r), 10, (e) => {
+            t.send(
+              JSON.stringify({
+                op: `subscribe`,
+                args: e.map((e) => `tickers.${e}`),
+              }),
+            );
           })
         : e === `OKX`
-          ? Object.keys(y.okx).forEach((e) => {
+          ? n(Object.keys(y.okx).slice(0, r), 20, (e) => {
               t.send(
                 JSON.stringify({
                   op: `subscribe`,
-                  args: [{ channel: `tickers`, instId: e }],
+                  args: e.map((e) => ({ channel: `tickers`, instId: e })),
                 }),
               );
             })
@@ -23073,7 +23088,7 @@ function um(e, t, n = lm) {
             ? t.send(
                 JSON.stringify({
                   type: `subscribe`,
-                  product_ids: Object.keys(y.coinbase),
+                  product_ids: Object.keys(y.coinbase).slice(0, r),
                   channels: [`ticker`],
                 }),
               )
@@ -23083,39 +23098,43 @@ function um(e, t, n = lm) {
                     method: `subscribe`,
                     params: {
                       channel: `ticker`,
-                      symbol: Object.keys(y.kraken),
+                      symbol: Object.keys(y.kraken).slice(0, r),
                     },
                   }),
                 )
               : e === `Binance`
-                ? t.send(
-                    JSON.stringify({
-                      method: `SUBSCRIBE`,
-                      params: Object.keys(y.binance).map(
-                        (e) => `${e.toLowerCase()}@miniTicker`,
-                      ),
-                      id: 1,
-                    }),
-                  )
-                : e === `Bitget`
-                  ? t.send(
+                ? n(Object.keys(y.binance).slice(0, r), 40, (e) => {
+                    t.send(
                       JSON.stringify({
-                        op: `subscribe`,
-                        args: Object.keys(y.bitget).map((e) => ({
-                          instType: i ? `USDT-FUTURES` : `SPOT`,
-                          channel: `ticker`,
-                          instId: e,
-                        })),
-                      }),
-                    )
-                  : t.send(
-                      JSON.stringify({
-                        time: Math.floor(Date.now() / 1e3),
-                        channel: i ? `futures.tickers` : `spot.tickers`,
-                        event: `subscribe`,
-                        payload: Object.keys(y.gate),
+                        method: `SUBSCRIBE`,
+                        params: e.map((e) => `${e.toLowerCase()}@miniTicker`),
+                        id: 1,
                       }),
                     );
+                  })
+                : e === `Bitget`
+                  ? n(Object.keys(y.bitget).slice(0, r), 20, (e) => {
+                      t.send(
+                        JSON.stringify({
+                          op: `subscribe`,
+                          args: e.map((e) => ({
+                            instType: i ? `USDT-FUTURES` : `SPOT`,
+                            channel: `ticker`,
+                            instId: e,
+                          })),
+                        }),
+                      );
+                    })
+                  : n(Object.keys(y.gate).slice(0, r), 40, (e) => {
+                      t.send(
+                        JSON.stringify({
+                          time: Math.floor(Date.now() / 1e3),
+                          channel: i ? `futures.tickers` : `spot.tickers`,
+                          event: `subscribe`,
+                          payload: e,
+                        }),
+                      );
+                    });
     },
     C = (e, t) => {
       t.readyState === WebSocket.OPEN &&
@@ -24482,6 +24501,16 @@ async function ug() {
     }
   throw e instanceof Error ? e : Error(`Daftar simbol Binance gagal`);
 }
+async function dgBinanceFutures() {
+  let e;
+  for (let t of [`https://fapi.binance.com`, `https://www.binance.com`])
+    try {
+      return await V(`${t}/fapi/v1/exchangeInfo`, 12e3);
+    } catch (t) {
+      e = t;
+    }
+  throw e instanceof Error ? e : Error(`Daftar simbol Binance Futures gagal`);
+}
 async function dg(e, t = `spot`) {
   if (e === `auto` || (t === `futures` && !sr(e)))
     return { ok: !1, bases: new Set() };
@@ -24490,9 +24519,7 @@ async function dg(e, t = `spot`) {
     return (
       t === `futures`
         ? e === `binance`
-          ? (n = of(
-              await V(`https://fapi.binance.com/fapi/v1/exchangeInfo`, 12e3),
-            ))
+          ? (n = of(await dgBinanceFutures()))
           : e === `bybit`
             ? (n = await lg(`linear`))
             : e === `okx`
@@ -24560,6 +24587,42 @@ async function dg(e, t = `spot`) {
   } catch {
     return { ok: !1, bases: new Set() };
   }
+}
+function koinBawaan() {
+  return de.filter((e) => e.category === `crypto`);
+}
+function asetKoinBroker(e) {
+  let t = Th(String(e || ``).toUpperCase());
+  if (!t) return null;
+  let n = koinBawaan().find((e) => wu(e) === t);
+  if (n) return n;
+  let r = t.toLowerCase().replace(/[^a-z0-9]+/g, `-`);
+  return se(`${r}-usd`, `${t}/USD`, t, `${t}-USD`, 6, void 0, {
+    binanceSymbol: `${t}USDT`,
+    coinbaseProduct: `${t}-USD`,
+  });
+}
+function urutKoinBroker(e) {
+  let t = new Map(koinBawaan().map((e, t) => [wu(e), t]));
+  return [...e].sort((e, n) => {
+    let r = t.has(wu(e)) ? t.get(wu(e)) : 1e3,
+      i = t.has(wu(n)) ? t.get(wu(n)) : 1e3;
+    return r !== i ? r - i : String(wu(e)).localeCompare(String(wu(n)));
+  });
+}
+async function muatDaftarKoinBroker(e, t = `spot`) {
+  if (e === `auto` || (t === `futures` && !sr(e)))
+    return { ok: !0, aset: koinBawaan(), sumber: `bawaan` };
+  let n = await dg(e, t);
+  if (!n.ok || n.bases.size === 0)
+    return { ok: !1, aset: koinBawaan(), sumber: `cadangan` };
+  return {
+    ok: !0,
+    aset: urutKoinBroker(
+      [...n.bases].map((e) => asetKoinBroker(e)).filter((e) => !!e),
+    ),
+    sumber: e,
+  };
 }
 async function fg(e, t, n = `spot`) {
   return t === `auto`
@@ -34976,7 +35039,7 @@ function ix(e, t = [], n = `auto`) {
     );
   let i = (function (e, t) {
     let n = w8[e],
-      r = [...de, ...t];
+      r = [...t, ...de];
     if (n) {
       let e = r.find((e) => e.id === n);
       if (e) return e;
@@ -35132,11 +35195,7 @@ function sx({ assets: e, quotes: t, offsets: n, settings: r }) {
     else if (o) {
       C(!0), x(null);
       try {
-        let i = ix(
-            d,
-            e.filter((e) => e.custom),
-            _,
-          ),
+        let i = ix(d, e, _),
           s = Eo(h) ?? or(),
           c = i.category === `crypto` || i.yahoo.endsWith(`-USD`),
           l =
@@ -36479,11 +36538,43 @@ function bx(e, t) {
             [rs, as] = l.useState(``),
             [ss, cs] = l.useState(null),
             [ls, ps] = l.useState(!1),
-            hs = l.useMemo(() => [...de, ...M], [M]),
+            [koinBroker, ubahKoinBroker] = l.useState(() => koinBawaan()),
+            [infoKoin, ubahInfoKoin] = l.useState(() => ({
+              ok: !0,
+              jumlah: koinBawaan().length,
+              sumber: `bawaan`,
+            })),
+            [batasDaftar, ubahBatasDaftar] = l.useState(80),
+            hs = l.useMemo(() => {
+              let e = new Set(koinBroker.map((e) => e.id));
+              return [
+                ...koinBroker,
+                ...de.filter((e) => e.category !== `crypto`),
+                ...M.filter((t) => !e.has(t.id)),
+              ];
+            }, [koinBroker, M]),
             gs = l.useMemo(
               () => Object.fromEntries(hs.map((e) => [e.id, e])),
               [hs],
             );
+          l.useEffect(() => {
+            let e = !1;
+            muatDaftarKoinBroker(x, y).then((t) => {
+              e ||
+                (ubahKoinBroker(t.aset),
+                ubahInfoKoin({
+                  ok: t.ok,
+                  jumlah: t.aset.length,
+                  sumber: t.sumber,
+                }));
+            });
+            return () => {
+              e = !0;
+            };
+          }, [x, y]),
+            l.useEffect(() => {
+              ubahBatasDaftar(80);
+            }, [i, n, j, x, y]);
           l.useEffect(() => {
             dh();
           }, []),
@@ -37687,7 +37778,7 @@ function bx(e, t) {
                     r &&
                     (await bc(r.exchange, r.market),
                     !(
-                      de.some((e) => e.id === n.id) ||
+                      hs.some((e) => e.id === n.id) ||
                       Cm().some((e) => e.id === n.id)
                     ))
                       ? (V(null),
@@ -37789,7 +37880,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.18`,
+                              children: `Pasar langsung · v2.12.19`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -37797,7 +37888,7 @@ function bx(e, t) {
                             }),
                             H.jsx(`p`, {
                               className: `muted mt-1 text-sm`,
-                              children: `54+ aset · kripto, forex, emas, indeks`,
+                              children: `${infoKoin.jumlah} koin ${x === `auto` ? `kripto` : mn(x)} ${y === `futures` ? `Futures` : `Spot`} · forex, emas, indeks${infoKoin.ok ? `` : ` · daftar cadangan`}`,
                             }),
                           ],
                         }),
@@ -38777,7 +38868,10 @@ function bx(e, t) {
                                     }),
                                   H.jsx(`div`, {
                                     className: `space-y-2`,
-                                    children: tc.map((e) => {
+                                    children: (j.trim()
+                                      ? tc
+                                      : tc.slice(0, batasDaftar)
+                                    ).map((e) => {
                                       var t;
                                       let n = ie[e.id],
                                         r = se[e.id];
@@ -38878,6 +38972,15 @@ function bx(e, t) {
                                       );
                                     }),
                                   }),
+                                  !j.trim() &&
+                                    tc.length > batasDaftar &&
+                                    H.jsx(`button`, {
+                                      type: `button`,
+                                      className: `mt-3 w-full rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-200`,
+                                      onClick: () =>
+                                        ubahBatasDaftar((e) => e + 80),
+                                      children: `Tampilkan lebih banyak · ${Math.min(batasDaftar, tc.length)}/${tc.length}`,
+                                    }),
                                 ],
                               }),
                             n === `pengaturan` &&
@@ -38893,7 +38996,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.18 memakai data pasar publik tanpa kunci API. Jika kunci LLM diisi, AI memeriksa candle sebelum rencana dirilis. Setup yang dinilai jebakan tidak masuk tab rencana terkunci. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
+                                        children: `Versi 2.12.19 memakai data pasar publik tanpa kunci API. Jika kunci LLM diisi, AI memeriksa candle sebelum rencana dirilis. Setup yang dinilai jebakan tidak masuk tab rencana terkunci. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
                                       }),
                                     ],
                                   }),
@@ -39262,7 +39365,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-2`,
-                                        children: `Crypto dimuat batch dari CoinGecko, lalu Kraken/Coinbase/Yahoo. Forex, komoditas, dan indeks memakai Yahoo Finance dengan cadangan Frankfurter untuk pasangan utama. Daftar 50+ aset dimuat bertahap agar tetap ringan.`,
+                                        children: `Daftar koin Crypto mengikuti listing Spot atau Futures broker yang dipilih. Harga tiap koin diambil dari ticker publik broker itu. Forex, emas, dan indeks tetap memakai Yahoo Finance dengan cadangan Frankfurter untuk pasangan utama.`,
                                       }),
                                     ],
                                   }),
