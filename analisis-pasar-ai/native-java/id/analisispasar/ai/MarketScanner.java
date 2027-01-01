@@ -146,6 +146,12 @@ public final class MarketScanner {
                 return fetchExchangeCandles;
             }
         }
+        if (str3 != null && !"auto".equals(str3)) {
+            if (e != null) {
+                throw e;
+            }
+            throw new IllegalStateException("Candle broker terpilih tidak tersedia");
+        }
         try {
             String optString = jSONObject.optString("yahoo");
             if ("1m".equals(str2)) {
