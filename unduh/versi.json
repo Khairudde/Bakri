@@ -1,7 +1,7 @@
 {
-  "versionName": "2.12.23",
-  "versionCode": 48,
-  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/mcp-bawaan-aplikasi-8e11/unduh/analisis-pasar-ai-v2.12.23.apk",
-  "catatan": "Di Pengaturan, ketuk Buat MCP server. Aplikasi membuat MCP server sendiri. Tidak perlu URL MCP luar. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
+  "versionName": "2.12.24",
+  "versionCode": 49,
+  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/mcp-tombol-url-e330/unduh/analisis-pasar-ai-v2.12.24.apk",
+  "catatan": "Di Pengaturan, ketuk sekali untuk menyalakan MCP server. URL MCP tampil di bawah tombol. Ketuk lagi untuk mematikan. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
 }
 
