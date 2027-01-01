@@ -1,6 +1,6 @@
 {
-  "versionName": "2.12.17",
-  "versionCode": 42,
-  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/hapus-mt5-2f4a/unduh/analisis-pasar-ai-v2.12.17.apk",
-  "catatan": "Fitur MT5 broker yang baru dihapus. Jenis pasar kembali ke Spot dan Futures. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
+  "versionName": "2.12.18",
+  "versionCode": 43,
+  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/pilih-broker-harga-1100/unduh/analisis-pasar-ai-v2.12.18.apk",
+  "catatan": "Broker di Sumber Harga Kripto bisa dipilih lagi. Harga mengikuti broker yang dipilih. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
 }
