@@ -4,7 +4,7 @@
 
 
 # static fields
-.field private static final DRAIN_BUDGET_MS:J = 0x249f0L
+.field private static final DRAIN_BUDGET_MS:J = 0x2932e0L
 
 .field private static final LOCK:Ljava/lang/Object;
 
@@ -188,7 +188,7 @@
 
     sub-long/2addr v1, v3
 
-    const-wide/32 v3, 0x249f0
+    const-wide/32 v3, 0x2932e0
 
     cmp-long v1, v1, v3
 

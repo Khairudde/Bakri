@@ -16268,8 +16268,8 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.29`,
-  APA_KODE = 54,
+var APA_VERSI = `2.12.30`,
+  APA_KODE = 55,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/versi.json`,
@@ -18357,7 +18357,12 @@ function tc(e) {
       : `intraday`;
 }
 function nc(e) {
-  return Es[e];
+  return Es[e] || Es.intraday;
+}
+function metodeRencanaTampil(e) {
+  let t = typeof e == `string` ? e : e?.method;
+  if (!ec(t)) t = tc((typeof e == `object` && e?.timeframe) || ``);
+  return Es[t] || Es.intraday;
 }
 function rc(e) {
   return Es[e].lifetimeMs;
@@ -37886,6 +37891,7 @@ function bx(e, t) {
             [o, s] = l.useState(!1),
             [tabRencana, setTabRencana] = l.useState(!1),
             [petaRencanaAi, setPetaRencanaAi] = l.useState({}),
+            [menyegarRencana, setMenyegarRencana] = l.useState(!1),
             [catatanMcpTab, setCatatanMcpTab] = l.useState({}),
             [c, u] = l.useState({}),
             [d, f] = l.useState(!1),
@@ -38609,6 +38615,28 @@ function bx(e, t) {
               })
               .catch(() => void 0);
           }, [eo, tabRencana]);
+          async function segarkanRencanaStatis() {
+            if (menyegarRencana) return;
+            setMenyegarRencana(!0);
+            try {
+              let t = await ma();
+              if (t) {
+                try {
+                  let n = gl(JSON.parse(t));
+                  for (let [e, r] of Object.entries(n)) gc[e] = r;
+                  vl(K());
+                } catch {}
+              }
+              setPetaRencanaAi({ ...K() });
+              await el(!0);
+              await kerjakanAntreanRencanaAi({ settings: _a });
+              setPetaRencanaAi({ ...K() });
+            } catch {
+              setPetaRencanaAi({ ...K() });
+            } finally {
+              setMenyegarRencana(!1);
+            }
+          }
           l.useEffect(() => {
             if (!tabRencana) return;
             let e = !1;
@@ -39869,7 +39897,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.29`,
+                              children: `Pasar langsung · v2.12.30`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -40874,6 +40902,17 @@ function bx(e, t) {
                                     }),
                                   n === `pasar` &&
                                     tabRencana &&
+                                    H.jsx(`button`, {
+                                      type: `button`,
+                                      onClick: () => void segarkanRencanaStatis(),
+                                      disabled: menyegarRencana || p,
+                                      className: `mb-3 rounded-full bg-sky-400 px-4 py-2 text-sm font-medium text-slate-950 disabled:opacity-40`,
+                                      children: menyegarRencana || p
+                                        ? `Memindai…`
+                                        : `Pindai sekarang`,
+                                    }),
+                                  n === `pasar` &&
+                                    tabRencana &&
                                     tc.length === 0 &&
                                     H.jsx(`div`, {
                                       className: `card p-5 text-sm muted`,
@@ -40983,7 +41022,7 @@ function bx(e, t) {
                                                       {
                                                         className: `mt-1 text-[11px] text-sky-200`,
                                                         children: [
-                                                          `${nc(t.method).shortLabel} · ${t.timeframe || nc(t.method).entryTimeframe} · ${t.side === `short` ? `SELL` : `BUY`} · Entry `,
+                                                          `${metodeRencanaTampil(t).shortLabel} · ${t.timeframe || metodeRencanaTampil(t).entryTimeframe} · ${t.side === `short` ? `SELL` : `BUY`} · Entry `,
                                                           L(
                                                             hargaEntryTampil(t) ?? 0,
                                                             t.decimals ?? e.decimals,
@@ -41082,7 +41121,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.29 memakai data pasar publik tanpa kunci API. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana Statis dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
+                                        children: `Versi 2.12.30 memakai data pasar publik tanpa kunci API. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana Statis dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
                                       }),
                                     ],
                                   }),

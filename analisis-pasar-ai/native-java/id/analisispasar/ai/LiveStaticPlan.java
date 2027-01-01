@@ -12,7 +12,7 @@ import org.json.JSONObject;
  */
 public final class LiveStaticPlan {
     private static final String QUEUE_KEY = "aiPlanQueue";
-    private static final long DRAIN_BUDGET_MS = 150000L;
+    private static final long DRAIN_BUDGET_MS = 2700000L;
     private static final Object LOCK = new Object();
     private static long cycleStartedAt = 0L;
     private static boolean draining = false;

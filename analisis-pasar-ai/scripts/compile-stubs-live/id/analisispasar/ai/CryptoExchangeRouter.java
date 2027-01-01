@@ -8,4 +8,8 @@ public final class CryptoExchangeRouter {
     public static String readPreferred(JSONObject config) {
         return "auto";
     }
+
+    public static java.util.List<String> candleSources(String exchange) {
+        return java.util.Collections.emptyList();
+    }
 }

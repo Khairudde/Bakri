@@ -1,6 +1,6 @@
 {
-  "versionName": "2.12.29",
-  "versionCode": 54,
-  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/analisis-pasar-ai-v2.12.29.apk",
-  "catatan": "Rencana statis menyusun level sendiri dari struktur candle. SL dan TP tidak menempel dekat entry dan tidak menyalin level live. R:R ke TP1 minimal 1,80. Sinyal live tetap berjalan. Tanda tangan sama dengan v2.12.26 sampai v2.12.28. Jika masih v2.12.25, copot dulu. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
+  "versionName": "2.12.30",
+  "versionCode": 55,
+  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/analisis-pasar-ai-v2.12.30.apk",
+  "catatan": "Scan latar memeriksa semua aset, bukan hanya 8 per putaran. Tab Rencana Statis punya tombol Pindai sekarang, dan nama metode tidak lagi undefined. Notifikasi live dan statis tetap jalan saat layar mati. Tanda tangan sama dengan v2.12.26 sampai v2.12.29. Jika masih v2.12.25, copot dulu. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
 }

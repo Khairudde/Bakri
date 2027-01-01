@@ -10,6 +10,14 @@ public final class SignalEngine {
         public final double open;
         public final long time;
 
+        public Candle(long time, double open, double high, double low, double close) {
+            this.open = open;
+            this.high = high;
+            this.low = low;
+            this.close = close;
+            this.time = time;
+        }
+
         public Candle(double open, double high, double low, double close) {
             this.open = open;
             this.high = high;
@@ -37,5 +45,13 @@ public final class SignalEngine {
         public boolean actionable() {
             return "BUY".equals(bias) || "STRONG BUY".equals(bias) || "SELL".equals(bias) || "STRONG SELL".equals(bias);
         }
+    }
+
+    public static Result analyze(List<Candle> entry, List<Candle> trend, String entryTf, String trendTf) {
+        return new Result("TUNGGU", 0, 0, 0, 0);
+    }
+
+    public static boolean shouldNotify(String previous, String next, boolean hydrated) {
+        return false;
     }
 }

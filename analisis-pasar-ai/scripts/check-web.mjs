@@ -19,7 +19,7 @@ const checks = [
   ["live tetap menampilkan rentang zona", /Zona Entry/.test(js) && /entryLow, W\.decimals/.test(js) && /entryHigh, W\.decimals/.test(js)],
   ["tombol Update di pengaturan", /: `Update`/.test(js) && /function PembaruanAplikasi\(/.test(js) && /H\.jsx\(PembaruanAplikasi/.test(js)],
   ["update di dalam aplikasi", /AppUpdate\.unduhDanPasang/.test(js) && /Buka ulang aplikasi/.test(js) && !/bukaTautanLuar\(n\.apkUrl\)/.test(js)],
-  ["versi 2.12.29", /APA_VERSI = `2\.12\.29`/.test(js) && /APA_KODE = 54/.test(js)],
+  ["versi 2.12.30", /APA_VERSI = `2\.12\.30`/.test(js) && /APA_KODE = 55/.test(js)],
   ["MCP scan broker dan jebakan", /async function vonisSinyalMcp\(/.test(js) && /daftar_koin_broker/.test(js) && /nilai_sinyal/.test(js) && /judulRencanaStatis\(/.test(js) && /namaKoinRencana\(/.test(js)],
   ["tab Rencana Statis", /`Rencana Statis`/.test(js) && /function rencanaStatisAi\(/.test(js) && /function rencanaAiUntukAset\(/.test(js)],
   ["tab Sinyal A/B tetap", /`Sinyal A\/B`/.test(js) && /Belum ada sinyal Grade A\/B aktif saat ini/.test(js)],
@@ -44,6 +44,7 @@ const checks = [
   ["rencana tetap dipantau setelah dikunci", /function arahRencanaMasihSesuai\(/.test(js) && /function catatanPantauRencana\(/.test(js) && /Rencana tetap dipantau/.test(js) && /hapusRencanaTersimpan\(/.test(js)],
   ["TP1 membatalkan lalu rencana baru", /!e\.tp1Hit/.test(js) && /batal karena TP1/.test(js) && /TAKE PROFIT 2/.test(js) && /TAKE PROFIT 3/.test(js) && /await nm\(\{/.test(js)],
   ["jarak SL rencana statis tidak menempel", /function jarakSlMinimumRencana\(/.test(js) && /minStopPct: 0\.9/.test(js) && /terlalu dekat/.test(js)],
+  ["tab rencana punya refresh dan nama metode", /function metodeRencanaTampil\(/.test(js) && /segarkanRencanaStatis/.test(js) && /metodeRencanaTampil\(t\)\.shortLabel/.test(js) && !/nc\(t\.method\)\.shortLabel/.test(js)],
 ];
 
 let failed = false;
@@ -81,7 +82,10 @@ const scannerOk =
   /drainQueue/.test(scannerSmali) &&
   /actionable/.test(scannerSmali) &&
   !/resetBudget/.test(scannerSmali) &&
-  !/liveTitle\(str2, "1H"/.test(scannerSmali);
+  !/liveTitle\(str2, "1H"/.test(scannerSmali) &&
+  !/SCAN_BATCH/.test(scannerSmali) &&
+  !/scanCursor/.test(scannerSmali) &&
+  /touchWakeLock/.test(scannerSmali);
 console.log(`${scannerOk ? "OK" : "GAGAL"}  MarketScanner scan tiga metode`);
 if (!scannerOk) failed = true;
 

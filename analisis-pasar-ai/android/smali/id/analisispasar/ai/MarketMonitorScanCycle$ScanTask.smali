@@ -25,13 +25,13 @@
 .method constructor <init>(Landroid/content/Context;)V
     .registers 2
 
-    .line 123
+    .line 132
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 124
+    .line 133
     iput-object p1, p0, Lid/analisispasar/ai/MarketMonitorScanCycle$ScanTask;->app:Landroid/content/Context;
 
-    .line 125
+    .line 134
     return-void
 .end method
 
@@ -40,7 +40,7 @@
 .method public run()V
     .registers 3
 
-    .line 130
+    .line 139
     :try_start_0
     new-instance v0, Lid/analisispasar/ai/MarketMonitorScanCycle$ScanHost;
 
@@ -52,21 +52,21 @@
     :try_end_a
     .catchall {:try_start_0 .. :try_end_a} :catchall_f
 
-    .line 132
+    .line 141
     invoke-static {}, Lid/analisispasar/ai/MarketMonitorScanCycle;->finishScan()V
 
-    .line 133
+    .line 142
     nop
 
-    .line 134
+    .line 143
     return-void
 
-    .line 132
+    .line 141
     :catchall_f
     move-exception v0
 
     invoke-static {}, Lid/analisispasar/ai/MarketMonitorScanCycle;->finishScan()V
 
-    .line 133
+    .line 142
     throw v0
 .end method

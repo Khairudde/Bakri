@@ -16,11 +16,11 @@ public final class MarketMonitorAlarms {
     private static final int REQUEST_CODE = 2411;
     private static final int RESTART_REQUEST_CODE = 2412;
     public static final long RUNNING_STALE_MS = 240000;
-    public static final long SCAN_DEADLINE_MS = 180000;
+    public static final long SCAN_DEADLINE_MS = 2700000;
     public static final long SCAN_INTERVAL_MS = 120000;
     public static final long TASK_RESTART_DELAY_MS = 8000;
     public static final String WAKE_LOCK_TAG = "id.analisispasar.ai:MarketMonitorScan";
-    public static final long WAKE_LOCK_TIMEOUT_MS = 210000;
+    public static final long WAKE_LOCK_TIMEOUT_MS = 2700000;
     public static final long WATCHDOG_INTERVAL_MS = 900000;
     private static final int WATCHDOG_REQUEST_CODE = 2413;
 

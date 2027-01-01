@@ -11,5 +11,10 @@ public final class NotificationTarget {
         return null;
     }
 
+    public static Map<String, String> liveExtras(
+            String assetId, String symbol, String exchange, String market, String timeframe, String bias, long notifiedAt) {
+        return null;
+    }
+
     public static void apply(Intent intent, Map<String, String> extras) {}
 }
