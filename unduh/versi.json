@@ -1,7 +1,6 @@
 {
-  "versionName": "2.12.19",
-  "versionCode": 44,
-  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/daftar-koin-broker-9c6c/unduh/analisis-pasar-ai-v2.12.19.apk",
-  "catatan": "Daftar koin mengikuti listing Spot atau Futures broker yang dipilih. Harga mengikuti broker itu. Tab Crypto, Forex, Emas, dan Indeks tetap ada. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
+  "versionName": "2.12.20",
+  "versionCode": 45,
+  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/scan-metode-rencana-ai-b3c8/unduh/analisis-pasar-ai-v2.12.20.apk",
+  "catatan": "Scan otomatis scalping, intraday/H1, dan swing/D1. Notifikasi menyebut metode. Setelah sinyal, AI menyusun rencana statis dan menolak jebakan. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
 }
-
