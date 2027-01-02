@@ -1,0 +1,73 @@
+package id.analisispasar.pendamping;
+
+import android.content.Context;
+import android.webkit.JavascriptInterface;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import org.json.JSONObject;
+
+public class JembatanApp {
+    private final Context context;
+    private final MainActivity activity;
+
+    JembatanApp(MainActivity activity) {
+        this.activity = activity;
+        this.context = activity.getApplicationContext();
+    }
+
+    @JavascriptInterface
+    public String bacaPengaturan() {
+        return Penyimpanan.bacaPengaturan(context).toString();
+    }
+
+    @JavascriptInterface
+    public void simpanPengaturan(String json) {
+        Penyimpanan.simpanPengaturan(context, json);
+    }
+
+    @JavascriptInterface
+    public String bacaHasil() {
+        return Penyimpanan.bacaHasil(context);
+    }
+
+    @JavascriptInterface
+    public String http(String permintaanJson) {
+        try {
+            JSONObject permintaan = new JSONObject(permintaanJson);
+            String url = permintaan.optString("url");
+            String method = permintaan.optString("method", "GET");
+            String body = permintaan.has("body") ? permintaan.optString("body", null) : null;
+            Map<String, String> headers = new HashMap<>();
+            JSONObject headerJson = permintaan.optJSONObject("headers");
+            if (headerJson != null) {
+                Iterator<String> keys = headerJson.keys();
+                while (keys.hasNext()) {
+                    String key = keys.next();
+                    headers.put(key, headerJson.optString(key));
+                }
+            }
+            return HttpKlien.kirim(url, method, headers, body, 20000).toString();
+        } catch (Exception e) {
+            try {
+                return new JSONObject()
+                        .put("ok", false)
+                        .put("status", 0)
+                        .put("pesan", e.getMessage() == null ? "Jaringan gagal." : e.getMessage())
+                        .toString();
+            } catch (Exception ignored) {
+                return "{\"ok\":false,\"pesan\":\"Jaringan gagal.\"}";
+            }
+        }
+    }
+
+    @JavascriptInterface
+    public String jalankanAnalisa() {
+        return MesinPendamping.jalankan(context).toString();
+    }
+
+    @JavascriptInterface
+    public void setLatar(boolean aktif) {
+        activity.terapkanLatarDariJembatan(aktif);
+    }
+}

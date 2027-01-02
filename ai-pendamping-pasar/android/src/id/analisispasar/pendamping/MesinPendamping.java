@@ -1,0 +1,269 @@
+package id.analisispasar.pendamping;
+
+import android.content.Context;
+import java.util.HashMap;
+import java.util.Map;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+final class MesinPendamping {
+    private MesinPendamping() {}
+
+    static JSONObject jalankan(Context context) {
+        JSONObject hasil = new JSONObject();
+        try {
+            JSONObject setelan = Penyimpanan.bacaPengaturan(context);
+            String mcpUrl = setelan.optString("mcpUrl", "https://pasar-siaga.apps.grok.bot").trim();
+            UraianMcp uraian = uraikan(mcpUrl);
+            if (!uraian.ok) {
+                return gagal("URL MCP tidak sah. Analisa tidak dikarang.");
+            }
+            if (uraian.id.isEmpty()) {
+                return gagal("URL MCP lengkap /mcp/id belum diisi. Analisa tidak dikarang.");
+            }
+            rpc(uraian.urlLengkap, "initialize", new JSONObject()
+                    .put("protocolVersion", "2024-11-05")
+                    .put("capabilities", new JSONObject())
+                    .put("clientInfo", new JSONObject().put("name", "ai-pendamping-pasar").put("version", "1.0.0")), 1);
+            String rencanaTeks = teksAlat(rpcAlat(uraian.urlLengkap, "daftar_rencana", 2));
+            String sinyalTeks = teksAlat(rpcAlat(uraian.urlLengkap, "daftar_sinyal", 3));
+            String siagaTeks = teksAlat(rpcAlat(uraian.urlLengkap, "daftar_analisa_siaga", 4));
+            boolean adaTitipan = !(rencanaTeks + " " + sinyalTeks).contains("Belum ada titipan");
+            JSONArray sumber = new JSONArray();
+            gabung(sumber, kumpul(rencanaTeks, "rencana"));
+            gabung(sumber, kumpul(siagaTeks, "hasil"));
+            gabung(sumber, kumpul(sinyalTeks, "sinyal"));
+            JSONArray baris = new JSONArray();
+            JSONObject terlihat = new JSONObject();
+            if (!adaTitipan) {
+                return gagal("Belum ada data MCP. Analisa tidak dikarang.");
+            }
+            for (int i = 0; i < sumber.length(); i++) {
+                JSONObject item = sumber.optJSONObject(i);
+                if (item == null) continue;
+                String symbol = item.optString("symbol", item.optString("assetId", "")).trim();
+                if (symbol.isEmpty()) continue;
+                String metode = item.optString("method", item.optString("metode", "intraday")).toLowerCase();
+                String kunci = symbol + "|" + metode;
+                if (terlihat.has(kunci)) continue;
+                terlihat.put(kunci, true);
+                baris.put(nilai(item, symbol, metode));
+            }
+            hasil.put("waktu", System.currentTimeMillis());
+            hasil.put("hasil", baris);
+            hasil.put(
+                    "pesan",
+                    baris.length() == 0
+                            ? "MCP terhubung, tetapi candle atau rencana belum cukup. Analisa tidak dikarang."
+                            : baris.length() + " hasil dari data MCP.");
+            if (baris.length() > 0) {
+                ringkasDenganAi(setelan, hasil);
+            }
+            Penyimpanan.simpanHasil(context, hasil.toString());
+            return hasil;
+        } catch (Exception e) {
+            JSONObject gagal = gagal(e.getMessage() == null ? "Analisa MCP gagal." : e.getMessage());
+            Penyimpanan.simpanHasil(context, gagal.toString());
+            return gagal;
+        }
+    }
+
+    private static void ringkasDenganAi(JSONObject setelan, JSONObject hasil) {
+        try {
+            String provider = setelan.optString("provider", "openai");
+            String prompt =
+                    "Anda pendamping analisa. Pakai HANYA JSON data MCP berikut. Jangan mengarang sinyal, harga, atau level. "
+                            + "Jika data kurang, katakan data kurang. R:R ke TP1 minimal 1,80. Jangan kirim notifikasi pasar.\n"
+                            + hasil.toString();
+            String catatan = "";
+            if ("gemini".equals(provider)) {
+                String kunci = setelan.optString("geminiKey", "").trim();
+                String model = setelan.optString("geminiModel", "").trim();
+                if (kunci.isEmpty() || model.isEmpty()) return;
+                String url = "https://generativelanguage.googleapis.com/v1beta/models/"
+                        + model
+                        + ":generateContent?key="
+                        + java.net.URLEncoder.encode(kunci, "UTF-8");
+                JSONObject body = new JSONObject()
+                        .put("contents", new JSONArray().put(new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", prompt)))));
+                Map<String, String> headers = new HashMap<>();
+                headers.put("Content-Type", "application/json");
+                JSONObject jawab = HttpKlien.kirim(url, "POST", headers, body.toString(), 25000);
+                if (!jawab.optBoolean("ok")) return;
+                JSONObject json = new JSONObject(jawab.optString("body"));
+                catatan = json.optJSONArray("candidates")
+                        .optJSONObject(0)
+                        .optJSONObject("content")
+                        .optJSONArray("parts")
+                        .optJSONObject(0)
+                        .optString("text");
+            } else {
+                boolean custom = "custom".equals(provider);
+                String base = rapikan(custom ? setelan.optString("customBaseUrl") : setelan.optString("openaiBaseUrl"), custom ? "" : "https://api.openai.com/v1");
+                String kunci = (custom ? setelan.optString("customKey") : setelan.optString("openaiKey")).trim();
+                String model = (custom ? setelan.optString("customModel") : setelan.optString("openaiModel")).trim();
+                if (base.isEmpty() || kunci.isEmpty() || model.isEmpty()) return;
+                JSONObject body = new JSONObject()
+                        .put("model", model)
+                        .put(
+                                "messages",
+                                new JSONArray()
+                                        .put(new JSONObject().put("role", "system").put("content", "Balas hanya ringkasan data yang diberikan."))
+                                        .put(new JSONObject().put("role", "user").put("content", prompt)));
+                Map<String, String> headers = new HashMap<>();
+                headers.put("Content-Type", "application/json");
+                headers.put("Authorization", "Bearer " + kunci);
+                JSONObject jawab = HttpKlien.kirim(base + "/chat/completions", "POST", headers, body.toString(), 25000);
+                if (!jawab.optBoolean("ok")) return;
+                JSONObject json = new JSONObject(jawab.optString("body"));
+                catatan = json.optJSONArray("choices").optJSONObject(0).optJSONObject("message").optString("content");
+            }
+            if (catatan != null && catatan.trim().length() > 0) {
+                hasil.put("catatanAi", catatan.trim());
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static JSONObject nilai(JSONObject item, String symbol, String metode) throws Exception {
+        double entry = angka(item, "entry");
+        double sl = item.has("stopLoss") ? angka(item, "stopLoss") : angka(item, "sl");
+        double tp1 = item.has("takeProfit1") ? angka(item, "takeProfit1") : angka(item, "tp1");
+        double rr = angka(item, "riskReward");
+        if (rr <= 0 && entry > 0 && sl > 0 && tp1 > 0 && Math.abs(entry - sl) > 0) {
+            rr = Math.abs(tp1 - entry) / Math.abs(entry - sl);
+        }
+        JSONObject baris = new JSONObject();
+        baris.put("symbol", symbol);
+        baris.put("method", metode);
+        baris.put("entry", entry > 0 ? entry : JSONObject.NULL);
+        baris.put("stopLoss", sl > 0 ? sl : JSONObject.NULL);
+        baris.put("takeProfit1", tp1 > 0 ? tp1 : JSONObject.NULL);
+        baris.put("riskReward", rr > 0 ? rr : JSONObject.NULL);
+        baris.put("waktu", System.currentTimeMillis());
+        if (item.optBoolean("jebakan", false) || (item.has("layak") && !item.optBoolean("layak", true))) {
+            baris.put("status", "dilewati");
+            baris.put("alasan", item.optString("alasan", "MCP menandai setup ini tidak layak."));
+            return baris;
+        }
+        if (!(entry > 0 && sl > 0 && tp1 > 0)) {
+            baris.put("status", "dilewati");
+            baris.put("alasan", "Data MCP kurang. Rencana tidak dibuat.");
+            return baris;
+        }
+        if (rr + 1e-8 < 1.8) {
+            baris.put("status", "dilewati");
+            baris.put("alasan", "R:R ke TP1 di bawah 1,80. Rencana tidak dibuat.");
+            return baris;
+        }
+        baris.put("status", "layak");
+        baris.put("alasan", "Level dari data MCP. R:R ke TP1 minimal 1,80.");
+        return baris;
+    }
+
+    private static JSONObject rpcAlat(String url, String nama, int id) throws Exception {
+        JSONObject params = new JSONObject().put("name", nama).put("arguments", new JSONObject());
+        return rpc(url, "tools/call", params, id);
+    }
+
+    private static JSONObject rpc(String url, String method, JSONObject params, int id) throws Exception {
+        JSONObject body = new JSONObject()
+                .put("jsonrpc", "2.0")
+                .put("id", id)
+                .put("method", method)
+                .put("params", params);
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Content-Type", "application/json");
+        headers.put("Accept", "application/json");
+        JSONObject jawab = HttpKlien.kirim(url, "POST", headers, body.toString(), 20000);
+        if (!jawab.optBoolean("ok")) {
+            throw new Exception(jawab.optString("pesan", "MCP gagal."));
+        }
+        return new JSONObject(jawab.optString("body"));
+    }
+
+    private static String teksAlat(JSONObject rpc) {
+        JSONObject result = rpc.optJSONObject("result");
+        if (result == null) return "";
+        JSONArray content = result.optJSONArray("content");
+        if (content != null && content.optJSONObject(0) != null) {
+            return content.optJSONObject(0).optString("text");
+        }
+        return "";
+    }
+
+    private static JSONArray kumpul(String teks, String kunci) {
+        JSONArray kosong = new JSONArray();
+        if (teks == null) return kosong;
+        String trim = teks.trim();
+        if (trim.isEmpty() || (trim.charAt(0) != '{' && trim.charAt(0) != '[')) {
+            return kosong;
+        }
+        try {
+            if (teks.trim().startsWith("[")) return new JSONArray(teks);
+            JSONObject json = new JSONObject(teks);
+            JSONArray arr = json.optJSONArray(kunci);
+            if (arr != null) return arr;
+            arr = json.optJSONArray("rencana");
+            if (arr != null) return arr;
+            arr = json.optJSONArray("hasil");
+            if (arr != null) return arr;
+            arr = json.optJSONArray("sinyal");
+            return arr == null ? kosong : arr;
+        } catch (Exception e) {
+            return kosong;
+        }
+    }
+
+    private static void gabung(JSONArray tujuan, JSONArray sumber) {
+        for (int i = 0; i < sumber.length(); i++) {
+            tujuan.put(sumber.opt(i));
+        }
+    }
+
+    private static double angka(JSONObject item, String kunci) {
+        return item.optDouble(kunci, 0);
+    }
+
+    private static String rapikan(String url, String cadangan) {
+        String bersih = url == null ? "" : url.trim().replaceAll("/+$", "");
+        return bersih.isEmpty() ? cadangan : bersih;
+    }
+
+    private static JSONObject gagal(String pesan) {
+        JSONObject hasil = new JSONObject();
+        try {
+            hasil.put("waktu", System.currentTimeMillis());
+            hasil.put("pesan", pesan);
+            hasil.put("hasil", new JSONArray());
+        } catch (Exception ignored) {
+        }
+        return hasil;
+    }
+
+    static UraianMcp uraikan(String urlMentah) {
+        UraianMcp hasil = new UraianMcp();
+        String mentah = urlMentah == null ? "" : urlMentah.trim().replaceAll("/+$", "");
+        if (mentah.isEmpty()) mentah = "https://pasar-siaga.apps.grok.bot";
+        java.util.regex.Matcher cocok = java.util.regex.Pattern.compile(
+                        "^(https?://[A-Za-z0-9.-]+(?::\\d+)?)(?:/mcp/([A-Za-z0-9_-]{16,80}))?$",
+                        java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(mentah);
+        if (!cocok.matches()) {
+            hasil.ok = false;
+            return hasil;
+        }
+        hasil.ok = true;
+        hasil.basis = cocok.group(1);
+        hasil.id = cocok.group(2) == null ? "" : cocok.group(2);
+        hasil.urlLengkap = hasil.id.isEmpty() ? hasil.basis : hasil.basis + "/mcp/" + hasil.id;
+        return hasil;
+    }
+
+    static final class UraianMcp {
+        boolean ok;
+        String basis = "";
+        String id = "";
+        String urlLengkap = "";
+    }
+}

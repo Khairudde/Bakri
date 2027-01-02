@@ -1,0 +1,394 @@
+(function () {
+  const inti = window.PendampingInti;
+  const $ = (id) => document.getElementById(id);
+  let modelTersedia = [];
+
+  function nativeAda() {
+    return typeof window.PendampingNative !== "undefined";
+  }
+
+  function bacaNative(nama, cadangan) {
+    if (!nativeAda() || typeof window.PendampingNative[nama] !== "function") return cadangan;
+    try {
+      return window.PendampingNative[nama]();
+    } catch {
+      return cadangan;
+    }
+  }
+
+  async function http(permintaan) {
+    if (nativeAda() && typeof window.PendampingNative.http === "function") {
+      const mentah = window.PendampingNative.http(JSON.stringify(permintaan));
+      const hasil = inti.parseJsonAman(mentah) || {};
+      if (!hasil.ok) {
+        const err = new Error(hasil.pesan || "Permintaan gagal.");
+        err.status = hasil.status || 0;
+        err.body = hasil.body || "";
+        throw err;
+      }
+      return hasil;
+    }
+    const headers = permintaan.headers || {};
+    const res = await fetch(permintaan.url, {
+      method: permintaan.method || "GET",
+      headers,
+      body: permintaan.body || undefined,
+    });
+    const body = await res.text();
+    if (!res.ok) {
+      const err = new Error(`HTTP ${res.status}`);
+      err.status = res.status;
+      err.body = body;
+      throw err;
+    }
+    return { ok: true, status: res.status, body };
+  }
+
+  function pengaturanDariLayar() {
+    return {
+      provider: $("provider").value,
+      openaiBaseUrl: $("openaiBaseUrl").value.trim(),
+      openaiKey: $("openaiKey").value,
+      openaiModel: $("openaiModel").value.trim(),
+      geminiKey: $("geminiKey").value,
+      geminiModel: $("geminiModel").value.trim(),
+      customBaseUrl: $("customBaseUrl").value.trim(),
+      customKey: $("customKey").value,
+      customModel: $("customModel").value.trim(),
+      mcpUrl: $("mcpUrl").value.trim() || inti.MCP_BAWAAN,
+      latarAktif: $("latarAktif").checked,
+    };
+  }
+
+  function isiLayar(data) {
+    const p = data || {};
+    $("provider").value = p.provider === "gemini" || p.provider === "custom" ? p.provider : "openai";
+    $("openaiBaseUrl").value = p.openaiBaseUrl || inti.OPENAI_BAWAAN;
+    $("openaiKey").value = p.openaiKey || "";
+    $("openaiModel").value = p.openaiModel || "";
+    $("geminiKey").value = p.geminiKey || "";
+    $("geminiModel").value = p.geminiModel || "";
+    $("customBaseUrl").value = p.customBaseUrl || "";
+    $("customKey").value = p.customKey || "";
+    $("customModel").value = p.customModel || "";
+    $("mcpUrl").value = p.mcpUrl || inti.MCP_BAWAAN;
+    $("latarAktif").checked = !!p.latarAktif;
+    tampilkanPenyedia();
+    perbaruiStatusLatar();
+  }
+
+  function simpan() {
+    const data = pengaturanDariLayar();
+    if (nativeAda() && typeof window.PendampingNative.simpanPengaturan === "function") {
+      window.PendampingNative.simpanPengaturan(JSON.stringify(data));
+    } else {
+      try {
+        const salinan = { ...data, openaiKey: "", geminiKey: "", customKey: "" };
+        localStorage.setItem("pendamping.pengaturan.tanpaKunci", JSON.stringify(salinan));
+      } catch {}
+    }
+    return data;
+  }
+
+  function tampilkanPenyedia() {
+    const p = $("provider").value;
+    $("blokOpenAi").hidden = p !== "openai";
+    $("blokGemini").hidden = p !== "gemini";
+    $("blokCustom").hidden = p !== "custom";
+    modelTersedia = [];
+    $("blokDaftar").hidden = true;
+    $("pilihModel").innerHTML = '<option value="">Pilih model</option>';
+    $("pesanModel").textContent = "";
+    $("pesanTes").textContent = "";
+  }
+
+  function modelAktif() {
+    const p = $("provider").value;
+    if (p === "gemini") return $("geminiModel").value.trim();
+    if (p === "custom") return $("customModel").value.trim();
+    return $("openaiModel").value.trim();
+  }
+
+  function setModelAktif(id) {
+    const p = $("provider").value;
+    if (p === "gemini") $("geminiModel").value = id;
+    else if (p === "custom") $("customModel").value = id;
+    else $("openaiModel").value = id;
+  }
+
+  function gambarDaftarModel(daftar) {
+    modelTersedia = daftar.slice();
+    const saring = $("cariModel").value.trim().toLowerCase();
+    const tampil = saring ? daftar.filter((id) => id.toLowerCase().includes(saring)) : daftar;
+    const pilih = $("pilihModel");
+    pilih.innerHTML = '<option value="">Pilih model</option>';
+    for (const id of tampil) {
+      const opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = id;
+      pilih.appendChild(opt);
+    }
+    $("blokDaftar").hidden = daftar.length === 0;
+    const aktif = modelAktif();
+    if (aktif && tampil.includes(aktif)) pilih.value = aktif;
+  }
+
+  function pesanGalat(err, label) {
+    if (err && err.status === 401) return `Kunci API ${label} tidak valid.`;
+    if (err && err.body) {
+      const json = inti.parseJsonAman(err.body);
+      const m = json?.error?.message || json?.message;
+      if (typeof m === "string" && m.trim()) return m.trim();
+    }
+    return err instanceof Error ? err.message : `Koneksi ${label} gagal.`;
+  }
+
+  async function muatDaftarModel() {
+    const p = simpan();
+    $("muatModel").disabled = true;
+    $("muatModel").textContent = "Memuat…";
+    $("pesanModel").className = "pesan";
+    $("pesanModel").textContent = "";
+    try {
+      let daftar = [];
+      if (p.provider === "gemini") {
+        if (!p.geminiKey.trim()) throw new Error("Kunci API Gemini belum diisi.");
+        const url = `${inti.GEMINI_BAWAAN}/models?pageSize=1000&key=${encodeURIComponent(p.geminiKey.trim())}`;
+        const hasil = await http({ url, method: "GET", headers: { Accept: "application/json" } });
+        daftar = inti.ambilDaftarModelGemini(inti.parseJsonAman(hasil.body));
+        if (!daftar.length) throw new Error("Gemini tidak mengembalikan daftar model.");
+      } else {
+        const custom = p.provider === "custom";
+        const base = inti.rapikanUrl(custom ? p.customBaseUrl : p.openaiBaseUrl, custom ? "" : inti.OPENAI_BAWAAN);
+        const kunci = (custom ? p.customKey : p.openaiKey).trim();
+        const label = custom ? "Custom" : "OpenAI";
+        if (!base) throw new Error("Base URL Custom belum diisi.");
+        if (!kunci) throw new Error(`Kunci API ${label} belum diisi.`);
+        const hasil = await http({
+          url: `${base}/models`,
+          method: "GET",
+          headers: { Accept: "application/json", Authorization: `Bearer ${kunci}` },
+        });
+        daftar = inti.ambilDaftarModelOpenAi(inti.parseJsonAman(hasil.body));
+        if (!daftar.length) throw new Error(`${label} tidak mengembalikan daftar model chat.`);
+      }
+      gambarDaftarModel(daftar);
+      $("pesanModel").className = "pesan ok";
+      $("pesanModel").textContent = `${daftar.length} model dimuat.`;
+    } catch (err) {
+      gambarDaftarModel([]);
+      $("pesanModel").className = "pesan gagal";
+      $("pesanModel").textContent = pesanGalat(err, $("provider").value === "custom" ? "Custom" : $("provider").value === "gemini" ? "Gemini" : "OpenAI");
+    } finally {
+      $("muatModel").disabled = false;
+      $("muatModel").textContent = "Muat Daftar Model";
+    }
+  }
+
+  async function tesKoneksi() {
+    const p = simpan();
+    $("tesKoneksi").disabled = true;
+    $("tesKoneksi").textContent = "Menguji…";
+    $("pesanTes").className = "pesan";
+    try {
+      if (p.provider === "gemini") {
+        if (!p.geminiKey.trim()) throw new Error("Kunci API Gemini belum diisi.");
+        if (!p.geminiModel) throw new Error("Model ID Gemini belum diisi.");
+        const url = `${inti.GEMINI_BAWAAN}/models/${encodeURIComponent(p.geminiModel)}:generateContent?key=${encodeURIComponent(p.geminiKey.trim())}`;
+        await http({
+          url,
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: "Balas satu kata: siap" }] }] }),
+        });
+        $("pesanTes").className = "pesan ok";
+        $("pesanTes").textContent = `Terhubung ke Gemini · ${p.geminiModel}`;
+      } else {
+        const custom = p.provider === "custom";
+        const base = inti.rapikanUrl(custom ? p.customBaseUrl : p.openaiBaseUrl, custom ? "" : inti.OPENAI_BAWAAN);
+        const kunci = (custom ? p.customKey : p.openaiKey).trim();
+        const model = custom ? p.customModel : p.openaiModel;
+        const label = custom ? "Custom" : "OpenAI";
+        if (!base) throw new Error("Base URL Custom belum diisi.");
+        if (!kunci) throw new Error(`Kunci API ${label} belum diisi.`);
+        if (!model) throw new Error("Model ID belum diisi.");
+        await http({
+          url: `${base}/chat/completions`,
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${kunci}` },
+          body: JSON.stringify({
+            model,
+            messages: [
+              { role: "system", content: "Balas singkat." },
+              { role: "user", content: "Balas satu kata: siap" },
+            ],
+          }),
+        });
+        $("pesanTes").className = "pesan ok";
+        $("pesanTes").textContent = `Terhubung ke ${label} · ${model}`;
+      }
+    } catch (err) {
+      $("pesanTes").className = "pesan gagal";
+      $("pesanTes").textContent = pesanGalat(err, "penyedia");
+    } finally {
+      $("tesKoneksi").disabled = false;
+      $("tesKoneksi").textContent = "Tes Koneksi";
+    }
+  }
+
+  async function panggilMcp(url, method, params, id) {
+    const hasil = await http({
+      url,
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
+    });
+    return inti.parseJsonAman(hasil.body);
+  }
+
+  async function tesMcp() {
+    const p = simpan();
+    $("pesanMcp").className = "pesan";
+    const uraian = inti.uraikanMcp(p.mcpUrl);
+    if (!uraian.ok) {
+      $("pesanMcp").className = "pesan gagal";
+      $("pesanMcp").textContent = uraian.alasan;
+      return;
+    }
+    try {
+      const sehat = await http({ url: `${uraian.basis}/sehat`, method: "GET", headers: { Accept: "application/json" } });
+      const json = inti.parseJsonAman(sehat.body);
+      if (!uraian.id) {
+        $("pesanMcp").className = "pesan ok";
+        $("pesanMcp").textContent = json?.ok
+          ? "Server siaga hidup. Tempel URL lengkap /mcp/id dari Analisis Pasar AI untuk membaca data."
+          : "Server menjawab, tetapi status sehat tidak lengkap.";
+        return;
+      }
+      const init = await panggilMcp(uraian.urlLengkap, "initialize", {
+        protocolVersion: "2024-11-05",
+        capabilities: {},
+        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.0" },
+      }, 1);
+      if (!init?.result) throw new Error("MCP tidak menjawab initialize.");
+      $("pesanMcp").className = "pesan ok";
+      $("pesanMcp").textContent = "MCP terhubung.";
+    } catch (err) {
+      $("pesanMcp").className = "pesan gagal";
+      $("pesanMcp").textContent = err instanceof Error ? err.message : "Tes MCP gagal.";
+    }
+  }
+
+  function aman(teks) {
+    return String(teks ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function gambarHasil(paket) {
+    const kotak = $("daftarHasil");
+    const hasil = Array.isArray(paket?.hasil) ? paket.hasil : [];
+    if (!hasil.length) {
+      kotak.innerHTML = `<p class="bantuan">${aman(paket?.pesan || "Belum ada hasil. Analisa hanya dari data MCP.")}</p>`;
+      return;
+    }
+    kotak.innerHTML = hasil
+      .map((item) => {
+        const kelas = item.status === "layak" ? "layak" : "dilewati";
+        const rr = item.riskReward ? ` · R:R ${Number(item.riskReward).toFixed(2)}` : "";
+        return `<div class="item"><div><strong>${aman(item.symbol)} ${aman(item.method)}</strong><small>${aman(item.alasan)}${aman(rr)}</small></div><span class="lencana ${kelas}">${aman(item.status)}</span></div>`;
+      })
+      .join("");
+  }
+
+  async function jalankanAnalisa() {
+    simpan();
+    if (nativeAda() && typeof window.PendampingNative.jalankanAnalisa === "function") {
+      const mentah = window.PendampingNative.jalankanAnalisa();
+      gambarHasil(inti.parseJsonAman(mentah) || {});
+      return;
+    }
+    const p = pengaturanDariLayar();
+    const uraian = inti.uraikanMcp(p.mcpUrl);
+    if (!uraian.ok || !uraian.id) {
+      gambarHasil({ hasil: [], pesan: "URL MCP lengkap /mcp/id belum diisi. Analisa tidak dikarang." });
+      return;
+    }
+    try {
+      await panggilMcp(uraian.urlLengkap, "initialize", {
+        protocolVersion: "2024-11-05",
+        capabilities: {},
+        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.0" },
+      }, 1);
+      const rencanaTeks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", { name: "daftar_rencana", arguments: {} }, 2));
+      const sinyalTeks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", { name: "daftar_sinyal", arguments: {} }, 3));
+      const siagaTeks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", { name: "daftar_analisa_siaga", arguments: {} }, 4));
+      const paket = inti.susunHasilAnalisa({
+        adaTitipan: !/Belum ada titipan/.test(`${rencanaTeks} ${sinyalTeks}`),
+        rencana: inti.kumpulRencanaDariTeks(rencanaTeks),
+        sinyal: inti.kumpulRencanaDariTeks(sinyalTeks),
+        siaga: inti.kumpulRencanaDariTeks(siagaTeks),
+      });
+      gambarHasil(paket);
+    } catch (err) {
+      gambarHasil({ hasil: [], pesan: err instanceof Error ? err.message : "Analisa MCP gagal." });
+    }
+  }
+
+  function perbaruiStatusLatar() {
+    const aktif = $("latarAktif").checked;
+    $("statusLatar").innerHTML = aktif
+      ? '<span class="titik hidup"></span> Latar belakang aktif'
+      : '<span class="titik mati"></span> Latar belakang mati';
+  }
+
+  function muatAwal() {
+    let data = {};
+    if (nativeAda() && typeof window.PendampingNative.bacaPengaturan === "function") {
+      data = inti.parseJsonAman(window.PendampingNative.bacaPengaturan()) || {};
+    } else {
+      data = inti.parseJsonAman(localStorage.getItem("pendamping.pengaturan.tanpaKunci")) || {};
+    }
+    isiLayar(data);
+    const hasil = nativeAda() ? inti.parseJsonAman(bacaNative("bacaHasil", "{}")) : null;
+    if (hasil) gambarHasil(hasil);
+  }
+
+  $("provider").addEventListener("change", () => {
+    tampilkanPenyedia();
+    simpan();
+  });
+  $("muatModel").addEventListener("click", muatDaftarModel);
+  $("tesKoneksi").addEventListener("click", tesKoneksi);
+  $("tesMcp").addEventListener("click", tesMcp);
+  $("analisaSekarang").addEventListener("click", jalankanAnalisa);
+  $("cariModel").addEventListener("input", () => gambarDaftarModel(modelTersedia));
+  $("pilihModel").addEventListener("change", () => {
+    if ($("pilihModel").value) {
+      setModelAktif($("pilihModel").value);
+      simpan();
+    }
+  });
+  $("latarAktif").addEventListener("change", () => {
+    simpan();
+    perbaruiStatusLatar();
+    if (nativeAda() && typeof window.PendampingNative.setLatar === "function") {
+      window.PendampingNative.setLatar($("latarAktif").checked);
+    }
+  });
+  document.querySelectorAll("[data-lihat]").forEach((tombol) => {
+    tombol.addEventListener("click", () => {
+      const input = $(tombol.getAttribute("data-lihat"));
+      const tampil = input.type === "password";
+      input.type = tampil ? "text" : "password";
+      tombol.textContent = tampil ? "Sembunyi" : "Tampil";
+    });
+  });
+  ["openaiBaseUrl", "openaiKey", "openaiModel", "geminiKey", "geminiModel", "customBaseUrl", "customKey", "customModel", "mcpUrl"].forEach((id) => {
+    $(id).addEventListener("change", simpan);
+  });
+
+  window.PendampingLayar = { muatDaftarModel, tesKoneksi, gambarDaftarModel, pengaturanDariLayar };
+  muatAwal();
+})();

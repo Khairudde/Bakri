@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AI Pendamping Pasar</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="atas">
+    <h1>AI Pendamping Pasar</h1>
+    <p id="statusLatar" class="status"><span class="titik mati"></span> Latar belakang mati</p>
+  </header>
+
+  <main>
+    <section class="kartu">
+      <label>Penyedia AI
+        <select id="provider">
+          <option value="openai">OpenAI</option>
+          <option value="gemini">Gemini</option>
+          <option value="custom">Custom (OpenAI-Compatible)</option>
+        </select>
+      </label>
+
+      <div id="blokOpenAi">
+        <label>Base URL
+          <input id="openaiBaseUrl" type="url" placeholder="https://api.openai.com/v1" autocomplete="off">
+        </label>
+        <label>Kunci API OpenAI
+          <div class="baris">
+            <input id="openaiKey" type="password" placeholder="Tempel kunci Anda" autocomplete="off">
+            <button type="button" class="kecil" data-lihat="openaiKey">Tampil</button>
+          </div>
+        </label>
+        <label>Model ID
+          <input id="openaiModel" type="text" placeholder="Pilih dari daftar atau ketik" autocomplete="off">
+        </label>
+      </div>
+
+      <div id="blokGemini" hidden>
+        <label>Kunci API Gemini
+          <div class="baris">
+            <input id="geminiKey" type="password" placeholder="Tempel kunci Anda" autocomplete="off">
+            <button type="button" class="kecil" data-lihat="geminiKey">Tampil</button>
+          </div>
+        </label>
+        <label>Model ID
+          <input id="geminiModel" type="text" placeholder="Pilih dari daftar atau ketik" autocomplete="off">
+        </label>
+      </div>
+
+      <div id="blokCustom" hidden>
+        <label>Base URL
+          <input id="customBaseUrl" type="url" placeholder="https://openrouter.ai/api/v1" autocomplete="off">
+        </label>
+        <label>Kunci API Custom
+          <div class="baris">
+            <input id="customKey" type="password" placeholder="Tempel kunci Anda" autocomplete="off">
+            <button type="button" class="kecil" data-lihat="customKey">Tampil</button>
+          </div>
+        </label>
+        <label>Model ID
+          <input id="customModel" type="text" placeholder="Pilih dari daftar atau ketik" autocomplete="off">
+        </label>
+        <p class="bantuan">Isi Base URL penyedia OpenAI-compatible. Daftar model diambil dari penyedia, bukan dikarang.</p>
+      </div>
+
+      <div id="blokDaftar" hidden>
+        <label>Cari model
+          <input id="cariModel" type="search" placeholder="Ketik untuk menyaring daftar">
+        </label>
+        <label>Model yang tersedia
+          <select id="pilihModel">
+            <option value="">Pilih model</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="aksi">
+        <button type="button" id="muatModel" class="utama">Muat Daftar Model</button>
+        <button type="button" id="tesKoneksi">Tes Koneksi</button>
+      </div>
+      <p id="pesanModel" class="pesan"></p>
+      <p id="pesanTes" class="pesan"></p>
+    </section>
+
+    <section class="kartu">
+      <label>URL MCP
+        <input id="mcpUrl" type="url" value="https://pasar-siaga.apps.grok.bot" autocomplete="off">
+      </label>
+      <p class="bantuan">Bawaan server siaga. Tempel URL lengkap dari Pengaturan Analisis Pasar AI jika berisi /mcp/id.</p>
+      <button type="button" id="tesMcp">Tes MCP</button>
+      <p id="pesanMcp" class="pesan"></p>
+    </section>
+
+    <section class="kartu saklar-kartu">
+      <div>
+        <strong>Jalankan di latar belakang</strong>
+        <p class="bantuan">Aplikasi akan tetap aktif meski ditutup. Force stop menghentikannya. Di Xiaomi, izinkan autostart dan baterai tanpa batas.</p>
+      </div>
+      <label class="saklar">
+        <input id="latarAktif" type="checkbox">
+        <span></span>
+      </label>
+    </section>
+
+    <section>
+      <div class="judul-baris">
+        <h2>Analisis Terbaru</h2>
+        <button type="button" id="analisaSekarang" class="tautan">Analisa sekarang</button>
+      </div>
+      <div id="daftarHasil" class="kartu daftar">
+        <p class="bantuan">Belum ada hasil. Analisa hanya dari data MCP.</p>
+      </div>
+    </section>
+
+    <section class="info">
+      Notifikasi pasar tetap dari Analisis Pasar AI.
+    </section>
+  </main>
+
+  <script src="inti.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
