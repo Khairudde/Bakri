@@ -1,0 +1,4 @@
+{
+  "mcpUrl": "https://pasar-siaga.apps.grok.bot",
+  "catatan": "URL dasar MCP jarak jauh siaga. Aplikasi menambahkan /mcp/<id>."
+}

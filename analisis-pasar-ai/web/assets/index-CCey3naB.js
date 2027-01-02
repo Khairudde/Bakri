@@ -16258,10 +16258,11 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.24`,
-  APA_KODE = 49,
+var APA_VERSI = `2.12.25`,
+  APA_KODE = 50,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
+    `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/mcp-jarak-jauh-c02e/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/mcp-tombol-url-e330/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/mcp-bawaan-aplikasi-8e11/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/tab-rencana-statis-134c/unduh/versi.json`,
@@ -16359,6 +16360,158 @@ var McpServer = r(`McpServer`, {
     status: async () => statusMcpWeb(),
   },
 });
+var SUMBER_MCP_JARAK = [
+  `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/mcp-jarak-jauh-c02e/unduh/mcp-jarak-jauh.json`,
+  `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/mcp-tombol-url-e330/unduh/mcp-jarak-jauh.json`,
+];
+var sinyalMcpJarak = {};
+var rencanaMcpJarak = [];
+function simpanSinyalMcpJarak(e) {
+  sinyalMcpJarak = e && typeof e == `object` ? e : {};
+}
+function simpanRencanaMcpJarak(e) {
+  rencanaMcpJarak = Array.isArray(e) ? e : [];
+}
+function idMcpJarakJauhSah(e) {
+  return /^[A-Za-z0-9_-]{16,80}$/.test(String(e ?? ``).trim());
+}
+function buatIdMcpJarakJauh() {
+  let e = ``;
+  try {
+    if (globalThis.crypto?.randomUUID)
+      e = String(globalThis.crypto.randomUUID()).replace(/-/g, ``);
+  } catch {}
+  if (!idMcpJarakJauhSah(e)) {
+    e = `p`;
+    for (let t = 0; t < 24; t += 1)
+      e += Math.floor(Math.random() * 36).toString(36);
+  }
+  return e.slice(0, 32);
+}
+function urlMcpJarakJauhSah(e) {
+  return /^https:\/\/[A-Za-z0-9.-]+(?::\d+)?\/mcp\/[A-Za-z0-9_-]{16,80}$/.test(
+    String(e ?? ``).trim(),
+  );
+}
+async function ambilBasisMcpJarakJauh() {
+  for (let e of SUMBER_MCP_JARAK) {
+    try {
+      let t = await fetch(`${e}?t=${Date.now()}`, { cache: `no-store` });
+      if (!t.ok) continue;
+      let n = await t.json(),
+        r = typeof n?.mcpUrl == `string` ? n.mcpUrl.trim().replace(/\/+$/, ``) : ``;
+      if (/^https:\/\//.test(r)) return r;
+    } catch {}
+  }
+  return ``;
+}
+function kumpulTitipanMcpJarakJauh() {
+  let e = [];
+  try {
+    e = ds(Object.values(sinyalMcpJarak || {})).slice(0, 40);
+  } catch {
+    e = [];
+  }
+  let t = [];
+  try {
+    let n =
+      Array.isArray(rencanaMcpJarak) && rencanaMcpJarak.length > 0
+        ? rencanaMcpJarak
+        : Object.values(K());
+    t = n.filter(rencanaStatisAi).slice(0, 40);
+  } catch {
+    t = [];
+  }
+  return {
+    versi: APA_VERSI,
+    diperbarui: new Date().toISOString(),
+    sinyal: e.map((e) => ({
+      assetId: e.assetId ?? null,
+      symbol: e.symbol ?? null,
+      bias: e.bias ?? null,
+      grade: e.grade ?? null,
+      confidence: e.confidence ?? null,
+      entry: e.entry ?? null,
+      takeProfit1: e.takeProfit1 ?? null,
+      method: e.method ?? null,
+      timeframe: e.timeframe ?? null,
+      updatedAt: e.updatedAt ?? null,
+    })),
+    rencana: t.map((e) => ({
+      assetId: e.assetId ?? null,
+      symbol: e.symbol ?? null,
+      method: e.method ?? null,
+      timeframe: e.timeframe ?? null,
+      side: e.side ?? null,
+      grade: e.grade ?? null,
+      entry: e.entry ?? null,
+      stopLoss: e.stopLoss ?? null,
+      takeProfit1: e.takeProfit1 ?? null,
+      takeProfit2: e.takeProfit2 ?? null,
+      takeProfit3: e.takeProfit3 ?? null,
+      status: e.status ?? null,
+      source: e.source ?? null,
+      mcpNote: e.mcpNote ?? null,
+      lockedAt: e.lockedAt ?? null,
+    })),
+  };
+}
+async function kirimTitipanMcpJarakJauh(e, t) {
+  let n = {
+    "Content-Type": `application/json`,
+    Accept: `application/json`,
+  };
+  if (h.isNativePlatform()) {
+    let r = await ee.post({
+      url: e,
+      headers: n,
+      data: t,
+      connectTimeout: 12e3,
+      readTimeout: 12e3,
+    });
+    if (r.status < 200 || r.status >= 300) throw Error(`HTTP ${r.status}`);
+    return r.data;
+  }
+  let r = await fetch(e, {
+    method: `POST`,
+    headers: n,
+    body: JSON.stringify(t),
+  });
+  if (!r.ok) throw Error(`HTTP ${r.status}`);
+  return r.json();
+}
+async function titipMcpJarakJauh(e) {
+  if (!e?.mcpJarakJauhAktif) return !1;
+  let t = String(e.mcpJarakJauhId ?? ``).trim(),
+    n = String(e.mcpJarakJauhBasis ?? ``).trim().replace(/\/+$/, ``);
+  if (!idMcpJarakJauhSah(t) || !/^https:\/\//.test(n)) return !1;
+  await kirimTitipanMcpJarakJauh(`${n}/titip/${t}`, kumpulTitipanMcpJarakJauh());
+  return !0;
+}
+async function nyalakanMcpJarakJauh(e) {
+  let t = String(e?.mcpJarakJauhId ?? ``).trim();
+  if (!idMcpJarakJauhSah(t)) t = buatIdMcpJarakJauh();
+  let n = await ambilBasisMcpJarakJauh();
+  if (!n) throw Error(`Server MCP jarak jauh belum bisa dibaca.`);
+  let r = `${n}/mcp/${t}`;
+  if (!urlMcpJarakJauhSah(r)) throw Error(`URL MCP jarak jauh tidak sah.`);
+  let i = {
+    ...e,
+    mcpJarakJauhAktif: !0,
+    mcpJarakJauhId: t,
+    mcpJarakJauhBasis: n,
+    mcpJarakJauhUrl: r,
+  };
+  await titipMcpJarakJauh(i).catch(() => !1);
+  return i;
+}
+async function matikanMcpJarakJauh(e) {
+  return {
+    ...e,
+    mcpJarakJauhAktif: !1,
+    mcpJarakJauhUrl: ``,
+  };
+}
 function ukuranUnduh(e) {
   let t = Number(e) || 0;
   if (t <= 0) return ``;
@@ -23992,6 +24145,10 @@ function Sm() {
     mcpToken: ``,
     mcpBawaanAktif: !1,
     mcpBawaanUrl: ``,
+    mcpJarakJauhAktif: !1,
+    mcpJarakJauhId: ``,
+    mcpJarakJauhBasis: ``,
+    mcpJarakJauhUrl: ``,
   };
 }
 function Cm() {
@@ -24289,7 +24446,9 @@ function ph({ settings: e, onChange: t }) {
     [p, m] = l.useState(!1),
     [h, g] = l.useState(null),
     [mcpSibuk, setMcpSibuk] = l.useState(!1),
-    [mcpPesan, setMcpPesan] = l.useState(``);
+    [mcpPesan, setMcpPesan] = l.useState(``),
+    [mcpJarakSibuk, setMcpJarakSibuk] = l.useState(!1),
+    [mcpJarakPesan, setMcpJarakPesan] = l.useState(``);
   l.useEffect(() => {
     let batal = !1;
     (async () => {
@@ -24656,7 +24815,67 @@ function ph({ settings: e, onChange: t }) {
             }),
           H.jsx(`p`, {
             className: `muted text-xs leading-relaxed`,
-            children: `Ketuk sekali untuk menyalakan MCP server. URL MCP aplikasi tampil di bawah tombol. Ketuk lagi untuk mematikan. Tidak perlu URL atau token MCP luar. MCP membantu analisis koin pada rencana statis tiap koin dan di tab Rencana Statis, memakai AI yang sudah diisi di Pengaturan plus data pasar aplikasi.`,
+            children: `Ketuk sekali untuk menyalakan MCP server. URL MCP aplikasi tampil di bawah tombol. Ketuk lagi untuk mematikan. Tidak perlu URL atau token MCP luar. MCP membantu analisis koin pada rencana statis tiap koin dan di tab Rencana Statis, memakai AI yang sudah diisi di Pengaturan plus data pasar aplikasi. MCP lokal ini hanya di HP.`,
+          }),
+        ],
+      }),
+      H.jsxs(`div`, {
+        className: `space-y-2`,
+        children: [
+          H.jsx(`p`, {
+            className: `text-sm font-medium`,
+            children: `MCP jarak jauh`,
+          }),
+          H.jsx(`button`, {
+            type: `button`,
+            className: `rounded-full bg-emerald-400 px-4 py-2 text-sm font-medium text-slate-950 disabled:opacity-50`,
+            disabled: mcpJarakSibuk,
+            onClick: () => {
+              let n = !!e.mcpJarakJauhAktif;
+              setMcpJarakSibuk(!0),
+                setMcpJarakPesan(``),
+                (n ? matikanMcpJarakJauh(e) : nyalakanMcpJarakJauh(e))
+                  .then((r) => {
+                    t(r),
+                      setMcpJarakPesan(
+                        r?.mcpJarakJauhAktif
+                          ? `MCP jarak jauh aktif. Chat bisa menyambung ke URL di bawah.`
+                          : `MCP jarak jauh mati. MCP lokal di HP tidak diubah.`,
+                      );
+                  })
+                  .catch((r) =>
+                    setMcpJarakPesan(
+                      r instanceof Error
+                        ? r.message
+                        : n
+                          ? `MCP jarak jauh gagal dimatikan.`
+                          : `MCP jarak jauh gagal dinyalakan.`,
+                    ),
+                  )
+                  .finally(() => setMcpJarakSibuk(!1));
+            },
+            children: mcpJarakSibuk
+              ? e.mcpJarakJauhAktif
+                ? `Mematikan MCP jarak jauh…`
+                : `Menyalakan MCP jarak jauh…`
+              : e.mcpJarakJauhAktif
+                ? `Matikan MCP jarak jauh`
+                : `Nyalakan MCP jarak jauh`,
+          }),
+          e.mcpJarakJauhAktif &&
+            e.mcpJarakJauhUrl &&
+            H.jsx(`p`, {
+              className: `break-all rounded-xl border border-white/10 bg-[#0d1522] px-3 py-2 text-xs text-emerald-200`,
+              children: e.mcpJarakJauhUrl,
+            }),
+          mcpJarakPesan &&
+            H.jsx(`p`, {
+              className: `text-xs leading-relaxed text-slate-200`,
+              children: mcpJarakPesan,
+            }),
+          H.jsx(`p`, {
+            className: `muted text-xs leading-relaxed`,
+            children: `MCP jarak jauh menitipkan sinyal dan rencana ke server yang bisa dibuka dari internet, supaya chat ikut membaca. URL yang tampil dipakai chat. MCP lokal di HP tetap ada dan tidak diganti.`,
           }),
         ],
       }),
@@ -37288,6 +37507,17 @@ function bx(e, t) {
                     mcpBawaanAktif: t.mcpBawaanAktif === !0,
                     mcpBawaanUrl:
                       typeof t.mcpBawaanUrl == `string` ? t.mcpBawaanUrl.trim() : ``,
+                    mcpJarakJauhAktif: t.mcpJarakJauhAktif === !0,
+                    mcpJarakJauhId:
+                      typeof t.mcpJarakJauhId == `string` ? t.mcpJarakJauhId.trim() : ``,
+                    mcpJarakJauhBasis:
+                      typeof t.mcpJarakJauhBasis == `string`
+                        ? t.mcpJarakJauhBasis.trim()
+                        : ``,
+                    mcpJarakJauhUrl:
+                      typeof t.mcpJarakJauhUrl == `string`
+                        ? t.mcpJarakJauhUrl.trim()
+                        : ``,
                   };
                 } catch {
                   return Sm();
@@ -37670,8 +37900,50 @@ function bx(e, t) {
               vt.current = U.bias;
             }
           }, [U]);
-          let Es = l.useMemo(() => ds(Object.values(c)), [c]),
-            tc = l.useMemo(() => {
+          let Es = l.useMemo(() => ds(Object.values(c)), [c]);
+          l.useEffect(() => {
+            simpanSinyalMcpJarak(c);
+          }, [c]);
+          l.useEffect(() => {
+            simpanRencanaMcpJarak(
+              Object.values(K()).filter((e) => rencanaStatisAi(e)),
+            );
+          }, [petaRencanaAi, tabRencana, c]);
+          l.useEffect(() => {
+            if (!_a.mcpJarakJauhAktif) return;
+            let e = !1;
+            (async () => {
+              try {
+                let t = _a;
+                if (!t.mcpJarakJauhBasis || !t.mcpJarakJauhUrl) {
+                  t = await nyalakanMcpJarakJauh(_a);
+                  if (!e) {
+                    va(t);
+                    try {
+                      localStorage.setItem(fm, JSON.stringify(t));
+                    } catch {}
+                    void syncAiKeNative(t);
+                  }
+                }
+                if (!e) await titipMcpJarakJauh(t);
+              } catch {}
+            })();
+            let t = window.setInterval(() => {
+              titipMcpJarakJauh(_a).catch(() => void 0);
+            }, 45e3);
+            return () => {
+              e = !0;
+              window.clearInterval(t);
+            };
+          }, [
+            _a.mcpJarakJauhAktif,
+            _a.mcpJarakJauhId,
+            _a.mcpJarakJauhUrl,
+            _a.mcpJarakJauhBasis,
+            c,
+            petaRencanaAi,
+          ]);
+          let tc = l.useMemo(() => {
               if (n === `pasar` && tabRencana) {
                 let e = j.trim().toLowerCase();
                 return hs.filter((t) => {
@@ -38914,7 +39186,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.24`,
+                              children: `Pasar langsung · v2.12.25`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -40113,7 +40385,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.24 memakai data pasar publik tanpa kunci API. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Begitu sinyal live BUY atau SELL muncul, AI menilai rencana statis dan mengecek jebakan. Setiap sinyal masuk antrean dan dinilai satu per satu, tidak dilewati. Tanpa kunci AI, rencana statis tidak dirilis. Level rencana statis tidak menyalin harga live. Tab Rencana Statis menampilkan aset yang sudah punya rencana statis hasil AI. Di Pengaturan, ketuk sekali untuk menyalakan MCP server dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP membantu analisis koin pada rencana statis tiap koin dan di tab itu. Tidak perlu URL MCP luar. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
+                                        children: `Versi 2.12.25 memakai data pasar publik tanpa kunci API. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Begitu sinyal live BUY atau SELL muncul, AI menilai rencana statis dan mengecek jebakan. Setiap sinyal masuk antrean dan dinilai satu per satu, tidak dilewati. Tanpa kunci AI, rencana statis tidak dirilis. Level rencana statis tidak menyalin harga live. Tab Rencana Statis menampilkan aset yang sudah punya rencana statis hasil AI. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
                                       }),
                                     ],
                                   }),

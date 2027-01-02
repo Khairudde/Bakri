@@ -1,6 +1,6 @@
 {
-  "versionName": "2.12.25",
-  "versionCode": 50,
-  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/mcp-jarak-jauh-c02e/unduh/analisis-pasar-ai-v2.12.25.apk",
-  "catatan": "Di Pengaturan ada MCP jarak jauh. Nyalakan untuk menitipkan sinyal dan rencana, lalu chat menyambung ke URL yang tampil. MCP lokal di HP tetap ada. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
+  "versionName": "2.12.39",
+  "versionCode": 64,
+  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/analisis-pasar-ai-v2.12.39.apk",
+  "catatan": "Muat Daftar Model dan Tes Koneksi ke penyedia Custom sudah memakai klien HTTP aplikasi. Pengaturan AI tetap mendukung Custom OpenAI-compatible, OpenAI, KoboiLLM, dan Gemini. Analisa rencana statis bisa dari dalam aplikasi tanpa MCP, atau dari luar lewat AI Pendamping. Candle tetap per koin. R:R ke TP1 minimal 1,80. Tanda tangan sama dengan v2.12.26 sampai v2.12.38. Jika masih v2.12.25, copot dulu. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
 }

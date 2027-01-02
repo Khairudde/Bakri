@@ -44,6 +44,9 @@ if (!js.includes("Nyalakan MCP server")) throw new Error("tombol Nyalakan MCP se
 if (!js.includes("Matikan MCP server")) throw new Error("tombol Matikan MCP server tidak ada");
 if (!js.includes("e.mcpBawaanUrl")) throw new Error("URL MCP tidak ditampilkan");
 if (!js.includes("Catatan MCP untuk analisis koin")) throw new Error("prompt rencana belum memakai MCP");
+if (!js.includes("Nyalakan MCP jarak jauh")) throw new Error("tombol MCP jarak jauh tidak ada");
+if (!js.includes("Matikan MCP jarak jauh")) throw new Error("tombol matikan MCP jarak jauh tidak ada");
+if (!js.includes("e.mcpJarakJauhUrl")) throw new Error("URL MCP jarak jauh tidak ditampilkan");
 if (!js.includes("MCP ·")) throw new Error("tampilan rencana belum menampilkan MCP");
 
 const candles = [
@@ -53,7 +56,7 @@ const candles = [
 
 const sandbox = {
   Date,
-  APA_VERSI: "2.12.24",
+  APA_VERSI: "2.12.25",
   mcpBawaanHidup: false,
   mcpBawaanPortWeb: 17321,
   cacheMcpKoin: {},
