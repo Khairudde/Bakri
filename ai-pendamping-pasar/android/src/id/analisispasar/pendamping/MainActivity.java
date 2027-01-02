@@ -34,6 +34,16 @@ public class MainActivity extends Activity {
         }
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null) {
+            webView.evaluateJavascript(
+                    "window.PendampingLayar && window.PendampingLayar.muatHasil && window.PendampingLayar.muatHasil()",
+                    null);
+        }
+    }
+
     void terapkanLatarDariJembatan(final boolean aktif) {
         runOnUiThread(new TerapkanLatar(aktif));
     }

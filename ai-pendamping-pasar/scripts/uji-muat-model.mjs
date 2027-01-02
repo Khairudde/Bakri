@@ -159,6 +159,9 @@ async function ujiChrome(halaman, tiruanPort) {
     const judul = out.match(/<title>([^<]*)<\/title>/);
     throw new Error("daftar model tidak muncul di layar: " + (judul ? judul[1] : out.slice(0, 400)));
   }
+  if (!out.includes(">Otomatis<") || !out.includes(">Manual<") || !out.includes("Analisa sekarang")) {
+    throw new Error("tombol Otomatis/Manual tidak ada di Analisis Terbaru");
+  }
 }
 
 const tiruanPort = 18791;

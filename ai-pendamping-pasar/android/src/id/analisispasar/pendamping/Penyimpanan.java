@@ -40,6 +40,10 @@ final class Penyimpanan {
     }
 
     static boolean latarAktif(Context context) {
-        return bacaPengaturan(context).optBoolean("latarAktif", false);
+        JSONObject p = bacaPengaturan(context);
+        if (!p.optBoolean("latarAktif", false)) return false;
+        String mode = p.optString("modeAnalisa", "");
+        if (mode.isEmpty()) return true;
+        return "otomatis".equals(mode);
     }
 }

@@ -88,7 +88,7 @@
       <label>URL MCP
         <input id="mcpUrl" type="url" value="https://pasar-siaga.apps.grok.bot" autocomplete="off">
       </label>
-      <p class="bantuan">Bawaan server siaga. Tempel URL lengkap dari Pengaturan Analisis Pasar AI jika berisi /mcp/id.</p>
+      <p class="bantuan">Bawaan hanya alamat server siaga. Tempel URL lengkap /mcp/id dari Pengaturan Analisis Pasar AI. Tanpa id itu, data tidak dibaca dan analisa tidak dikarang.</p>
       <button type="button" id="tesMcp">Tes MCP</button>
       <p id="pesanMcp" class="pesan"></p>
     </section>
@@ -96,7 +96,7 @@
     <section class="kartu saklar-kartu">
       <div>
         <strong>Jalankan di latar belakang</strong>
-        <p class="bantuan">Aplikasi akan tetap aktif meski ditutup. Force stop menghentikannya. Di Xiaomi, izinkan autostart dan baterai tanpa batas.</p>
+        <p class="bantuan">Berlaku saat mode Otomatis. Aplikasi tetap menganalisa meski ditutup. Force stop menghentikannya. Di Xiaomi, izinkan autostart dan baterai tanpa batas.</p>
       </div>
       <label class="saklar">
         <input id="latarAktif" type="checkbox">
@@ -107,10 +107,15 @@
     <section>
       <div class="judul-baris">
         <h2>Analisis Terbaru</h2>
-        <button type="button" id="analisaSekarang" class="tautan">Analisa sekarang</button>
       </div>
+      <div class="mode-analisa" role="group" aria-label="Mode analisa">
+        <button type="button" id="modeOtomatis">Otomatis</button>
+        <button type="button" id="modeManual" class="aktif">Manual</button>
+      </div>
+      <p id="bantuanMode" class="bantuan">Manual: analisa hanya saat tombol ditekan. Otomatis: analisa jalan sendiri, termasuk di latar belakang jika saklar latar menyala.</p>
+      <button type="button" id="analisaSekarang" class="utama analisa-manual">Analisa sekarang</button>
       <div id="daftarHasil" class="kartu daftar">
-        <p class="bantuan">Belum ada hasil. Analisa hanya dari data MCP.</p>
+        <p class="bantuan">Belum ada hasil. Analisa hanya dari data MCP. URL MCP lengkap /mcp/id harus ditempel dulu.</p>
       </div>
     </section>
 

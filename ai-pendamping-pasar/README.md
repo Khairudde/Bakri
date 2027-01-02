@@ -12,11 +12,14 @@ Pengguna menempel kunci API sendiri di HP. Source ini tidak berisi kunci API ata
 - Tes Koneksi
 - URL MCP bawaan `https://pasar-siaga.apps.grok.bot`
 - Saklar latar belakang
+- Analisis Terbaru: Otomatis atau Manual
 - Notifikasi pasar tetap dari Analisis Pasar AI
+
+Otomatis menjalankan analisa sendiri, termasuk di latar belakang jika saklar latar menyala. Manual hanya menganalisa saat tombol ditekan.
 
 Analisa hanya dari data MCP. Jika data kurang, rencana tidak dibuat. R:R ke TP1 minimal 1,80.
 
-Tempel URL MCP lengkap dari Pengaturan Analisis Pasar AI (`/mcp/<id>`) supaya pendamping membaca titipan perangkat itu.
+Tempel URL MCP lengkap dari Pengaturan Analisis Pasar AI (`/mcp/<id>`) supaya pendamping membaca titipan perangkat itu. Tanpa URL itu, data tidak dikarang.
 
 ## Build
 
@@ -29,4 +32,4 @@ bash scripts/build-apk.sh
 node scripts/uji-muat-model.mjs
 ```
 
-Keluaran: `ai-pendamping-pasar/build/ai-pendamping-pasar-v1.0.0.apk`.
+Keluaran: `ai-pendamping-pasar/build/ai-pendamping-pasar-v1.0.1.apk`.

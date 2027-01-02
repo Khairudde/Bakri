@@ -2,6 +2,8 @@
   const inti = window.PendampingInti;
   const $ = (id) => document.getElementById(id);
   let modelTersedia = [];
+  let timerOtomatis = null;
+  const JEDA_OTOMATIS_MS = 120000;
 
   function nativeAda() {
     return typeof window.PendampingNative !== "undefined";
@@ -57,6 +59,7 @@
       customModel: $("customModel").value.trim(),
       mcpUrl: $("mcpUrl").value.trim() || inti.MCP_BAWAAN,
       latarAktif: $("latarAktif").checked,
+      modeAnalisa: $("modeOtomatis").classList.contains("aktif") ? "otomatis" : "manual",
     };
   }
 
@@ -73,6 +76,10 @@
     $("customModel").value = p.customModel || "";
     $("mcpUrl").value = p.mcpUrl || inti.MCP_BAWAAN;
     $("latarAktif").checked = !!p.latarAktif;
+    const modeTersimpan = p.modeAnalisa === "otomatis" || p.modeAnalisa === "manual"
+      ? p.modeAnalisa
+      : (p.latarAktif ? "otomatis" : "manual");
+    setModeAnalisa(modeTersimpan, false);
     tampilkanPenyedia();
     perbaruiStatusLatar();
   }
@@ -268,7 +275,7 @@
       const init = await panggilMcp(uraian.urlLengkap, "initialize", {
         protocolVersion: "2024-11-05",
         capabilities: {},
-        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.0" },
+        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.1" },
       }, 1);
       if (!init?.result) throw new Error("MCP tidak menjawab initialize.");
       $("pesanMcp").className = "pesan ok";
@@ -319,7 +326,7 @@
       await panggilMcp(uraian.urlLengkap, "initialize", {
         protocolVersion: "2024-11-05",
         capabilities: {},
-        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.0" },
+        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.1" },
       }, 1);
       const rencanaTeks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", { name: "daftar_rencana", arguments: {} }, 2));
       const sinyalTeks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", { name: "daftar_sinyal", arguments: {} }, 3));
@@ -336,11 +343,55 @@
     }
   }
 
+  function modeOtomatisAktif() {
+    return $("modeOtomatis").classList.contains("aktif");
+  }
+
+  function setModeAnalisa(mode, jalankan) {
+    const otomatis = mode === "otomatis";
+    $("modeOtomatis").classList.toggle("aktif", otomatis);
+    $("modeManual").classList.toggle("aktif", !otomatis);
+    $("analisaSekarang").hidden = otomatis;
+    $("bantuanMode").textContent = otomatis
+      ? "Otomatis: analisa jalan sendiri dari data MCP. Jika saklar latar menyala, analisa tetap jalan setelah layar ditutup."
+      : "Manual: analisa hanya saat tombol Analisa sekarang ditekan.";
+    if (timerOtomatis) {
+      clearInterval(timerOtomatis);
+      timerOtomatis = null;
+    }
+    if (otomatis) {
+      timerOtomatis = setInterval(() => {
+        jalankanAnalisa();
+      }, JEDA_OTOMATIS_MS);
+      if (jalankan) jalankanAnalisa();
+    }
+    terapkanLatar();
+    perbaruiStatusLatar();
+  }
+
+  function terapkanLatar() {
+    const nyala = modeOtomatisAktif() && $("latarAktif").checked;
+    if (nativeAda() && typeof window.PendampingNative.setLatar === "function") {
+      window.PendampingNative.setLatar(nyala);
+    }
+  }
+
   function perbaruiStatusLatar() {
-    const aktif = $("latarAktif").checked;
-    $("statusLatar").innerHTML = aktif
-      ? '<span class="titik hidup"></span> Latar belakang aktif'
-      : '<span class="titik mati"></span> Latar belakang mati';
+    const latar = $("latarAktif").checked;
+    const otomatis = modeOtomatisAktif();
+    if (otomatis && latar) {
+      $("statusLatar").innerHTML = '<span class="titik hidup"></span> Otomatis · latar belakang aktif';
+    } else if (otomatis) {
+      $("statusLatar").innerHTML = '<span class="titik hidup"></span> Otomatis · hanya saat aplikasi terbuka';
+    } else {
+      $("statusLatar").innerHTML = '<span class="titik mati"></span> Manual · latar belakang tidak menganalisa';
+    }
+  }
+
+  function muatHasil() {
+    if (!nativeAda()) return;
+    const hasil = inti.parseJsonAman(bacaNative("bacaHasil", "{}"));
+    if (hasil) gambarHasil(hasil);
   }
 
   function muatAwal() {
@@ -351,8 +402,8 @@
       data = inti.parseJsonAman(localStorage.getItem("pendamping.pengaturan.tanpaKunci")) || {};
     }
     isiLayar(data);
-    const hasil = nativeAda() ? inti.parseJsonAman(bacaNative("bacaHasil", "{}")) : null;
-    if (hasil) gambarHasil(hasil);
+    muatHasil();
+    if (modeOtomatisAktif()) jalankanAnalisa();
   }
 
   $("provider").addEventListener("change", () => {
@@ -363,6 +414,14 @@
   $("tesKoneksi").addEventListener("click", tesKoneksi);
   $("tesMcp").addEventListener("click", tesMcp);
   $("analisaSekarang").addEventListener("click", jalankanAnalisa);
+  $("modeOtomatis").addEventListener("click", () => {
+    setModeAnalisa("otomatis", true);
+    simpan();
+  });
+  $("modeManual").addEventListener("click", () => {
+    setModeAnalisa("manual", false);
+    simpan();
+  });
   $("cariModel").addEventListener("input", () => gambarDaftarModel(modelTersedia));
   $("pilihModel").addEventListener("change", () => {
     if ($("pilihModel").value) {
@@ -372,10 +431,8 @@
   });
   $("latarAktif").addEventListener("change", () => {
     simpan();
+    terapkanLatar();
     perbaruiStatusLatar();
-    if (nativeAda() && typeof window.PendampingNative.setLatar === "function") {
-      window.PendampingNative.setLatar($("latarAktif").checked);
-    }
   });
   document.querySelectorAll("[data-lihat]").forEach((tombol) => {
     tombol.addEventListener("click", () => {
@@ -389,6 +446,6 @@
     $(id).addEventListener("change", simpan);
   });
 
-  window.PendampingLayar = { muatDaftarModel, tesKoneksi, gambarDaftarModel, pengaturanDariLayar };
+  window.PendampingLayar = { muatDaftarModel, tesKoneksi, gambarDaftarModel, pengaturanDariLayar, muatHasil, jalankanAnalisa };
   muatAwal();
 })();

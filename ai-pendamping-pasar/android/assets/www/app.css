@@ -74,6 +74,11 @@ button.tautan { border: 0; color: var(--aksen); padding: 0; }
 .saklar input:checked + span { background: #3b82f6; }
 .saklar input:checked + span:before { transform: translateX(22px); }
 .judul-baris { display: flex; justify-content: space-between; align-items: center; margin: 4px 2px 8px; }
+.mode-analisa { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.mode-analisa button { width: 100%; }
+.mode-analisa button.aktif { background: var(--aksen); color: #082032; border-color: var(--aksen); font-weight: 650; }
+.analisa-manual { width: 100%; margin: 8px 0 10px; }
+.analisa-manual[hidden] { display: none; }
 .daftar { padding: 6px 0; }
 .item {
   display: flex; justify-content: space-between; gap: 10px; align-items: center;
