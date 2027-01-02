@@ -16268,8 +16268,8 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.33`,
-  APA_KODE = 58,
+var APA_VERSI = `2.12.34`,
+  APA_KODE = 59,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/versi.json`,
@@ -38661,17 +38661,7 @@ function bx(e, t) {
                       filterStatusRencana,
                     ),
                   );
-                  let a = rekapTabRencana.filter(
-                    (e) =>
-                      e.assetId === t.id &&
-                      rencanaLolosFilter(
-                        e.method,
-                        `batal`,
-                        filterMetodeRencana,
-                        filterStatusRencana,
-                      ),
-                  );
-                  if (i.length === 0 && a.length === 0) return !1;
+                  if (i.length === 0) return !1;
                   return (
                     !e ||
                     t.symbol.toLowerCase().includes(e) ||
@@ -40016,7 +40006,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.33`,
+                              children: `Pasar langsung · v2.12.34`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -41015,7 +41005,6 @@ function bx(e, t) {
                                           children: [
                                             [`aktif`, `Aktif`],
                                             [`belum`, `Belum aktif`],
-                                            [`batal`, `Batal`],
                                           ].map(([e, t]) =>
                                             H.jsx(
                                               `button`,
@@ -41110,21 +41099,6 @@ function bx(e, t) {
                                                 filterStatusRencana,
                                               ),
                                             );
-                                            if (!t) {
-                                              let n = rekapTabRencana.find(
-                                                (t) =>
-                                                  t.assetId === e.id &&
-                                                  rencanaLolosFilter(
-                                                    t.method,
-                                                    `batal`,
-                                                    filterMetodeRencana,
-                                                    filterStatusRencana,
-                                                  ),
-                                              );
-                                              t = n
-                                                ? { method: n.method, side: n.direction === `SELL` ? `short` : `long` }
-                                                : null;
-                                            }
                                             t?.method &&
                                               (oc(e.id, t.method),
                                               Ea(t.method),
@@ -41239,35 +41213,6 @@ function bx(e, t) {
                                                       t.key,
                                                     ),
                                                   ),
-                                                tabRencana &&
-                                                  rekapTabRencana
-                                                    .filter(
-                                                      (t) =>
-                                                        t.assetId === e.id &&
-                                                        rencanaLolosFilter(
-                                                          t.method,
-                                                          `batal`,
-                                                          filterMetodeRencana,
-                                                          filterStatusRencana,
-                                                        ),
-                                                    )
-                                                    .map((t) =>
-                                                      H.jsxs(
-                                                        `p`,
-                                                        {
-                                                          className: `mt-1 text-[11px] text-slate-300`,
-                                                          children: [
-                                                            `${metodeRencanaTampil(t.method).shortLabel} · Batal · ${t.direction} · ${t.outcome} · Entry `,
-                                                            L(t.entry, e.decimals),
-                                                            ` · SL `,
-                                                            L(t.stopLoss, e.decimals),
-                                                            ` · TP1 `,
-                                                            L(t.takeProfit1, e.decimals),
-                                                          ],
-                                                        },
-                                                        t.id,
-                                                      ),
-                                                    ),
                                               ],
                                             }),
                                             H.jsx(`div`, {
@@ -41336,7 +41281,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.33 memakai data pasar publik tanpa kunci API. MCP jarak jauh memakai server siaga baru. Tab bawah menjadi Pasar, Rencana, Analisa Chart, dan Pengaturan. Watchlist dibuka dari Pasar. Tab Rencana menampilkan rencana statis dengan filter Scalping, Intraday, Swing, Aktif, Belum aktif, dan Batal. Rencana statis menaruh SL dan TP dari struktur candle scalping, intraday, atau swing, bukan dari persen tetap. R:R ke TP1 minimal 1,80. Harga rencana dibulatkan. AI yang terhubung lewat MCP wajib ikut membuat sinyal statis dan tidak boleh mengarang data. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
+                                        children: `Versi 2.12.34 memakai data pasar publik tanpa kunci API. MCP jarak jauh memakai server siaga baru. Tab bawah menjadi Pasar, Rencana, Analisa Chart, dan Pengaturan. Watchlist dibuka dari Pasar. Tab Rencana menampilkan rencana statis dengan filter Scalping, Intraday, Swing, Aktif, dan Belum aktif. Rencana batal tidak tampil di daftar itu dan tetap tercatat di Rekap Hasil. Rencana statis menaruh SL dan TP dari struktur candle scalping, intraday, atau swing, bukan dari persen tetap. R:R ke TP1 minimal 1,80. Harga rencana dibulatkan. AI yang terhubung lewat MCP wajib ikut membuat sinyal statis dan tidak boleh mengarang data. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
                                       }),
                                     ],
                                   }),
