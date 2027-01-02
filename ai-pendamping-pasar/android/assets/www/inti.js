@@ -166,8 +166,24 @@
     return hasil;
   }
 
+  function kunciKoin(nilai) {
+    return String(nilai || "")
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "");
+  }
+
+  function candleMilikKoinIni(sinyal) {
+    if (!sinyal || typeof sinyal !== "object") return false;
+    const idSinyal = kunciKoin(sinyal.assetId || sinyal.symbol);
+    const idCandle = kunciKoin(sinyal.candleAssetId || sinyal.candleSymbol);
+    if (!idCandle || !idSinyal) return true;
+    return idCandle === idSinyal || kunciKoin(sinyal.candleSymbol) === kunciKoin(sinyal.symbol);
+  }
+
   function candleDariSinyal(sinyal) {
     if (!sinyal || typeof sinyal !== "object") return [];
+    if (!candleMilikKoinIni(sinyal)) return [];
     return rapikanCandle(sinyal.candles || sinyal.candle || sinyal.candleAktif || sinyal.ohlc);
   }
 
@@ -237,6 +253,13 @@
   function nilaiCandlePasar(sinyal) {
     const symbol = String(sinyal?.symbol || sinyal?.assetId || "").trim() || "koin ini";
     const metode = String(sinyal?.method || sinyal?.metode || "").trim().toLowerCase();
+    if (!candleMilikKoinIni(sinyal)) {
+      return {
+        jebakan: true,
+        keputusan: "tunggu",
+        alasan: `Candle yang menempel pada ${symbol} bukan candle koin itu. Candle koin lain tidak dipakai. Rencana tidak dibuat.`,
+      };
+    }
     const candles = candleDariSinyal(sinyal);
     if (!candles.length) {
       return {
@@ -526,6 +549,7 @@
     urlTitipPendamping,
     pesanTitipPendamping,
     candleDariSinyal,
+    candleMilikKoinIni,
     nilaiCandlePasar,
     judulPemicuAnalisa,
   };

@@ -12,6 +12,9 @@ final class NilaiCandlePasar {
         String symbol = sinyal.optString("symbol", sinyal.optString("assetId", "")).trim();
         if (symbol.isEmpty()) symbol = "koin ini";
         String metode = sinyal.optString("method", sinyal.optString("metode", "")).trim().toLowerCase();
+        if (!candleMilikKoinIni(sinyal)) {
+            return tunggu("Candle yang menempel pada " + symbol + " bukan candle koin itu. Candle koin lain tidak dipakai. Rencana tidak dibuat.");
+        }
         List<Candle> candles = baca(sinyal);
         if (candles.isEmpty()) {
             return tunggu("Candle aktif " + symbol + " belum ada di titipan pasar. Candle koin lain tidak dipakai. Rencana tidak dibuat.");
@@ -81,7 +84,23 @@ final class NilaiCandlePasar {
         return new JSONObject().put("jebakan", true).put("keputusan", "tunggu").put("alasan", alasan);
     }
 
+    private static String kunciKoin(String nilai) {
+        if (nilai == null) return "";
+        return nilai.trim().toUpperCase().replaceAll("[^A-Z0-9]+", "");
+    }
+
+    private static boolean candleMilikKoinIni(JSONObject sinyal) {
+        String assetId = sinyal.optString("assetId", "").trim();
+        String idSinyal = kunciKoin(assetId.isEmpty() ? sinyal.optString("symbol", "") : assetId);
+        String candleAssetId = sinyal.optString("candleAssetId", "");
+        String candleSymbol = sinyal.optString("candleSymbol", "");
+        String idCandle = kunciKoin(candleAssetId.isEmpty() ? candleSymbol : candleAssetId);
+        if (idCandle.isEmpty() || idSinyal.isEmpty()) return true;
+        return idCandle.equals(idSinyal) || kunciKoin(candleSymbol).equals(kunciKoin(sinyal.optString("symbol", "")));
+    }
+
     private static List<Candle> baca(JSONObject sinyal) {
+        if (!candleMilikKoinIni(sinyal)) return new ArrayList<>();
         JSONArray daftar = sinyal.optJSONArray("candles");
         if (daftar == null) daftar = sinyal.optJSONArray("candle");
         if (daftar == null) daftar = sinyal.optJSONArray("candleAktif");

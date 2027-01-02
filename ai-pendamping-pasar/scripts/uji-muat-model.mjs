@@ -181,6 +181,30 @@ async function ujiInti() {
   if (!dogePakaiCandleBtc.jebakan) {
     throw new Error("sinyal DOGE harus jebakan jika candle yang menempel pada DOGE tidak searah");
   }
+  const dogeIdentitasBtc = inti.nilaiCandlePasar({
+    symbol: "DOGE/USD",
+    assetId: "doge",
+    method: "intraday",
+    bias: "SELL",
+    candleAssetId: "btc",
+    candleSymbol: "BTC/USD",
+    candles: turun,
+  });
+  if (!dogeIdentitasBtc.jebakan || !String(dogeIdentitasBtc.alasan).includes("DOGE/USD")) {
+    throw new Error("DOGE tidak boleh memakai candle yang identitasnya BTC");
+  }
+  const btcIdentitasSendiri = inti.nilaiCandlePasar({
+    symbol: "BTC/USD",
+    assetId: "btc",
+    method: "intraday",
+    bias: "BUY",
+    candleAssetId: "btc",
+    candleSymbol: "BTC/USD",
+    candles: naik,
+  });
+  if (btcIdentitasSendiri.jebakan || btcIdentitasSendiri.keputusan !== "rilis") {
+    throw new Error("BTC harus dinilai jika identitas candle memang BTC: " + btcIdentitasSendiri.alasan);
+  }
   const tolakStrategi = inti.strategiDariVonis(
     { symbol: "ETH/USD", method: "intraday", bias: "SELL" },
     { jebakan: false, keputusan: "rilis", side: "short", entry: 100, stopLoss: 105, takeProfit1: 96, riskReward: 0.8 },

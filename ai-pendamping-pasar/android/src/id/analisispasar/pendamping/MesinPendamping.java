@@ -82,7 +82,7 @@ final class MesinPendamping {
             rpc(uraian.urlLengkap, "initialize", new JSONObject()
                     .put("protocolVersion", "2024-11-05")
                     .put("capabilities", new JSONObject())
-                    .put("clientInfo", new JSONObject().put("name", "ai-pendamping-pasar").put("version", "1.0.7")), 1);
+                    .put("clientInfo", new JSONObject().put("name", "ai-pendamping-pasar").put("version", "1.0.8")), 1);
             if (Thread.currentThread().isInterrupted()) return gagal("Analisa dihentikan.");
             String rencanaTeks = teksAlat(rpcAlat(uraian.urlLengkap, "daftar_rencana", 2));
             if (Thread.currentThread().isInterrupted()) return gagal("Analisa dihentikan.");
