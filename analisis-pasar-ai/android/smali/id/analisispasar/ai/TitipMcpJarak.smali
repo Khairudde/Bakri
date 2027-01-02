@@ -662,7 +662,7 @@
     .line 116
     const-string p1, "versi"
 
-    const-string p2, "2.12.38"
+    const-string p2, "2.12.39"
 
     invoke-virtual {v4, p1, p2}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 

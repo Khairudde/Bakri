@@ -113,7 +113,7 @@ public final class TitipMcpJarak {
                 sinyal.put("candleSymbol", symbol);
                 if (candles.length() >= 35) sinyal.put("candles", candles);
                 sinyalBaru.put(sinyal);
-                titipan.put("versi", "2.12.38");
+                titipan.put("versi", "2.12.39");
                 titipan.put("diperbarui", new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).format(new java.util.Date()));
                 if (!titipan.has("broker") || titipan.optString("broker").isEmpty()) titipan.put("broker", exchange);
                 if (!titipan.has("marketType") || titipan.optString("marketType").isEmpty()) titipan.put("marketType", marketType);
