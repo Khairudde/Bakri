@@ -36,6 +36,11 @@ public final class LiveStaticPlan {
         if (context == null || asset == null || live == null || !live.actionable()) return;
         try {
             TitipMcpJarak.segera(context, asset, method, exchange, marketType, live, liveCandles);
+            JSONObject settings = McpCoinAssist.loadSettings(context);
+            if ("luar".equals(settings.optString("analisaRencana", "dalam"))) {
+                PendampingRencana.terima(context);
+                return;
+            }
             enqueue(context, asset, method, exchange, marketType, live);
             drainQueue(context);
         } catch (Exception unused) {

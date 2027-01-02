@@ -46,6 +46,12 @@ public final class PendampingRencana {
 
     public static void terima(Context context) {
         if (context == null) return;
+        try {
+            JSONObject settings = McpCoinAssist.loadSettings(context);
+            if (!"luar".equals(settings.optString("analisaRencana", "dalam"))) return;
+        } catch (Exception unused) {
+            return;
+        }
         synchronized (LOCK) {
             long now = System.currentTimeMillis();
             if (now - terakhirAmbil < 15000L) return;

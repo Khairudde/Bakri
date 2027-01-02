@@ -16268,8 +16268,8 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.37`,
-  APA_KODE = 62,
+var APA_VERSI = `2.12.38`,
+  APA_KODE = 63,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/versi.json`,
@@ -16612,6 +16612,7 @@ async function ambilJsonPendamping(e) {
   }
 }
 async function terimaRencanaPendamping(e) {
+  if (e?.analisaRencana !== `luar`) return !1;
   let t = [];
   try {
     if (Array.isArray(rencanaPendampingLokal?.rencana))
@@ -17729,6 +17730,16 @@ var ba = /\b(gpt-5|o1|o3|o4|codex|reasoning)\b/i,
 function Sa(e, t = ``) {
   return e.trim().replace(/\/+$/, ``) || t;
 }
+function urlGeminiGenerate(e) {
+  let t = String(e?.geminiKey ?? ``).trim();
+  if (!t) throw Error(`Kunci API Gemini belum diisi.`);
+  let n = Sa(String(e?.geminiBaseUrl ?? ``), `https://generativelanguage.googleapis.com/v1beta`),
+    r = String(e?.geminiModel ?? ``).trim().replace(/^models\//, ``) || `gemini-2.0-flash`;
+  return `${n}/models/${encodeURIComponent(r)}:generateContent?key=${encodeURIComponent(t)}`;
+}
+function analisaRencanaLuar(e) {
+  return e?.analisaRencana === `luar`;
+}
 function Ca(e) {
   return e === `koboillm` || e === `openai` || e === `custom`;
 }
@@ -17983,6 +17994,24 @@ async function go(e, t, n, r, i) {
   }
 }
 async function _o(e) {
+  if (e.provider === `gemini`) {
+    let t = String(e.geminiKey ?? ``).trim();
+    if (!t) throw Error(`Kunci API Gemini belum diisi.`);
+    let n = Sa(String(e.geminiBaseUrl ?? ``), `https://generativelanguage.googleapis.com/v1beta`);
+    try {
+      let e = await V(`${n}/models?key=${encodeURIComponent(t)}`, 2e4, {});
+      let r = Array.isArray(e?.models)
+        ? e.models
+            .map((e) => String(e?.name ?? ``).replace(/^models\//, ``).trim())
+            .filter(Boolean)
+        : [];
+      r = [...new Set(r)].sort((e, t) => e.localeCompare(t));
+      if (r.length === 0) throw Error(`Gemini tidak mengembalikan daftar model.`);
+      return r;
+    } catch (e) {
+      throw Error(e instanceof Error ? e.message : `Gagal memuat model Gemini.`);
+    }
+  }
   let t = wa(e);
   try {
     let e = eo(Ea(await V(`${t.baseUrl}/models`, 2e4, Ta(t.apiKey))));
@@ -18017,6 +18046,16 @@ async function vo(e, t, n = 45e3) {
   }
 }
 async function yo(e) {
+  if (e.provider === `gemini`) {
+    let t = String(e.geminiModel ?? ``).trim() || `gemini-2.0-flash`;
+    let n = (
+      await ya(urlGeminiGenerate({ ...e, geminiModel: t }), {
+        contents: [{ parts: [{ text: `Balas satu kata: siap` }] }],
+      })
+    ).candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    if (!n) throw Error(`Gemini tidak mengembalikan jawaban tes.`);
+    return `Terhubung ke Gemini · ${t}`;
+  }
   let t = wa(e);
   return (
     await vo(e, ro(t.model, `Balas singkat.`, `Balas satu kata: siap`), 25e3),
@@ -18169,7 +18208,7 @@ async function os(e, t, n, r = {}) {
   if (!a) throw Error(`Kunci API Gemini belum diisi.`);
   let o = (
     await ya(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(a)}`,
+      urlGeminiGenerate(e),
       { contents: [{ parts: [{ text: i }] }] },
     )
   ).candidates?.[0]?.content?.parts?.[0]?.text?.trim();
@@ -18209,7 +18248,7 @@ async function ss(e, t) {
   let i = e.geminiKey.trim(),
     a = (
       await ya(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(i)}`,
+        urlGeminiGenerate(e),
         {
           contents: [
             {
@@ -19490,7 +19529,7 @@ async function tu(e, t, n, r, i) {
   if (!o) throw Error(`Atur kunci AI di Pengaturan sebelum bertanya.`);
   let s = (
     await ya(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(o)}`,
+      urlGeminiGenerate(e),
       { contents: [{ parts: [{ text: a }] }] },
     )
   ).candidates?.[0]?.content?.parts?.[0]?.text?.trim();
@@ -22375,7 +22414,7 @@ async function _p(e, t, n = {}) {
   }
 }
 function vp(e) {
-  if (e.provider === `gemini`) return `gemini-2.0-flash`;
+  if (e.provider === `gemini`) return String(e.geminiModel ?? ``).trim() || `gemini-2.0-flash`;
   try {
     return wa(e).model;
   } catch {
@@ -22417,7 +22456,7 @@ async function xp(e, t) {
   if (!n) throw Error(`Kunci API Gemini belum diisi.`);
   let r = (
     await ya(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(n)}`,
+      urlGeminiGenerate(e),
       { contents: [{ parts: [{ text: t }] }] },
     )
   ).candidates?.[0]?.content?.parts?.[0]?.text?.trim();
@@ -22480,7 +22519,7 @@ async function Cp(e, t) {
   if (!r) throw Error(`Kunci API Gemini belum diisi.`);
   let i = (
     await ya(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(r)}`,
+      urlGeminiGenerate(e),
       { contents: [{ parts: [{ text: n }] }] },
     )
   ).candidates?.[0]?.content?.parts?.[0]?.text?.trim();
@@ -22676,7 +22715,7 @@ async function mintaVonisAi(e, t) {
   if (!n) throw Error(`Kunci API Gemini belum diisi.`);
   let r = (
     await ya(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(n)}`,
+      urlGeminiGenerate(e),
       { contents: [{ parts: [{ text: t }] }] },
     )
   ).candidates?.[0]?.content?.parts?.[0]?.text?.trim();
@@ -23066,7 +23105,17 @@ async function nm(e) {
       asset: { ...e.asset, symbol: namaKoinRencana(e.asset) },
     };
   let vonisMcp = null;
-  if (e.settings && mcpSedangTerhubung(e.settings)) {
+  if (analisaRencanaLuar(e.settings))
+    return {
+      plan: rencanaTahanAi(
+        e,
+        { entryTimeframe: nc(e.method).entryTimeframe, fallbackNote: null },
+        `Analisa rencana statis memakai AI Pendamping.`,
+        null,
+      ),
+      evalCandles: [],
+    };
+  if (e.settings?.analisaRencana === `mcp` && mcpSedangTerhubung(e.settings)) {
     vonisMcp = await vonisSinyalMcp(e.settings, {
       symbol: e.asset?.symbol,
       assetId: e.asset?.id,
@@ -24231,7 +24280,7 @@ async function mintaTeksAiMcp(e, t) {
   if (!n) throw Error(`Kunci API Gemini belum diisi.`);
   let r = (
     await ya(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(n)}`,
+      urlGeminiGenerate(e),
       { contents: [{ parts: [{ text: t }] }] },
     )
   ).candidates?.[0]?.content?.parts?.[0]?.text?.trim();
@@ -24542,6 +24591,10 @@ function rencanaMasihBerlaku(e) {
   return !!(e && Number.isFinite(e.expiresAt) && e.expiresAt > Date.now());
 }
 function antreRencanaAi(e) {
+  try {
+    let t = JSON.parse(localStorage.getItem(fm) || `{}`);
+    if (t?.analisaRencana === `luar`) return;
+  } catch {}
   if (!e?.asset?.id || !e.method) return;
   let t = xc({
       assetId: e.asset.id,
@@ -25156,6 +25209,9 @@ function Sm() {
     openaiBaseUrl: `https://api.openai.com/v1`,
     openaiModel: `gpt-4o-mini`,
     geminiKey: ``,
+    geminiBaseUrl: `https://generativelanguage.googleapis.com/v1beta`,
+    geminiModel: `gemini-2.0-flash`,
+    analisaRencana: `dalam`,
     koboillmKey: ``,
     koboillmBaseUrl: `https://api.koboillm.com/v1`,
     koboillmModel: `openai/gpt-4o-mini`,
@@ -25501,25 +25557,32 @@ function ph({ settings: e, onChange: t }) {
     _ =
       e.provider === `koboillm` ||
       e.provider === `openai` ||
-      e.provider === `custom`,
+      e.provider === `custom` ||
+      e.provider === `gemini`,
     v =
       e.provider === `custom`
         ? e.customBaseUrl
         : e.provider === `openai`
           ? e.openaiBaseUrl
-          : e.koboillmBaseUrl,
+          : e.provider === `gemini`
+            ? e.geminiBaseUrl
+            : e.koboillmBaseUrl,
     y =
       e.provider === `custom`
         ? e.customKey
         : e.provider === `openai`
           ? e.openaiKey
-          : e.koboillmKey,
+          : e.provider === `gemini`
+            ? e.geminiKey
+            : e.koboillmKey,
     b =
       e.provider === `custom`
         ? e.customModel
         : e.provider === `openai`
           ? e.openaiModel
-          : e.koboillmModel,
+          : e.provider === `gemini`
+            ? e.geminiModel
+            : e.koboillmModel,
     x = l.useMemo(() => {
       let e = o.trim().toLowerCase();
       return e ? i.filter((t) => t.toLowerCase().includes(e)) : i;
@@ -25532,7 +25595,9 @@ function ph({ settings: e, onChange: t }) {
       ? S({ customModel: t })
       : e.provider === `openai`
         ? S({ openaiModel: t })
-        : S({ koboillmModel: t });
+        : e.provider === `gemini`
+          ? S({ geminiModel: t })
+          : S({ koboillmModel: t });
   }
   return H.jsxs(`div`, {
     className: `card space-y-3 p-4`,
@@ -25587,14 +25652,18 @@ function ph({ settings: e, onChange: t }) {
                         ? S({ customBaseUrl: t })
                         : e.provider === `openai`
                           ? S({ openaiBaseUrl: t })
-                          : S({ koboillmBaseUrl: t });
+                          : e.provider === `gemini`
+                            ? S({ geminiBaseUrl: t })
+                            : S({ koboillmBaseUrl: t });
                     })(t.target.value),
                   placeholder:
                     e.provider === `custom`
                       ? `https://openrouter.ai/api/v1`
                       : e.provider === `openai`
                         ? `https://api.openai.com/v1`
-                        : `https://api.koboillm.com/v1`,
+                        : e.provider === `gemini`
+                          ? `https://generativelanguage.googleapis.com/v1beta`
+                          : `https://api.koboillm.com/v1`,
                   className: `mt-1 w-full rounded-xl border border-white/10 bg-[#0d1522] px-3 py-2`,
                 }),
               ],
@@ -25606,7 +25675,9 @@ function ph({ settings: e, onChange: t }) {
                   ? `Kunci API Custom`
                   : e.provider === `openai`
                     ? `Kunci API OpenAI`
-                    : `Kunci API KoboiLLM`,
+                    : e.provider === `gemini`
+                      ? `Kunci API Gemini`
+                      : `Kunci API KoboiLLM`,
                 H.jsxs(`div`, {
                   className: `mt-1 flex gap-2`,
                   children: [
@@ -25619,7 +25690,9 @@ function ph({ settings: e, onChange: t }) {
                             ? S({ customKey: t })
                             : e.provider === `openai`
                               ? S({ openaiKey: t })
-                              : S({ koboillmKey: t });
+                              : e.provider === `gemini`
+                                ? S({ geminiKey: t })
+                                : S({ koboillmKey: t });
                         })(t.target.value),
                       placeholder: `sk-…`,
                       className: `w-full rounded-xl border border-white/10 bg-[#0d1522] px-3 py-2`,
@@ -25644,7 +25717,9 @@ function ph({ settings: e, onChange: t }) {
                   placeholder:
                     e.provider === `openai`
                       ? `gpt-4o-mini`
-                      : `openai/gpt-4o-mini`,
+                      : e.provider === `gemini`
+                        ? `gemini-2.0-flash`
+                        : `openai/gpt-4o-mini`,
                   className: `mt-1 w-full rounded-xl border border-white/10 bg-[#0d1522] px-3 py-2`,
                 }),
               ],
@@ -25656,7 +25731,9 @@ function ph({ settings: e, onChange: t }) {
                   ? `Isi Base URL penyedia OpenAI-compatible, misalnya https://openrouter.ai/api/v1 atau https://api.deepseek.com/v1. Jika /models tidak tersedia, ketik Model ID secara manual.`
                   : e.provider === `openai`
                     ? `OpenAI memakai Base URL https://api.openai.com/v1. Model ID bisa dipilih dari daftar atau diketik manual.`
-                    : `KoboiLLM memakai ID berawalan, misalnya openai/gpt-4o-mini, gemini/gemini-2.5-flash, atau anthropic/claude-4-5-sonnet, sesuai daftar model tim Anda.`,
+                    : e.provider === `gemini`
+                      ? `Gemini memakai Base URL https://generativelanguage.googleapis.com/v1beta. Model ID bisa dipilih dari daftar atau diketik manual.`
+                      : `KoboiLLM memakai ID berawalan, misalnya openai/gpt-4o-mini, gemini/gemini-2.5-flash, atau anthropic/claude-4-5-sonnet, sesuai daftar model tim Anda.`,
             }),
             i.length > 0 &&
               H.jsxs(H.Fragment, {
@@ -25760,20 +25837,43 @@ function ph({ settings: e, onChange: t }) {
               }),
           ],
         }),
-      e.provider === `gemini` &&
-        H.jsxs(`label`, {
-          className: `block text-sm`,
-          children: [
-            `Kunci Gemini (opsional)`,
-            H.jsx(`input`, {
-              type: `password`,
-              value: e.geminiKey,
-              onChange: (n) => t({ ...e, geminiKey: n.target.value }),
-              placeholder: `AIza…`,
-              className: `mt-1 w-full rounded-xl border border-white/10 bg-[#0d1522] px-3 py-2`,
-            }),
-          ],
-        }),
+      H.jsxs(`div`, {
+        className: `space-y-2`,
+        children: [
+          H.jsx(`p`, {
+            className: `text-sm font-medium`,
+            children: `Analisa rencana statis`,
+          }),
+          H.jsxs(`label`, {
+            className: `flex items-start gap-2 text-sm`,
+            children: [
+              H.jsx(`input`, {
+                type: `radio`,
+                name: `analisaRencana`,
+                checked: e.analisaRencana !== `luar`,
+                onChange: () => t({ ...e, analisaRencana: `dalam` }),
+              }),
+              H.jsx(`span`, {
+                children: `Dari dalam: analisa di aplikasi ini, tanpa menunggu MCP.`,
+              }),
+            ],
+          }),
+          H.jsxs(`label`, {
+            className: `flex items-start gap-2 text-sm`,
+            children: [
+              H.jsx(`input`, {
+                type: `radio`,
+                name: `analisaRencana`,
+                checked: e.analisaRencana === `luar`,
+                onChange: () => t({ ...e, analisaRencana: `luar` }),
+              }),
+              H.jsx(`span`, {
+                children: `Dari luar: analisa lewat AI Pendamping supaya tidak tertunda. Nyalakan MCP jarak jauh dan tempel URL itu di pendamping.`,
+              }),
+            ],
+          }),
+        ],
+      }),
       H.jsxs(`div`, {
         className: `space-y-2`,
         children: [
@@ -38506,6 +38606,15 @@ function bx(e, t) {
                         : `gpt-4o-mini`,
                     geminiKey:
                       typeof t.geminiKey == `string` ? t.geminiKey : ``,
+                    geminiBaseUrl:
+                      typeof t.geminiBaseUrl == `string` && t.geminiBaseUrl.trim()
+                        ? t.geminiBaseUrl.trim()
+                        : `https://generativelanguage.googleapis.com/v1beta`,
+                    geminiModel:
+                      typeof t.geminiModel == `string` && t.geminiModel.trim()
+                        ? t.geminiModel.trim()
+                        : `gemini-2.0-flash`,
+                    analisaRencana: t.analisaRencana === `luar` ? `luar` : `dalam`,
                     koboillmKey:
                       typeof t.koboillmKey == `string` ? t.koboillmKey : ``,
                     koboillmBaseUrl:
@@ -40386,7 +40495,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.37`,
+                              children: `Pasar langsung · v2.12.38`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -41661,7 +41770,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.37 menitipkan sinyal live segera, dan setiap baris sinyal membawa candle aktif koin itu sendiri. Versi 2.12.36 menerima rencana statis AI Pendamping di kartu koin dan tab Rencana. Versi 2.12.35 memakai data pasar publik tanpa kunci API. MCP jarak jauh memakai server siaga baru. Tab bawah menjadi Pasar, Rencana, Analisa Chart, dan Pengaturan. Watchlist dibuka dari Pasar. Tab Rencana menampilkan rencana statis dengan filter Scalping, Intraday, Swing, Aktif, dan Belum aktif. Rencana batal tidak tampil di daftar itu dan tetap tercatat di Rekap Hasil. Rencana statis menaruh SL dan TP dari struktur candle scalping, intraday, atau swing, bukan dari persen tetap. R:R ke TP1 minimal 1,80. Harga rencana dibulatkan. AI yang terhubung lewat MCP wajib ikut membuat sinyal statis dan tidak boleh mengarang data. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision. Jika pemeriksaan AI gagal, kartu menampilkan alasan aslinya: kunci ditolak, kuota, timeout, atau jawaban tidak terbaca. Notifikasi rencana statis dikirim dari aplikasi ini begitu rencana dikunci.`,
+                                        children: `Versi 2.12.38 menambah pengaturan penyedia AI lengkap dan dua pilihan analisa rencana statis: dari dalam aplikasi, atau dari luar lewat AI Pendamping. Versi 2.12.37 menitipkan sinyal live segera, dan setiap baris sinyal membawa candle aktif koin itu sendiri. Versi 2.12.36 menerima rencana statis AI Pendamping di kartu koin dan tab Rencana. Versi 2.12.35 memakai data pasar publik tanpa kunci API. MCP jarak jauh memakai server siaga baru. Tab bawah menjadi Pasar, Rencana, Analisa Chart, dan Pengaturan. Watchlist dibuka dari Pasar. Tab Rencana menampilkan rencana statis dengan filter Scalping, Intraday, Swing, Aktif, dan Belum aktif. Rencana batal tidak tampil di daftar itu dan tetap tercatat di Rekap Hasil. Rencana statis menaruh SL dan TP dari struktur candle scalping, intraday, atau swing, bukan dari persen tetap. R:R ke TP1 minimal 1,80. Harga rencana dibulatkan. AI yang terhubung lewat MCP wajib ikut membuat sinyal statis dan tidak boleh mengarang data. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision. Jika pemeriksaan AI gagal, kartu menampilkan alasan aslinya: kunci ditolak, kuota, timeout, atau jawaban tidak terbaca. Notifikasi rencana statis dikirim dari aplikasi ini begitu rencana dikunci.`,
                                       }),
                                     ],
                                   }),

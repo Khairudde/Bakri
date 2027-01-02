@@ -79,7 +79,8 @@ public final class AiPlanGate {
             isiNamaKoin(plan);
             McpCoinAssist.attach(context, plan);
             JSONObject vonisMcp = null;
-            if (McpCoinAssist.mcpTerhubung(context, settings)) {
+            if ("mcp".equals(settings.optString("analisaRencana", "dalam"))
+                    && McpCoinAssist.mcpTerhubung(context, settings)) {
                 vonisMcp = McpCoinAssist.nilaiSinyal(context, settings, plan);
                 if (vonisMcp == null || vonisMcp.optBoolean("jebakan", true) || isTrap(vonisMcp)) {
                     String reason = vonisMcp == null ? "" : vonisMcp.optString("alasan", "").trim();
@@ -92,6 +93,9 @@ public final class AiPlanGate {
                     if (vonisMcp.optDouble("hargaLive", 0) > 0) plan.put("livePrice", vonisMcp.optDouble("hargaLive"));
                 } catch (Exception unused) {
                 }
+            }
+            if ("luar".equals(settings.optString("analisaRencana", "dalam"))) {
+                return hold(plan, "Analisa rencana statis memakai AI Pendamping.");
             }
             if (!hasKey(settings)) {
                 if (vonisMcp != null) {
@@ -201,7 +205,10 @@ public final class AiPlanGate {
     static boolean hasKey(JSONObject settings) {
         if (settings == null) return false;
         String provider = settings.optString("provider", "openai");
-        if ("gemini".equals(provider)) return settings.optString("geminiKey", "").trim().length() > 0;
+        if ("gemini".equals(provider)) {
+            return settings.optString("geminiKey", "").trim().length() > 0
+                    && settings.optString("geminiModel", "gemini-2.0-flash").trim().length() > 0;
+        }
         if ("koboillm".equals(provider)) return settings.optString("koboillmKey", "").trim().length() > 0;
         if ("custom".equals(provider)) {
             return settings.optString("customKey", "").trim().length() > 0
@@ -227,7 +234,7 @@ public final class AiPlanGate {
         String provider = settings.optString("provider", "openai");
         String text;
         if ("gemini".equals(provider)) {
-            text = callGemini(settings.optString("geminiKey", "").trim(), prompt);
+            text = callGemini(settings, prompt);
         } else {
             text = callOpenAiCompatible(settings, prompt);
         }
@@ -317,8 +324,14 @@ public final class AiPlanGate {
         return content;
     }
 
-    static String callGemini(String key, String prompt) throws Exception {
+    static String callGemini(JSONObject settings, String prompt) throws Exception {
+        String key = settings == null ? "" : settings.optString("geminiKey", "").trim();
         if (key.isEmpty()) throw new IllegalStateException("Kunci API Gemini belum diisi");
+        String base = settings.optString("geminiBaseUrl", "").trim().replaceAll("/+$", "");
+        if (base.isEmpty()) base = "https://generativelanguage.googleapis.com/v1beta";
+        String model = settings.optString("geminiModel", "").trim();
+        if (model.startsWith("models/")) model = model.substring("models/".length());
+        if (model.isEmpty()) model = "gemini-2.0-flash";
         JSONObject body = new JSONObject();
         JSONArray contents = new JSONArray();
         JSONObject partWrap = new JSONObject();
@@ -327,7 +340,7 @@ public final class AiPlanGate {
         partWrap.put("parts", parts);
         contents.put(partWrap);
         body.put("contents", contents);
-        String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + key;
+        String url = base + "/models/" + model + ":generateContent?key=" + key;
         String raw = httpPost(url, body.toString(), null);
         JSONObject parsed = new JSONObject(raw);
         JSONArray candidates = parsed.optJSONArray("candidates");

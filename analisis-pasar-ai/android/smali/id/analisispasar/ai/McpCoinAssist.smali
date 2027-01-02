@@ -326,7 +326,7 @@
     move-result-object p0
 
     .line 343
-    if-eqz p1, :cond_71
+    if-eqz p1, :cond_65
 
     invoke-static {p1}, Lid/analisispasar/ai/AiPlanGate;->hasKey(Lorg/json/JSONObject;)Z
 
@@ -334,7 +334,7 @@
 
     if-nez v0, :cond_d
 
-    goto :goto_71
+    goto :goto_65
 
     .line 347
     :cond_d
@@ -383,36 +383,24 @@
 
     move-result v0
 
-    if-eqz v0, :cond_4b
+    if-eqz v0, :cond_3f
 
     .line 355
-    const-string v0, "geminiKey"
-
-    const-string v1, ""
-
-    invoke-virtual {p1, v0, v1}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    invoke-static {p1, p2}, Lid/analisispasar/ai/AiPlanGate;->callGemini(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object p1
 
-    invoke-virtual {p1}, Ljava/lang/String;->trim()Ljava/lang/String;
-
-    move-result-object p1
-
-    invoke-static {p1, p2}, Lid/analisispasar/ai/AiPlanGate;->callGemini(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-
-    move-result-object p1
-
-    goto :goto_4f
+    goto :goto_43
 
     .line 357
-    :cond_4b
+    :cond_3f
     invoke-static {p1, p2}, Lid/analisispasar/ai/AiPlanGate;->callOpenAiCompatible(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object p1
 
     .line 359
-    :goto_4f
-    if-eqz p1, :cond_6e
+    :goto_43
+    if-eqz p1, :cond_62
 
     invoke-virtual {p1}, Ljava/lang/String;->trim()Ljava/lang/String;
 
@@ -422,12 +410,12 @@
 
     move-result p2
 
-    if-eqz p2, :cond_5c
+    if-eqz p2, :cond_50
 
-    goto :goto_6e
+    goto :goto_62
 
     .line 360
-    :cond_5c
+    :cond_50
     invoke-virtual {p1}, Ljava/lang/String;->trim()Ljava/lang/String;
 
     move-result-object p1
@@ -439,35 +427,35 @@
 
     const/16 v0, 0x708
 
-    if-le p2, v0, :cond_6d
+    if-le p2, v0, :cond_61
 
     const/4 p2, 0x0
 
     invoke-virtual {p1, p2, v0}, Ljava/lang/String;->substring(II)Ljava/lang/String;
 
     move-result-object p1
-    :try_end_6d
-    .catch Ljava/lang/Exception; {:try_start_d .. :try_end_6d} :catch_6f
+    :try_end_61
+    .catch Ljava/lang/Exception; {:try_start_d .. :try_end_61} :catch_63
 
     .line 362
-    :cond_6d
+    :cond_61
     return-object p1
 
     .line 359
-    :cond_6e
-    :goto_6e
+    :cond_62
+    :goto_62
     return-object p0
 
     .line 363
-    :catch_6f
+    :catch_63
     move-exception p1
 
     .line 364
     return-object p0
 
     .line 344
-    :cond_71
-    :goto_71
+    :cond_65
+    :goto_65
     new-instance p1, Ljava/lang/StringBuilder;
 
     invoke-direct {p1}, Ljava/lang/StringBuilder;-><init>()V
@@ -2364,7 +2352,7 @@
     .line 187
     const-string p2, "version"
 
-    const-string v0, "2.12.37"
+    const-string v0, "2.12.38"
 
     invoke-virtual {p1, p2, v0}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
@@ -3053,7 +3041,7 @@
     .line 501
     const-string v2, "version"
 
-    const-string v3, "2.12.37"
+    const-string v3, "2.12.38"
 
     invoke-virtual {v1, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 

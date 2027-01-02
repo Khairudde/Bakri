@@ -184,7 +184,7 @@ public final class McpCoinAssist {
             result.put("capabilities", new JSONObject().put("tools", new JSONObject()));
             JSONObject server = new JSONObject();
             server.put("name", "Analisis Pasar AI MCP");
-            server.put("version", "2.12.37");
+            server.put("version", "2.12.38");
             result.put("serverInfo", server);
             result.put("instructions", instruksiMcpRencanaStatis());
             return rpcResult(id, result);
@@ -352,7 +352,7 @@ public final class McpCoinAssist {
             String provider = settings.optString("provider", "openai");
             String text;
             if ("gemini".equals(provider)) {
-                text = AiPlanGate.callGemini(settings.optString("geminiKey", "").trim(), prompt);
+                text = AiPlanGate.callGemini(settings, prompt);
             } else {
                 text = AiPlanGate.callOpenAiCompatible(settings, prompt);
             }
@@ -498,7 +498,7 @@ public final class McpCoinAssist {
         params.put("capabilities", new JSONObject());
         JSONObject client = new JSONObject();
         client.put("name", "Analisis Pasar AI");
-        client.put("version", "2.12.37");
+        client.put("version", "2.12.38");
         params.put("clientInfo", client);
         return params;
     }
