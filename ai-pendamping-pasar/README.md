@@ -7,9 +7,10 @@ Pengguna menempel kunci API sendiri di HP. Source ini tidak berisi kunci API ata
 ## Layar
 
 - Penyedia: OpenAI, Gemini, Custom (OpenAI-Compatible)
-- Custom: Base URL, kunci API, Model ID
-- Muat Daftar Model mengambil daftar dari penyedia
+- Setiap penyedia: Base URL, kunci API, Model ID
+- Muat Daftar Model mengambil daftar dari Base URL yang diisi
 - Tes Koneksi
+- Tombol Update membaca `unduh/pendamping-versi.json`
 - URL MCP bawaan `https://pasar-siaga.apps.grok.bot`
 - Saklar latar belakang
 - Analisis Terbaru: Otomatis atau Manual
@@ -32,4 +33,4 @@ bash scripts/build-apk.sh
 node scripts/uji-muat-model.mjs
 ```
 
-Keluaran: `ai-pendamping-pasar/build/ai-pendamping-pasar-v1.0.1.apk`.
+Keluaran: `ai-pendamping-pasar/build/ai-pendamping-pasar-v1.0.2.apk`.

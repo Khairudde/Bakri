@@ -10,6 +10,7 @@
   <header class="atas">
     <h1>AI Pendamping Pasar</h1>
     <p id="statusLatar" class="status"><span class="titik mati"></span> Latar belakang mati</p>
+    <p id="versiApp" class="bantuan">Versi …</p>
   </header>
 
   <main>
@@ -38,6 +39,9 @@
       </div>
 
       <div id="blokGemini" hidden>
+        <label>Base URL
+          <input id="geminiBaseUrl" type="url" placeholder="https://generativelanguage.googleapis.com/v1beta" autocomplete="off">
+        </label>
         <label>Kunci API Gemini
           <div class="baris">
             <input id="geminiKey" type="password" placeholder="Tempel kunci Anda" autocomplete="off">
@@ -64,6 +68,7 @@
         </label>
         <p class="bantuan">Isi Base URL penyedia OpenAI-compatible. Daftar model diambil dari penyedia, bukan dikarang.</p>
       </div>
+      <p class="bantuan">Setiap penyedia memakai Base URL dan kunci API yang Anda isi. Muat Daftar Model membaca model yang benar-benar tersedia dari Base URL itu.</p>
 
       <div id="blokDaftar" hidden>
         <label>Cari model
@@ -117,6 +122,11 @@
       <div id="daftarHasil" class="kartu daftar">
         <p class="bantuan">Belum ada hasil. Analisa hanya dari data MCP. URL MCP lengkap /mcp/id harus ditempel dulu.</p>
       </div>
+    </section>
+
+    <section class="kartu">
+      <button type="button" id="tombolUpdate" class="utama analisa-manual">Update</button>
+      <p id="pesanUpdate" class="pesan">Cek versi terbaru, unduh, lalu pasang di dalam aplikasi.</p>
     </section>
 
     <section class="info">

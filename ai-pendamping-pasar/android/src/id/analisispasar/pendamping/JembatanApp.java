@@ -70,4 +70,24 @@ public class JembatanApp {
     public void setLatar(boolean aktif) {
         activity.terapkanLatarDariJembatan(aktif);
     }
+
+    @JavascriptInterface
+    public String versiAplikasi() {
+        return PembaruanApp.versiJson(activity);
+    }
+
+    @JavascriptInterface
+    public String statusPembaruan() {
+        return PembaruanApp.statusJson();
+    }
+
+    @JavascriptInterface
+    public void mulaiPembaruan(String url) {
+        PembaruanApp.mulai(activity, url == null ? "" : url.trim());
+    }
+
+    @JavascriptInterface
+    public void bukaIzinPasang() {
+        PembaruanApp.bukaIzin(activity);
+    }
 }

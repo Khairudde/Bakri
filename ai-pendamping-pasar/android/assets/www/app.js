@@ -52,6 +52,7 @@
       openaiBaseUrl: $("openaiBaseUrl").value.trim(),
       openaiKey: $("openaiKey").value,
       openaiModel: $("openaiModel").value.trim(),
+      geminiBaseUrl: $("geminiBaseUrl").value.trim(),
       geminiKey: $("geminiKey").value,
       geminiModel: $("geminiModel").value.trim(),
       customBaseUrl: $("customBaseUrl").value.trim(),
@@ -69,6 +70,7 @@
     $("openaiBaseUrl").value = p.openaiBaseUrl || inti.OPENAI_BAWAAN;
     $("openaiKey").value = p.openaiKey || "";
     $("openaiModel").value = p.openaiModel || "";
+    $("geminiBaseUrl").value = p.geminiBaseUrl || inti.GEMINI_BAWAAN;
     $("geminiKey").value = p.geminiKey || "";
     $("geminiModel").value = p.geminiModel || "";
     $("customBaseUrl").value = p.customBaseUrl || "";
@@ -158,27 +160,30 @@
     $("pesanModel").textContent = "";
     try {
       let daftar = [];
-      if (p.provider === "gemini") {
-        if (!p.geminiKey.trim()) throw new Error("Kunci API Gemini belum diisi.");
-        const url = `${inti.GEMINI_BAWAAN}/models?pageSize=1000&key=${encodeURIComponent(p.geminiKey.trim())}`;
-        const hasil = await http({ url, method: "GET", headers: { Accept: "application/json" } });
-        daftar = inti.ambilDaftarModelGemini(inti.parseJsonAman(hasil.body));
-        if (!daftar.length) throw new Error("Gemini tidak mengembalikan daftar model.");
-      } else {
-        const custom = p.provider === "custom";
-        const base = inti.rapikanUrl(custom ? p.customBaseUrl : p.openaiBaseUrl, custom ? "" : inti.OPENAI_BAWAAN);
-        const kunci = (custom ? p.customKey : p.openaiKey).trim();
-        const label = custom ? "Custom" : "OpenAI";
-        if (!base) throw new Error("Base URL Custom belum diisi.");
-        if (!kunci) throw new Error(`Kunci API ${label} belum diisi.`);
-        const hasil = await http({
-          url: `${base}/models`,
-          method: "GET",
-          headers: { Accept: "application/json", Authorization: `Bearer ${kunci}` },
-        });
-        daftar = inti.ambilDaftarModelOpenAi(inti.parseJsonAman(hasil.body));
-        if (!daftar.length) throw new Error(`${label} tidak mengembalikan daftar model chat.`);
-      }
+      const gemini = p.provider === "gemini";
+      const custom = p.provider === "custom";
+      const base = inti.rapikanUrl(
+        gemini ? p.geminiBaseUrl : custom ? p.customBaseUrl : p.openaiBaseUrl,
+        gemini ? inti.GEMINI_BAWAAN : custom ? "" : inti.OPENAI_BAWAAN,
+      );
+      const kunci = (gemini ? p.geminiKey : custom ? p.customKey : p.openaiKey).trim();
+      const label = gemini ? "Gemini" : custom ? "Custom" : "OpenAI";
+      if (!base) throw new Error(`Base URL ${label} belum diisi.`);
+      if (!kunci) throw new Error(`Kunci API ${label} belum diisi.`);
+      const urlModel = gemini
+        ? `${base}/models?pageSize=1000&key=${encodeURIComponent(kunci)}`
+        : `${base}/models`;
+      const hasil = await http({
+        url: urlModel,
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${kunci}`,
+          "x-goog-api-key": kunci,
+        },
+      });
+      daftar = inti.ambilDaftarModelDariJawaban(inti.parseJsonAman(hasil.body));
+      if (!daftar.length) throw new Error(`${label} tidak mengembalikan daftar model dari Base URL ini.`);
       gambarDaftarModel(daftar);
       $("pesanModel").className = "pesan ok";
       $("pesanModel").textContent = `${daftar.length} model dimuat.`;
@@ -199,15 +204,37 @@
     $("pesanTes").className = "pesan";
     try {
       if (p.provider === "gemini") {
+        const base = inti.rapikanUrl(p.geminiBaseUrl, inti.GEMINI_BAWAAN);
+        if (!base) throw new Error("Base URL Gemini belum diisi.");
         if (!p.geminiKey.trim()) throw new Error("Kunci API Gemini belum diisi.");
         if (!p.geminiModel) throw new Error("Model ID Gemini belum diisi.");
-        const url = `${inti.GEMINI_BAWAAN}/models/${encodeURIComponent(p.geminiModel)}:generateContent?key=${encodeURIComponent(p.geminiKey.trim())}`;
-        await http({
-          url,
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: [{ text: "Balas satu kata: siap" }] }] }),
-        });
+        const kunci = p.geminiKey.trim();
+        const headers = {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${kunci}`,
+          "x-goog-api-key": kunci,
+        };
+        try {
+          await http({
+            url: `${base}/models/${encodeURIComponent(p.geminiModel)}:generateContent?key=${encodeURIComponent(kunci)}`,
+            method: "POST",
+            headers,
+            body: JSON.stringify({ contents: [{ parts: [{ text: "Balas satu kata: siap" }] }] }),
+          });
+        } catch (errGemini) {
+          await http({
+            url: `${base}/chat/completions`,
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              model: p.geminiModel,
+              messages: [
+                { role: "system", content: "Balas singkat." },
+                { role: "user", content: "Balas satu kata: siap" },
+              ],
+            }),
+          });
+        }
         $("pesanTes").className = "pesan ok";
         $("pesanTes").textContent = `Terhubung ke Gemini · ${p.geminiModel}`;
       } else {
@@ -275,7 +302,7 @@
       const init = await panggilMcp(uraian.urlLengkap, "initialize", {
         protocolVersion: "2024-11-05",
         capabilities: {},
-        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.1" },
+        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.2" },
       }, 1);
       if (!init?.result) throw new Error("MCP tidak menjawab initialize.");
       $("pesanMcp").className = "pesan ok";
@@ -326,7 +353,7 @@
       await panggilMcp(uraian.urlLengkap, "initialize", {
         protocolVersion: "2024-11-05",
         capabilities: {},
-        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.1" },
+        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.2" },
       }, 1);
       const rencanaTeks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", { name: "daftar_rencana", arguments: {} }, 2));
       const sinyalTeks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", { name: "daftar_sinyal", arguments: {} }, 3));
@@ -394,6 +421,65 @@
     if (hasil) gambarHasil(hasil);
   }
 
+  function versiLokal() {
+    if (nativeAda() && typeof window.PendampingNative.versiAplikasi === "function") {
+      return inti.parseJsonAman(window.PendampingNative.versiAplikasi()) || { versionName: "", versionCode: 0 };
+    }
+    return { versionName: "1.0.2", versionCode: 3 };
+  }
+
+  function tampilkanVersi() {
+    const v = versiLokal();
+    $("versiApp").textContent = v.versionName ? `Versi ${v.versionName}` : "Versi tidak terbaca";
+  }
+
+  async function tungguPembaruan() {
+    let mulai = false;
+    for (let i = 0; i < 180; i += 1) {
+      const status = inti.parseJsonAman(window.PendampingNative.statusPembaruan()) || {};
+      if (status.pesan) $("pesanUpdate").textContent = status.pesan;
+      if (status.sibuk) mulai = true;
+      if (mulai && !status.sibuk && status.tahap && status.tahap !== "idle") return status;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    throw new Error("Pembaruan terlalu lama. Coba lagi.");
+  }
+
+  async function perbaruiAplikasi() {
+    $("tombolUpdate").disabled = true;
+    $("pesanUpdate").className = "pesan";
+    $("pesanUpdate").textContent = "Mengecek versi terbaru…";
+    try {
+      const hasil = await http({
+        url: `${inti.MANIFEST_UPDATE}?t=${Date.now()}`,
+        method: "GET",
+        headers: { Accept: "application/json" },
+      });
+      const manifest = inti.parseJsonAman(hasil.body);
+      if (!manifest || !manifest.apkUrl) throw new Error("Info versi pendamping belum bisa dibaca.");
+      const lokal = versiLokal();
+      const lebihBaru = (Number(manifest.versionCode) || 0) > (Number(lokal.versionCode) || 0);
+      if (!lebihBaru) {
+        $("pesanUpdate").className = "pesan ok";
+        $("pesanUpdate").textContent = `Aplikasi sudah versi terbaru (${lokal.versionName || "ini"}).`;
+        return;
+      }
+      if (!nativeAda() || typeof window.PendampingNative.mulaiPembaruan !== "function") {
+        throw new Error("Pembaruan di dalam aplikasi hanya tersedia di APK.");
+      }
+      $("pesanUpdate").textContent = `Versi ${manifest.versionName} tersedia. Mengunduh di dalam aplikasi…`;
+      window.PendampingNative.mulaiPembaruan(String(manifest.apkUrl));
+      const status = await tungguPembaruan();
+      $("pesanUpdate").className = status.tahap === "gagal" ? "pesan gagal" : "pesan ok";
+      $("pesanUpdate").textContent = status.pesan || "Pembaruan selesai.";
+    } catch (err) {
+      $("pesanUpdate").className = "pesan gagal";
+      $("pesanUpdate").textContent = err instanceof Error ? err.message : "Gagal memperbarui aplikasi.";
+    } finally {
+      $("tombolUpdate").disabled = false;
+    }
+  }
+
   function muatAwal() {
     let data = {};
     if (nativeAda() && typeof window.PendampingNative.bacaPengaturan === "function") {
@@ -402,6 +488,7 @@
       data = inti.parseJsonAman(localStorage.getItem("pendamping.pengaturan.tanpaKunci")) || {};
     }
     isiLayar(data);
+    tampilkanVersi();
     muatHasil();
     if (modeOtomatisAktif()) jalankanAnalisa();
   }
@@ -413,6 +500,7 @@
   $("muatModel").addEventListener("click", muatDaftarModel);
   $("tesKoneksi").addEventListener("click", tesKoneksi);
   $("tesMcp").addEventListener("click", tesMcp);
+  $("tombolUpdate").addEventListener("click", perbaruiAplikasi);
   $("analisaSekarang").addEventListener("click", jalankanAnalisa);
   $("modeOtomatis").addEventListener("click", () => {
     setModeAnalisa("otomatis", true);
@@ -442,10 +530,10 @@
       tombol.textContent = tampil ? "Sembunyi" : "Tampil";
     });
   });
-  ["openaiBaseUrl", "openaiKey", "openaiModel", "geminiKey", "geminiModel", "customBaseUrl", "customKey", "customModel", "mcpUrl"].forEach((id) => {
+  ["openaiBaseUrl", "openaiKey", "openaiModel", "geminiBaseUrl", "geminiKey", "geminiModel", "customBaseUrl", "customKey", "customModel", "mcpUrl"].forEach((id) => {
     $(id).addEventListener("change", simpan);
   });
 
-  window.PendampingLayar = { muatDaftarModel, tesKoneksi, gambarDaftarModel, pengaturanDariLayar, muatHasil, jalankanAnalisa };
+  window.PendampingLayar = { muatDaftarModel, tesKoneksi, gambarDaftarModel, pengaturanDariLayar, muatHasil, jalankanAnalisa, perbaruiAplikasi };
   muatAwal();
 })();

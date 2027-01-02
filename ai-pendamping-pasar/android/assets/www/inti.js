@@ -1,6 +1,8 @@
 /* Logika bersama APK pendamping. Tidak menyimpan kunci API. */
 (function (root) {
   const MCP_BAWAAN = "https://pasar-siaga.apps.grok.bot";
+  const MANIFEST_UPDATE =
+    "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/apk-pendamping-ai-0685/unduh/pendamping-versi.json";
   const OPENAI_BAWAAN = "https://api.openai.com/v1";
   const GEMINI_BAWAAN = "https://generativelanguage.googleapis.com/v1beta";
   const FILTER_MODEL =
@@ -34,6 +36,12 @@
     }
     ids.sort((a, b) => a.localeCompare(b));
     return ids;
+  }
+
+  function ambilDaftarModelDariJawaban(payload) {
+    const gemini = ambilDaftarModelGemini(payload);
+    if (gemini.length) return gemini;
+    return ambilDaftarModelOpenAi(payload);
   }
 
   function ambilDaftarModelGemini(payload) {
@@ -190,12 +198,14 @@
 
   const api = {
     MCP_BAWAAN,
+    MANIFEST_UPDATE,
     OPENAI_BAWAAN,
     GEMINI_BAWAAN,
     rapikanUrl,
     parseJsonAman,
     ambilDaftarModelOpenAi,
     ambilDaftarModelGemini,
+    ambilDaftarModelDariJawaban,
     uraikanMcp,
     rrDariRencana,
     teksAlat,

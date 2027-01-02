@@ -19,7 +19,7 @@ function json(res, code, body) {
   res.writeHead(code, {
     "Content-Type": "application/json",
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept, x-goog-api-key",
     "Content-Length": Buffer.byteLength(payload),
   });
   res.end(payload);
@@ -30,7 +30,7 @@ function mulaiTiruan(port) {
     if (req.method === "OPTIONS") {
       res.writeHead(204, {
         "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
+        "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept, x-goog-api-key",
         "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
       });
       res.end();
@@ -50,6 +50,16 @@ function mulaiTiruan(port) {
     }
     if (url.pathname === "/v1/chat/completions" && req.method === "POST") {
       json(res, 200, { choices: [{ message: { content: "siap" } }] });
+      return;
+    }
+    if (url.pathname === "/v1beta/models") {
+      json(res, 200, {
+        models: [
+          { name: "models/gemini-uji-alpha", supportedGenerationMethods: ["generateContent"] },
+          { name: "models/gemini-uji-beta", supportedGenerationMethods: ["generateContent"] },
+          { name: "models/gemini-embed", supportedGenerationMethods: ["embedContent"] },
+        ],
+      });
       return;
     }
     json(res, 404, { error: { message: "tidak ada" } });
@@ -162,6 +172,61 @@ async function ujiChrome(halaman, tiruanPort) {
   if (!out.includes(">Otomatis<") || !out.includes(">Manual<") || !out.includes("Analisa sekarang")) {
     throw new Error("tombol Otomatis/Manual tidak ada di Analisis Terbaru");
   }
+  if (!out.includes(">Update<") || !out.includes("id=\"geminiBaseUrl\"") || !out.includes("id=\"openaiBaseUrl\"")) {
+    throw new Error("tombol Update atau Base URL penyedia tidak ada");
+  }
+}
+
+async function ujiGemini(halaman, tiruanPort) {
+  const chrome = process.env.CHROME || "/opt/google/chrome/google-chrome";
+  const skrip = `
+    document.getElementById('provider').value = 'gemini';
+    document.getElementById('provider').dispatchEvent(new Event('change'));
+    document.getElementById('geminiBaseUrl').value = 'http://127.0.0.1:${tiruanPort}/v1beta';
+    document.getElementById('geminiKey').value = 'kunci-uji-bukan-rahasia';
+    document.getElementById('muatModel').click();
+    const mulai = Date.now();
+    while (Date.now() - mulai < 8000) {
+      const pesan = document.getElementById('pesanModel').textContent;
+      const opsi = [...document.getElementById('pilihModel').options].map(o => o.value).filter(Boolean);
+      if (pesan.includes('model dimuat') && opsi.includes('gemini-uji-alpha') && opsi.includes('gemini-uji-beta') && !opsi.includes('gemini-embed')) {
+        document.title = 'UJI_GEMINI_OK ' + opsi.join(',');
+        break;
+      }
+      if (pesan && document.getElementById('pesanModel').className.includes('gagal')) {
+        document.title = 'UJI_GEMINI_GAGAL ' + pesan;
+        break;
+      }
+      await new Promise(r => setTimeout(r, 100));
+    }
+    if (!document.title.startsWith('UJI_GEMINI_')) document.title = 'UJI_GEMINI_GAGAL timeout ' + document.getElementById('pesanModel').textContent;
+  `;
+  const fs = await import("node:fs/promises");
+  const dir = path.join(root, "build", "uji-www");
+  const asli = await fs.readFile(path.join(www, "index.html"), "utf8");
+  await fs.writeFile(path.join(dir, "gemini.html"), asli.replace("</body>", `<script>${skrip}</script></body>`));
+  const dump = spawn(
+    chrome,
+    [
+      "--headless=new",
+      "--disable-gpu",
+      "--no-sandbox",
+      `--user-data-dir=${path.join(root, "build", "chrome-profil-gemini")}`,
+      "--virtual-time-budget=12000",
+      "--dump-dom",
+      `http://127.0.0.1:${halaman}/gemini.html`,
+    ],
+    { stdio: ["ignore", "pipe", "pipe"] },
+  );
+  let out = "";
+  dump.stdout.on("data", (c) => {
+    out += c.toString();
+  });
+  const code = await new Promise((resolve) => dump.on("close", resolve));
+  if (code !== 0 || !out.includes("UJI_GEMINI_OK")) {
+    const judul = out.match(/<title>([^<]*)<\/title>/);
+    throw new Error("daftar model Gemini tidak muncul: " + (judul ? judul[1] : out.slice(0, 300)));
+  }
 }
 
 const tiruanPort = 18791;
@@ -187,6 +252,8 @@ try {
   if (chromeAda) {
     await ujiChrome(layarPort, tiruanPort);
     console.log("OK  layar memuat model dari endpoint OpenAI-compatible tiruan");
+    await ujiGemini(layarPort, tiruanPort);
+    console.log("OK  layar memuat model Gemini dari Base URL tiruan");
   } else {
     console.log("OK  daftar model dari endpoint tiruan (Chrome tidak ada, layar tidak dibuka)");
   }

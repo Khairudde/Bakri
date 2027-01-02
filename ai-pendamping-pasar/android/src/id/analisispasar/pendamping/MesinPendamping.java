@@ -24,7 +24,7 @@ final class MesinPendamping {
             rpc(uraian.urlLengkap, "initialize", new JSONObject()
                     .put("protocolVersion", "2024-11-05")
                     .put("capabilities", new JSONObject())
-                    .put("clientInfo", new JSONObject().put("name", "ai-pendamping-pasar").put("version", "1.0.1")), 1);
+                    .put("clientInfo", new JSONObject().put("name", "ai-pendamping-pasar").put("version", "1.0.2")), 1);
             String rencanaTeks = teksAlat(rpcAlat(uraian.urlLengkap, "daftar_rencana", 2));
             String sinyalTeks = teksAlat(rpcAlat(uraian.urlLengkap, "daftar_sinyal", 3));
             String siagaTeks = teksAlat(rpcAlat(uraian.urlLengkap, "daftar_analisa_siaga", 4));
@@ -79,24 +79,37 @@ final class MesinPendamping {
             if ("gemini".equals(provider)) {
                 String kunci = setelan.optString("geminiKey", "").trim();
                 String model = setelan.optString("geminiModel", "").trim();
-                if (kunci.isEmpty() || model.isEmpty()) return;
-                String url = "https://generativelanguage.googleapis.com/v1beta/models/"
-                        + model
-                        + ":generateContent?key="
-                        + java.net.URLEncoder.encode(kunci, "UTF-8");
+                String base = rapikan(setelan.optString("geminiBaseUrl"), "https://generativelanguage.googleapis.com/v1beta");
+                if (kunci.isEmpty() || model.isEmpty() || base.isEmpty()) return;
+                String url = base + "/models/" + model + ":generateContent?key=" + java.net.URLEncoder.encode(kunci, "UTF-8");
                 JSONObject body = new JSONObject()
                         .put("contents", new JSONArray().put(new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", prompt)))));
                 Map<String, String> headers = new HashMap<>();
                 headers.put("Content-Type", "application/json");
+                headers.put("Authorization", "Bearer " + kunci);
+                headers.put("x-goog-api-key", kunci);
                 JSONObject jawab = HttpKlien.kirim(url, "POST", headers, body.toString(), 25000);
-                if (!jawab.optBoolean("ok")) return;
-                JSONObject json = new JSONObject(jawab.optString("body"));
-                catatan = json.optJSONArray("candidates")
-                        .optJSONObject(0)
-                        .optJSONObject("content")
-                        .optJSONArray("parts")
-                        .optJSONObject(0)
-                        .optString("text");
+                if (!jawab.optBoolean("ok")) {
+                    JSONObject bodyOpenAi = new JSONObject()
+                            .put("model", model)
+                            .put(
+                                    "messages",
+                                    new JSONArray()
+                                            .put(new JSONObject().put("role", "system").put("content", "Balas hanya ringkasan data yang diberikan."))
+                                            .put(new JSONObject().put("role", "user").put("content", prompt)));
+                    jawab = HttpKlien.kirim(base + "/chat/completions", "POST", headers, bodyOpenAi.toString(), 25000);
+                    if (!jawab.optBoolean("ok")) return;
+                    JSONObject jsonOpenAi = new JSONObject(jawab.optString("body"));
+                    catatan = jsonOpenAi.optJSONArray("choices").optJSONObject(0).optJSONObject("message").optString("content");
+                } else {
+                    JSONObject json = new JSONObject(jawab.optString("body"));
+                    catatan = json.optJSONArray("candidates")
+                            .optJSONObject(0)
+                            .optJSONObject("content")
+                            .optJSONArray("parts")
+                            .optJSONObject(0)
+                            .optString("text");
+                }
             } else {
                 boolean custom = "custom".equals(provider);
                 String base = rapikan(custom ? setelan.optString("customBaseUrl") : setelan.optString("openaiBaseUrl"), custom ? "" : "https://api.openai.com/v1");
