@@ -18,7 +18,7 @@ Pengguna menempel kunci API sendiri di HP. Source ini tidak berisi kunci API ata
 
 Otomatis menjalankan analisa sendiri, termasuk di latar belakang jika saklar latar menyala. Saat notifikasi rencana statis Analisis Pasar AI muncul, analisa langsung jalan tanpa menunggu jeda 2 menit. Manual hanya menganalisa saat tombol ditekan.
 
-Analisa hanya dari data MCP. Untuk setiap koin yang sedang punya sinyal, pendamping meminta `nilai_sinyal` dan membuat rencana statis hanya jika MCP mengembalikan entry, SL, dan TP1 dengan R:R ke TP1 minimal 1,80. Jika data kurang, rencana tidak dibuat. Tab Rencana Analisis Pasar AI belum membaca rencana pendamping.
+Analisa hanya dari data MCP. Untuk setiap koin yang sedang punya sinyal, pendamping meminta `nilai_sinyal` dan membuat rencana statis hanya jika MCP mengembalikan entry, SL, TP1, TP2, dan TP3 dengan R:R ke TP1 minimal 1,80. Jika data kurang, rencana tidak dibuat. Rencana yang lolos dikirim ke `POST /titip-pendamping/<id>`, bukan ke `POST /titip/<id>`. Jika jalur itu masih 404, rencana tetap tampil di pendamping dan belum dianggap terkirim.
 
 Tempel URL MCP lengkap dari Pengaturan Analisis Pasar AI (`/mcp/<id>`) supaya pendamping membaca titipan perangkat itu. Tanpa URL itu, data tidak dikarang.
 
@@ -33,4 +33,4 @@ bash scripts/build-apk.sh
 node scripts/uji-muat-model.mjs
 ```
 
-Keluaran: `ai-pendamping-pasar/build/ai-pendamping-pasar-v1.0.5.apk`.
+Keluaran: `ai-pendamping-pasar/build/ai-pendamping-pasar-v1.0.6.apk`.

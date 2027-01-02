@@ -337,7 +337,7 @@
       const init = await panggilMcp(uraian.urlLengkap, "initialize", {
         protocolVersion: "2024-11-05",
         capabilities: {},
-        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.5" },
+        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.6" },
       }, 1);
       if (!init?.result) throw new Error("MCP tidak menjawab initialize.");
       $("pesanMcp").className = "pesan ok";
@@ -396,7 +396,7 @@
       await panggilMcp(uraian.urlLengkap, "initialize", {
         protocolVersion: "2024-11-05",
         capabilities: {},
-        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.5" },
+        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.6" },
       }, 1);
       const rencanaTeks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", { name: "daftar_rencana", arguments: {} }, 2));
       const sinyalTeks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", { name: "daftar_sinyal", arguments: {} }, 3));
@@ -433,15 +433,37 @@
         hasil.push(strategi);
         if (strategi.status === "layak" && strategi.rencana) rencanaStatis.push(strategi.rencana);
       }
+      const titip = await titipRencanaPendamping(uraian, rencanaStatis);
+      const pesanAnalisa = sinyal.length
+        ? `${rencanaStatis.length} rencana statis dari sinyal MCP. R:R ke TP1 minimal 1,80.`
+        : "Tidak ada sinyal MCP yang sedang aktif. Rencana tidak dibuat.";
       gambarHasil({
         hasil,
         rencanaStatis,
-        pesan: sinyal.length
-          ? `${rencanaStatis.length} rencana statis dari sinyal MCP. R:R ke TP1 minimal 1,80.`
-          : "Tidak ada sinyal MCP yang sedang aktif. Rencana tidak dibuat.",
+        titipPendamping: titip,
+        pesan: `${pesanAnalisa} ${titip.pesan}`,
       });
     } catch (err) {
       gambarHasil({ hasil: [], pesan: err instanceof Error ? err.message : "Analisa MCP gagal." });
+    }
+  }
+
+  async function titipRencanaPendamping(uraian, rencanaStatis) {
+    const url = inti.urlTitipPendamping(uraian);
+    if (!url || url.includes("/titip/") && !url.includes("/titip-pendamping/")) {
+      return { ok: false, hidup: false, pesan: "URL titip pendamping tidak sah. Rencana tidak dikirim ke /titip." };
+    }
+    try {
+      const jawab = await http({
+        url,
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ rencana: rencanaStatis, rencanaStatis }),
+      });
+      return { ...inti.pesanTitipPendamping(jawab.status || 200, inti.parseJsonAman(jawab.body)), url };
+    } catch (err) {
+      const status = err && err.status ? err.status : 0;
+      return { ...inti.pesanTitipPendamping(status, null), url };
     }
   }
 
@@ -511,7 +533,7 @@
     if (nativeAda() && typeof window.PendampingNative.versiAplikasi === "function") {
       return inti.parseJsonAman(window.PendampingNative.versiAplikasi()) || { versionName: "", versionCode: 0 };
     }
-    return { versionName: "1.0.5", versionCode: 6 };
+    return { versionName: "1.0.6", versionCode: 7 };
   }
 
   function tampilkanVersi() {

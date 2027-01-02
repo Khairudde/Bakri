@@ -115,6 +115,37 @@
     return [];
   }
 
+  function urlTitipPendamping(uraian) {
+    if (!uraian || !uraian.ok || !uraian.id || !uraian.basis) return "";
+    return `${uraian.basis}/titip-pendamping/${uraian.id}`;
+  }
+
+  function pesanTitipPendamping(status, body) {
+    if (status === 404) {
+      return {
+        ok: false,
+        hidup: false,
+        pesan: "Jalur /titip-pendamping belum hidup (HTTP 404). Rencana tetap di pendamping dan belum terkirim.",
+      };
+    }
+    if (!(status >= 200 && status < 300)) {
+      return {
+        ok: false,
+        hidup: status > 0,
+        pesan: `Titip rencana pendamping gagal. HTTP ${status || 0}.`,
+      };
+    }
+    const diterima = Number(body && body.diterima);
+    return {
+      ok: true,
+      hidup: true,
+      diterima: Number.isFinite(diterima) ? diterima : null,
+      pesan: Number.isFinite(diterima)
+        ? `Rencana lolos dikirim ke /titip-pendamping. Diterima ${diterima}.`
+        : "Rencana lolos dikirim ke /titip-pendamping.",
+    };
+  }
+
   function masaBerlakuMs(metode) {
     if (metode === "scalping") return 36e5;
     if (metode === "swing") return 6048e5;
@@ -157,6 +188,8 @@
     const entry = angka(vonis.entry);
     const sl = angka(vonis.stopLoss);
     const tp1 = angka(vonis.takeProfit1);
+    const tp2 = angka(vonis.takeProfit2);
+    const tp3 = angka(vonis.takeProfit3);
     let rr = angka(vonis.riskReward);
     if (rr <= 0 && entry > 0 && sl > 0 && tp1 > 0 && Math.abs(entry - sl) > 0) {
       rr = Math.abs(tp1 - entry) / Math.abs(entry - sl);
@@ -168,7 +201,7 @@
       takeProfit1: tp1 > 0 ? tp1 : null,
       riskReward: rr > 0 ? rr : null,
     };
-    if (!(entry > 0 && sl > 0 && tp1 > 0)) {
+    if (!(entry > 0 && sl > 0 && tp1 > 0 && tp2 > 0 && tp3 > 0)) {
       return { ...level, status: "dilewati", alasan: "Data MCP kurang. Rencana tidak dibuat." };
     }
     if (rr + 1e-8 < 1.8) {
@@ -177,6 +210,12 @@
     const side = String(vonis.side || "");
     if (side !== "long" && side !== "short") {
       return { ...level, status: "dilewati", alasan: "Sisi rencana tidak ada di data MCP. Rencana tidak dibuat." };
+    }
+    const urut = side === "short"
+      ? tp3 < tp2 && tp2 < tp1 && tp1 < entry && sl > entry
+      : tp3 > tp2 && tp2 > tp1 && tp1 > entry && sl < entry;
+    if (!urut) {
+      return { ...level, status: "dilewati", alasan: "Level MCP tidak tersusun rapi. Rencana tidak dibuat." };
     }
     const sekarang = Date.now();
     const rencana = {
@@ -192,13 +231,13 @@
       entry,
       stopLoss: sl,
       takeProfit1: tp1,
+      takeProfit2: tp2,
+      takeProfit3: tp3,
       riskReward: rr,
       lockedAt: sekarang,
       expiresAt: sekarang + masaBerlakuMs(metode),
       alasan: vonis.alasan || "Level dari candle MCP.",
     };
-    if (angka(vonis.takeProfit2) > 0) rencana.takeProfit2 = angka(vonis.takeProfit2);
-    if (angka(vonis.takeProfit3) > 0) rencana.takeProfit3 = angka(vonis.takeProfit3);
     return {
       ...level,
       status: "layak",
@@ -307,6 +346,8 @@
     susunHasilAnalisa,
     strategiDariVonis,
     masaBerlakuMs,
+    urlTitipPendamping,
+    pesanTitipPendamping,
   };
 
   if (typeof module !== "undefined" && module.exports) {

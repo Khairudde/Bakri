@@ -117,12 +117,28 @@ async function ujiInti() {
       entry: 100,
       stopLoss: 95,
       takeProfit1: 110,
+      takeProfit2: 115,
+      takeProfit3: 120,
       riskReward: 2,
       alasan: "Level dari candle MCP.",
     },
   );
   if (strategi.status !== "layak" || !strategi.rencana || strategi.rencana.riskReward < 1.8) {
     throw new Error("strategi MCP yang layak harus menjadi rencana statis");
+  }
+  if (strategi.rencana.takeProfit2 !== 115 || strategi.rencana.takeProfit3 !== 120) {
+    throw new Error("rencana lolos harus membawa TP2 dan TP3 dari MCP");
+  }
+  const urlTitip = inti.urlTitipPendamping({ ok: true, basis: "https://pasar-siaga.apps.grok.bot", id: "abcdefghijklmnop" });
+  if (urlTitip !== "https://pasar-siaga.apps.grok.bot/titip-pendamping/abcdefghijklmnop") {
+    throw new Error("URL titip pendamping salah: " + urlTitip);
+  }
+  if (urlTitip.includes("/titip/") && !urlTitip.includes("/titip-pendamping/")) {
+    throw new Error("pendamping tidak boleh memakai POST /titip");
+  }
+  const belumHidup = inti.pesanTitipPendamping(404, { error: "tidak_ada" });
+  if (belumHidup.ok || belumHidup.hidup || !belumHidup.pesan.includes("404")) {
+    throw new Error("HTTP 404 tidak boleh dianggap jalur hidup");
   }
   const tolakStrategi = inti.strategiDariVonis(
     { symbol: "ETH/USD", method: "intraday", bias: "SELL" },

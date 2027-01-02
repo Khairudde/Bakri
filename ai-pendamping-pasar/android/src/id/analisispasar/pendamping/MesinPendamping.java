@@ -53,7 +53,7 @@ final class MesinPendamping {
             rpc(uraian.urlLengkap, "initialize", new JSONObject()
                     .put("protocolVersion", "2024-11-05")
                     .put("capabilities", new JSONObject())
-                    .put("clientInfo", new JSONObject().put("name", "ai-pendamping-pasar").put("version", "1.0.5")), 1);
+                    .put("clientInfo", new JSONObject().put("name", "ai-pendamping-pasar").put("version", "1.0.6")), 1);
             if (Thread.currentThread().isInterrupted()) return gagal("Analisa dihentikan.");
             String rencanaTeks = teksAlat(rpcAlat(uraian.urlLengkap, "daftar_rencana", 2));
             if (Thread.currentThread().isInterrupted()) return gagal("Analisa dihentikan.");
@@ -89,11 +89,12 @@ final class MesinPendamping {
             hasil.put("waktu", System.currentTimeMillis());
             hasil.put("hasil", baris);
             hasil.put("rencanaStatis", rencanaStatis);
-            hasil.put(
-                    "pesan",
-                    sinyal.length() == 0
-                            ? "Tidak ada sinyal MCP yang sedang aktif. Rencana tidak dibuat."
-                            : rencanaStatis.length() + " rencana statis dari sinyal MCP. R:R ke TP1 minimal 1,80.");
+            JSONObject titip = titipRencanaPendamping(uraian, rencanaStatis);
+            hasil.put("titipPendamping", titip);
+            String pesanAnalisa = sinyal.length() == 0
+                    ? "Tidak ada sinyal MCP yang sedang aktif. Rencana tidak dibuat."
+                    : rencanaStatis.length() + " rencana statis dari sinyal MCP. R:R ke TP1 minimal 1,80.";
+            hasil.put("pesan", pesanAnalisa + " " + titip.optString("pesan"));
             if (baris.length() > 0) {
                 ringkasDenganAi(setelan, hasil);
             }
@@ -215,6 +216,8 @@ final class MesinPendamping {
         double entry = vonis.optDouble("entry", 0);
         double sl = vonis.optDouble("stopLoss", 0);
         double tp1 = vonis.optDouble("takeProfit1", 0);
+        double tp2 = vonis.optDouble("takeProfit2", 0);
+        double tp3 = vonis.optDouble("takeProfit3", 0);
         double rr = vonis.optDouble("riskReward", 0);
         if (rr <= 0 && entry > 0 && sl > 0 && tp1 > 0 && Math.abs(entry - sl) > 0) {
             rr = Math.abs(tp1 - entry) / Math.abs(entry - sl);
@@ -223,7 +226,7 @@ final class MesinPendamping {
         baris.put("stopLoss", sl > 0 ? sl : JSONObject.NULL);
         baris.put("takeProfit1", tp1 > 0 ? tp1 : JSONObject.NULL);
         baris.put("riskReward", rr > 0 ? rr : JSONObject.NULL);
-        if (!(entry > 0 && sl > 0 && tp1 > 0)) {
+        if (!(entry > 0 && sl > 0 && tp1 > 0 && tp2 > 0 && tp3 > 0)) {
             baris.put("status", "dilewati");
             baris.put("alasan", "Data MCP kurang. Rencana tidak dibuat.");
             return baris;
@@ -237,6 +240,14 @@ final class MesinPendamping {
         if (!"long".equals(side) && !"short".equals(side)) {
             baris.put("status", "dilewati");
             baris.put("alasan", "Sisi rencana tidak ada di data MCP. Rencana tidak dibuat.");
+            return baris;
+        }
+        boolean urut = "short".equals(side)
+                ? tp3 < tp2 && tp2 < tp1 && tp1 < entry && sl > entry
+                : tp3 > tp2 && tp2 > tp1 && tp1 > entry && sl < entry;
+        if (!urut) {
+            baris.put("status", "dilewati");
+            baris.put("alasan", "Level MCP tidak tersusun rapi. Rencana tidak dibuat.");
             return baris;
         }
         long sekarang = System.currentTimeMillis();
@@ -253,8 +264,8 @@ final class MesinPendamping {
         rencana.put("entry", entry);
         rencana.put("stopLoss", sl);
         rencana.put("takeProfit1", tp1);
-        if (vonis.optDouble("takeProfit2", 0) > 0) rencana.put("takeProfit2", vonis.optDouble("takeProfit2"));
-        if (vonis.optDouble("takeProfit3", 0) > 0) rencana.put("takeProfit3", vonis.optDouble("takeProfit3"));
+        rencana.put("takeProfit2", tp2);
+        rencana.put("takeProfit3", tp3);
         rencana.put("riskReward", rr);
         rencana.put("lockedAt", sekarang);
         rencana.put("expiresAt", sekarang + masaBerlakuMs(metode));
@@ -263,6 +274,50 @@ final class MesinPendamping {
         baris.put("alasan", "Rencana statis dari sinyal MCP. R:R ke TP1 minimal 1,80.");
         baris.put("rencana", rencana);
         return baris;
+    }
+
+    private static JSONObject titipRencanaPendamping(UraianMcp uraian, JSONArray rencanaStatis) {
+        JSONObject titip = new JSONObject();
+        String url = uraian.basis + "/titip-pendamping/" + uraian.id;
+        try {
+            titip.put("url", url);
+            titip.put("jumlah", rencanaStatis.length());
+            JSONObject body = new JSONObject();
+            body.put("rencana", rencanaStatis);
+            body.put("rencanaStatis", rencanaStatis);
+            Map<String, String> headers = new HashMap<>();
+            headers.put("Content-Type", "application/json");
+            headers.put("Accept", "application/json");
+            JSONObject jawab = HttpKlien.kirim(url, "POST", headers, body.toString(), 20000);
+            int status = jawab.optInt("status", 0);
+            titip.put("status", status);
+            if (status == 404) {
+                titip.put("ok", false);
+                titip.put("hidup", false);
+                titip.put("pesan", "Jalur /titip-pendamping belum hidup (HTTP 404). Rencana tetap di pendamping dan belum terkirim.");
+                return titip;
+            }
+            if (!jawab.optBoolean("ok")) {
+                titip.put("ok", false);
+                titip.put("hidup", status > 0);
+                titip.put("pesan", "Titip rencana pendamping gagal. " + jawab.optString("pesan", "HTTP " + status));
+                return titip;
+            }
+            titip.put("ok", true);
+            titip.put("hidup", true);
+            JSONObject isi = new JSONObject(jawab.optString("body", "{}"));
+            titip.put("diterima", isi.optInt("diterima", rencanaStatis.length()));
+            titip.put("pesan", "Rencana lolos dikirim ke /titip-pendamping. Diterima " + titip.optInt("diterima") + ".");
+            return titip;
+        } catch (Exception e) {
+            try {
+                titip.put("ok", false);
+                titip.put("hidup", false);
+                titip.put("pesan", "Titip rencana pendamping gagal. Rencana tetap di pendamping.");
+            } catch (Exception ignored) {
+            }
+            return titip;
+        }
     }
 
     private static JSONObject rpcAlatArgs(String url, String nama, JSONObject args, int id) throws Exception {
