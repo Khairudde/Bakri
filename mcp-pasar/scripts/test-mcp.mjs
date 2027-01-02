@@ -53,7 +53,7 @@ try {
   }
   const listed = await rpc("tools/list", {}, 2);
   const names = (listed.result?.tools || []).map((tool) => tool.name);
-  for (const need of ["daftar_sinyal", "daftar_rencana", "baca_sinyal", "baca_rencana", "daftar_koin_broker", "harga_live", "nilai_sinyal"]) {
+  for (const need of ["daftar_sinyal", "daftar_rencana", "baca_sinyal", "baca_rencana", "daftar_koin_broker", "harga_live", "nilai_sinyal", "daftar_analisa_siaga"]) {
     if (!names.includes(need)) throw new Error(`alat ${need} hilang`);
   }
   const sinyal = await rpc("tools/call", { name: "baca_sinyal", arguments: { symbol: "BTC/USD" } }, 3);
@@ -66,9 +66,13 @@ try {
   }
   const broker = await rpc("tools/call", { name: "daftar_koin_broker", arguments: {} }, 5);
   if (!String(broker.result?.content?.[0]?.text || "").includes("ETH/USD")) throw new Error("daftar broker gagal");
-  const nilai = await rpc("tools/call", { name: "nilai_sinyal", arguments: { symbol: "ETH/USD", bias: "BUY", livePrice: 20 } }, 6);
-  if (!String(nilai.result?.content?.[0]?.text || "").includes("\"jebakan\":false") && !String(nilai.result?.content?.[0]?.text || "").includes('"jebakan":false')) {
-    throw new Error("nilai_sinyal ETH gagal: " + nilai.result?.content?.[0]?.text);
+  const nilai = await rpc("tools/call", { name: "nilai_sinyal", arguments: { symbol: "ETH/USD", bias: "BUY", method: "intraday" } }, 6);
+  const teksNilai = String(nilai.result?.content?.[0]?.text || "");
+  if (!teksNilai.includes("jebakan") || !teksNilai.includes("alasan")) {
+    throw new Error("nilai_sinyal ETH gagal: " + teksNilai);
+  }
+  if (teksNilai.includes('"jebakan":false') && !teksNilai.includes("riskReward")) {
+    throw new Error("rencana tanpa R:R");
   }
   const luar = await rpc("tools/call", { name: "nilai_sinyal", arguments: { symbol: "DOGE/USD", bias: "BUY", livePrice: 1 } }, 7);
   if (!String(luar.result?.content?.[0]?.text || "").includes("jebakan")) throw new Error("koin di luar broker harus ditahan");
