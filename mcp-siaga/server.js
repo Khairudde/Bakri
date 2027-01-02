@@ -12,6 +12,7 @@ const SIAGA_KOIN = 8;
 let siagaJalan = false;
 let siagaTerakhir = null;
 let siagaPutaran = 0;
+let siagaGalat = null;
 const kursorSiaga = new Map();
 
 function cors(extra = {}) {
@@ -377,12 +378,14 @@ async function tangani(req, res) {
   }
 
   if (pathname === "/sehat") {
+    const status = await siagaJikaPerlu();
     send(res, 200, {
       ok: true,
       nama: "mcp-jarak-jauh",
       siaga: true,
-      siagaTerakhir,
-      siagaPutaran,
+      siagaTerakhir: status.siagaTerakhir,
+      siagaPutaran: status.siagaPutaran,
+      siagaGalat: status.siagaGalat,
     });
     return;
   }
@@ -513,11 +516,50 @@ async function putaranSiaga() {
     }
     siagaPutaran += 1;
     siagaTerakhir = new Date().toISOString();
+    siagaGalat = null;
+    await sql(
+      `insert into siaga_status (id, putaran, galat, updated_at)
+       values ('utama', $1, null, now())
+       on conflict (id) do update set putaran = excluded.putaran, galat = null, updated_at = now()`,
+      [siagaPutaran],
+    );
   } catch (error) {
-    console.log("siaga gagal", error?.message || error);
+    siagaGalat = String(error?.message || error).slice(0, 240);
+    console.log("siaga gagal", siagaGalat);
+    try {
+      await sql(
+        `insert into siaga_status (id, putaran, galat, updated_at)
+         values ('utama', $1, $2, now())
+         on conflict (id) do update set galat = excluded.galat, updated_at = now()`,
+        [siagaPutaran, siagaGalat],
+      );
+    } catch {}
   } finally {
     siagaJalan = false;
   }
+}
+
+async function statusSiaga() {
+  try {
+    const rows = await sql("select putaran, galat, updated_at from siaga_status where id = 'utama'");
+    if (rows.length) {
+      return {
+        siagaPutaran: Number(rows[0].putaran) || siagaPutaran,
+        siagaTerakhir: rows[0].updated_at ? new Date(rows[0].updated_at).toISOString() : siagaTerakhir,
+        siagaGalat: rows[0].galat || siagaGalat,
+      };
+    }
+  } catch (error) {
+    siagaGalat = String(error?.message || error).slice(0, 240);
+  }
+  return { siagaPutaran, siagaTerakhir, siagaGalat };
+}
+
+async function siagaJikaPerlu() {
+  const status = await statusSiaga();
+  const umur = status.siagaTerakhir ? Date.now() - Date.parse(status.siagaTerakhir) : Infinity;
+  if (!Number.isFinite(umur) || umur >= SIAGA_MS) await putaranSiaga();
+  return statusSiaga();
 }
 
 server.listen(PORT, "0.0.0.0", () => {
