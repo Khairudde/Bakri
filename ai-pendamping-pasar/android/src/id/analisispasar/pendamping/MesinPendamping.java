@@ -21,12 +21,18 @@ final class MesinPendamping {
             if (uraian.id.isEmpty()) {
                 return gagal("URL MCP lengkap /mcp/id belum diisi. Analisa tidak dikarang.");
             }
+            if (Thread.currentThread().isInterrupted()) {
+                return gagal("Analisa dihentikan.");
+            }
             rpc(uraian.urlLengkap, "initialize", new JSONObject()
                     .put("protocolVersion", "2024-11-05")
                     .put("capabilities", new JSONObject())
-                    .put("clientInfo", new JSONObject().put("name", "ai-pendamping-pasar").put("version", "1.0.2")), 1);
+                    .put("clientInfo", new JSONObject().put("name", "ai-pendamping-pasar").put("version", "1.0.3")), 1);
+            if (Thread.currentThread().isInterrupted()) return gagal("Analisa dihentikan.");
             String rencanaTeks = teksAlat(rpcAlat(uraian.urlLengkap, "daftar_rencana", 2));
+            if (Thread.currentThread().isInterrupted()) return gagal("Analisa dihentikan.");
             String sinyalTeks = teksAlat(rpcAlat(uraian.urlLengkap, "daftar_sinyal", 3));
+            if (Thread.currentThread().isInterrupted()) return gagal("Analisa dihentikan.");
             String siagaTeks = teksAlat(rpcAlat(uraian.urlLengkap, "daftar_analisa_siaga", 4));
             boolean adaTitipan = !(rencanaTeks + " " + sinyalTeks).contains("Belum ada titipan");
             JSONArray sumber = new JSONArray();

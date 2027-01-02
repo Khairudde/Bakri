@@ -24,6 +24,7 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(true);
         webView.setWebViewClient(new WebViewClient());
         webView.addJavascriptInterface(new JembatanApp(this), "PendampingNative");
+        webView.setBackgroundColor(0xFF070B12);
         webView.loadUrl("file:///android_asset/www/index.html");
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -69,8 +70,26 @@ public class MainActivity extends Activity {
             } else {
                 startService(intent);
             }
-        } else {
-            stopService(intent);
+            return;
+        }
+        AnalisaLatarService.mintaBerhenti();
+        stopService(intent);
+    }
+
+    void kirimKeLayar(final String skrip) {
+        runOnUiThread(new KirimKeLayar(skrip));
+    }
+
+    private final class KirimKeLayar implements Runnable {
+        private final String skrip;
+
+        KirimKeLayar(String skrip) {
+            this.skrip = skrip;
+        }
+
+        @Override
+        public void run() {
+            if (webView != null) webView.evaluateJavascript(skrip, null);
         }
     }
 

@@ -18,11 +18,22 @@ public class AnalisaLatarService extends Service {
     private static final long JEDA_MS = 120_000L;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private PowerManager.WakeLock wakeLock;
+    private volatile boolean berjalan;
     private final Runnable putaran = new PutaranAnalisa();
+
+    static void mintaBerhenti() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                HttpKlien.batalkanSemua();
+            }
+        }, "hentikan-jaringan-latar").start();
+    }
 
     private final class PutaranAnalisa implements Runnable {
         @Override
         public void run() {
+            if (!berjalan) return;
             new Thread(new JalankanAnalisa(), "analisa-pendamping").start();
             handler.postDelayed(this, JEDA_MS);
         }
@@ -31,6 +42,7 @@ public class AnalisaLatarService extends Service {
     private final class JalankanAnalisa implements Runnable {
         @Override
         public void run() {
+            if (!berjalan) return;
             MesinPendamping.jalankan(AnalisaLatarService.this);
         }
     }
@@ -38,6 +50,7 @@ public class AnalisaLatarService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        berjalan = true;
         buatKanal();
         startForeground(NOTIF_ID, notifikasi());
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
@@ -60,8 +73,15 @@ public class AnalisaLatarService extends Service {
 
     @Override
     public void onDestroy() {
+        berjalan = false;
         handler.removeCallbacks(putaran);
+        mintaBerhenti();
         if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+        if (Build.VERSION.SDK_INT >= 24) {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+        } else {
+            stopForeground(true);
+        }
         super.onDestroy();
     }
 

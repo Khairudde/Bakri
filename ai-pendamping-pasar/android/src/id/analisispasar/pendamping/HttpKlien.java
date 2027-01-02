@@ -7,42 +7,64 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import org.json.JSONObject;
 
 final class HttpKlien {
+    private static final Set<HttpURLConnection> AKTIF = ConcurrentHashMap.newKeySet();
+
     private HttpKlien() {}
+
+    static void batalkanSemua() {
+        for (HttpURLConnection conn : AKTIF) {
+            try {
+                conn.disconnect();
+            } catch (Exception ignored) {
+            }
+        }
+        AKTIF.clear();
+    }
 
     static JSONObject kirim(String url, String method, Map<String, String> headers, String body, int timeoutMs)
             throws Exception {
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-        conn.setConnectTimeout(timeoutMs);
-        conn.setReadTimeout(timeoutMs);
-        conn.setRequestMethod(method);
-        conn.setInstanceFollowRedirects(true);
-        if (headers != null) {
-            for (Map.Entry<String, String> entry : headers.entrySet()) {
-                conn.setRequestProperty(entry.getKey(), entry.getValue());
+        AKTIF.add(conn);
+        try {
+            conn.setConnectTimeout(timeoutMs);
+            conn.setReadTimeout(timeoutMs);
+            conn.setRequestMethod(method);
+            conn.setInstanceFollowRedirects(true);
+            if (headers != null) {
+                for (Map.Entry<String, String> entry : headers.entrySet()) {
+                    conn.setRequestProperty(entry.getKey(), entry.getValue());
+                }
+            }
+            if (body != null) {
+                conn.setDoOutput(true);
+                byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+                try (OutputStream out = conn.getOutputStream()) {
+                    out.write(bytes);
+                }
+            }
+            int status = conn.getResponseCode();
+            InputStream stream = status >= 400 ? conn.getErrorStream() : conn.getInputStream();
+            String teks = baca(stream);
+            JSONObject hasil = new JSONObject();
+            hasil.put("status", status);
+            hasil.put("body", teks);
+            hasil.put("ok", status >= 200 && status < 300);
+            if (status < 200 || status >= 300) {
+                hasil.put("pesan", pesanHttp(status, teks));
+            }
+            return hasil;
+        } finally {
+            AKTIF.remove(conn);
+            try {
+                conn.disconnect();
+            } catch (Exception ignored) {
             }
         }
-        if (body != null) {
-            conn.setDoOutput(true);
-            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
-            try (OutputStream out = conn.getOutputStream()) {
-                out.write(bytes);
-            }
-        }
-        int status = conn.getResponseCode();
-        InputStream stream = status >= 400 ? conn.getErrorStream() : conn.getInputStream();
-        String teks = baca(stream);
-        conn.disconnect();
-        JSONObject hasil = new JSONObject();
-        hasil.put("status", status);
-        hasil.put("body", teks);
-        hasil.put("ok", status >= 200 && status < 300);
-        if (status < 200 || status >= 300) {
-            hasil.put("pesan", pesanHttp(status, teks));
-        }
-        return hasil;
     }
 
     private static String pesanHttp(int status, String body) {
@@ -71,5 +93,9 @@ final class HttpKlien {
         }
         stream.close();
         return out.toString(StandardCharsets.UTF_8.name());
+    }
+
+    static void lepas(HttpURLConnection conn) {
+        if (conn != null) AKTIF.remove(conn);
     }
 }

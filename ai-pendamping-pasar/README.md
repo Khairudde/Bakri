@@ -33,4 +33,4 @@ bash scripts/build-apk.sh
 node scripts/uji-muat-model.mjs
 ```
 
-Keluaran: `ai-pendamping-pasar/build/ai-pendamping-pasar-v1.0.2.apk`.
+Keluaran: `ai-pendamping-pasar/build/ai-pendamping-pasar-v1.0.3.apk`.

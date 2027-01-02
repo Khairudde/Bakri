@@ -18,9 +18,43 @@
     }
   }
 
+  let nomorJembatan = 0;
+  const tungguJembatan = {};
+  window.PendampingJembatan = {
+    selesai(id, teks) {
+      const selesai = tungguJembatan[id];
+      if (!selesai) return;
+      delete tungguJembatan[id];
+      selesai(teks);
+    },
+  };
+
+  function panggilNative(nama, argumen) {
+    return new Promise((resolve, reject) => {
+      const id = String(++nomorJembatan);
+      const batas = setTimeout(() => {
+        if (!tungguJembatan[id]) return;
+        delete tungguJembatan[id];
+        reject(new Error("Permintaan terlalu lama. Layar tetap bisa dipakai."));
+      }, 45000);
+      tungguJembatan[id] = (teks) => {
+        clearTimeout(batas);
+        resolve(teks);
+      };
+      try {
+        if (argumen === undefined) window.PendampingNative[nama](id);
+        else window.PendampingNative[nama](id, argumen);
+      } catch (err) {
+        clearTimeout(batas);
+        delete tungguJembatan[id];
+        reject(err);
+      }
+    });
+  }
+
   async function http(permintaan) {
-    if (nativeAda() && typeof window.PendampingNative.http === "function") {
-      const mentah = window.PendampingNative.http(JSON.stringify(permintaan));
+    if (nativeAda() && typeof window.PendampingNative.httpAsync === "function") {
+      const mentah = await panggilNative("httpAsync", JSON.stringify(permintaan));
       const hasil = inti.parseJsonAman(mentah) || {};
       if (!hasil.ok) {
         const err = new Error(hasil.pesan || "Permintaan gagal.");
@@ -283,6 +317,7 @@
   async function tesMcp() {
     const p = simpan();
     $("pesanMcp").className = "pesan";
+    $("pesanMcp").textContent = "Menguji MCP…";
     const uraian = inti.uraikanMcp(p.mcpUrl);
     if (!uraian.ok) {
       $("pesanMcp").className = "pesan gagal";
@@ -302,7 +337,7 @@
       const init = await panggilMcp(uraian.urlLengkap, "initialize", {
         protocolVersion: "2024-11-05",
         capabilities: {},
-        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.2" },
+        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.3" },
       }, 1);
       if (!init?.result) throw new Error("MCP tidak menjawab initialize.");
       $("pesanMcp").className = "pesan ok";
@@ -338,9 +373,13 @@
 
   async function jalankanAnalisa() {
     simpan();
-    if (nativeAda() && typeof window.PendampingNative.jalankanAnalisa === "function") {
-      const mentah = window.PendampingNative.jalankanAnalisa();
-      gambarHasil(inti.parseJsonAman(mentah) || {});
+    if (nativeAda() && typeof window.PendampingNative.jalankanAnalisaAsync === "function") {
+      try {
+        const mentah = await panggilNative("jalankanAnalisaAsync");
+        gambarHasil(inti.parseJsonAman(mentah) || {});
+      } catch (err) {
+        gambarHasil({ hasil: [], pesan: err instanceof Error ? err.message : "Analisa MCP gagal." });
+      }
       return;
     }
     const p = pengaturanDariLayar();
@@ -353,7 +392,7 @@
       await panggilMcp(uraian.urlLengkap, "initialize", {
         protocolVersion: "2024-11-05",
         capabilities: {},
-        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.2" },
+        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.3" },
       }, 1);
       const rencanaTeks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", { name: "daftar_rencana", arguments: {} }, 2));
       const sinyalTeks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", { name: "daftar_sinyal", arguments: {} }, 3));
@@ -425,7 +464,7 @@
     if (nativeAda() && typeof window.PendampingNative.versiAplikasi === "function") {
       return inti.parseJsonAman(window.PendampingNative.versiAplikasi()) || { versionName: "", versionCode: 0 };
     }
-    return { versionName: "1.0.2", versionCode: 3 };
+    return { versionName: "1.0.3", versionCode: 4 };
   }
 
   function tampilkanVersi() {
@@ -518,9 +557,9 @@
     }
   });
   $("latarAktif").addEventListener("change", () => {
+    perbaruiStatusLatar();
     simpan();
     terapkanLatar();
-    perbaruiStatusLatar();
   });
   document.querySelectorAll("[data-lihat]").forEach((tombol) => {
     tombol.addEventListener("click", () => {

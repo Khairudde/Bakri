@@ -32,7 +32,31 @@ public class JembatanApp {
     }
 
     @JavascriptInterface
-    public String http(String permintaanJson) {
+    public void httpAsync(final String id, final String permintaanJson) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                kirimHasil(id, jalankanHttp(permintaanJson));
+            }
+        }, "jembatan-http").start();
+    }
+
+    @JavascriptInterface
+    public void jalankanAnalisaAsync(final String id) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                kirimHasil(id, MesinPendamping.jalankan(context).toString());
+            }
+        }, "jembatan-analisa").start();
+    }
+
+    @JavascriptInterface
+    public void setLatar(boolean aktif) {
+        activity.terapkanLatarDariJembatan(aktif);
+    }
+
+    private String jalankanHttp(String permintaanJson) {
         try {
             JSONObject permintaan = new JSONObject(permintaanJson);
             String url = permintaan.optString("url");
@@ -61,14 +85,11 @@ public class JembatanApp {
         }
     }
 
-    @JavascriptInterface
-    public String jalankanAnalisa() {
-        return MesinPendamping.jalankan(context).toString();
-    }
-
-    @JavascriptInterface
-    public void setLatar(boolean aktif) {
-        activity.terapkanLatarDariJembatan(aktif);
+    private void kirimHasil(String id, String json) {
+        String amanId = JSONObject.quote(id == null ? "" : id);
+        String amanJson = JSONObject.quote(json == null ? "{}" : json);
+        activity.kirimKeLayar(
+                "window.PendampingJembatan&&window.PendampingJembatan.selesai(" + amanId + "," + amanJson + ")");
     }
 
     @JavascriptInterface

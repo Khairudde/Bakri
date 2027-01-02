@@ -1,6 +1,6 @@
 {
-  "versionName": "1.0.2",
-  "versionCode": 3,
-  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/apk-pendamping-ai-0685/unduh/ai-pendamping-pasar-v1.0.2.apk",
-  "catatan": "Setiap penyedia punya Base URL dan kunci API sendiri. Tombol Update mengecek versi ini, mengunduh, lalu memasang di dalam aplikasi. Tanda tangan sama dengan v1.0.0 dan v1.0.1. Pasang di atas versi lama. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
+  "versionName": "1.0.3",
+  "versionCode": 4,
+  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/apk-pendamping-ai-0685/unduh/ai-pendamping-pasar-v1.0.3.apk",
+  "catatan": "Perbaikan macet saat Tes MCP atau saklar latar belakang. Jaringan tidak lagi menahan layar. Tanda tangan sama dengan versi pendamping sebelumnya. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
 }
