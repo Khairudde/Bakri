@@ -28,8 +28,9 @@
 
 # direct methods
 .method public constructor <init>(Lorg/json/JSONObject;ZLjava/lang/String;Z)V
-    .locals 6
+    .registers 11
 
+    .line 37
     const/4 v5, 0x0
 
     move-object v0, p0
@@ -42,32 +43,33 @@
 
     move v4, p4
 
-    .line 31
     invoke-direct/range {v0 .. v5}, Lid/analisispasar/ai/LockedPlanEngine$Evaluation;-><init>(Lorg/json/JSONObject;ZLjava/lang/String;ZI)V
 
+    .line 38
     return-void
 .end method
 
 .method public constructor <init>(Lorg/json/JSONObject;ZLjava/lang/String;ZI)V
-    .locals 0
+    .registers 6
 
-    .line 34
+    .line 40
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 35
+    .line 41
     iput-object p1, p0, Lid/analisispasar/ai/LockedPlanEngine$Evaluation;->plan:Lorg/json/JSONObject;
 
-    .line 36
+    .line 42
     iput-boolean p2, p0, Lid/analisispasar/ai/LockedPlanEngine$Evaluation;->activated:Z
 
-    .line 37
+    .line 43
     iput-object p3, p0, Lid/analisispasar/ai/LockedPlanEngine$Evaluation;->finished:Ljava/lang/String;
 
-    .line 38
+    .line 44
     iput-boolean p4, p0, Lid/analisispasar/ai/LockedPlanEngine$Evaluation;->notifyActivation:Z
 
-    .line 39
+    .line 45
     iput p5, p0, Lid/analisispasar/ai/LockedPlanEngine$Evaluation;->notifyTp:I
 
+    .line 46
     return-void
 .end method

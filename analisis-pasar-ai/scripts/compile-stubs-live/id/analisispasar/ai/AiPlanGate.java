@@ -19,7 +19,7 @@ public final class AiPlanGate {
         return false;
     }
 
-    static String callGemini(String key, String prompt) {
+    static String callGemini(JSONObject settings, String prompt) {
         return "";
     }
 

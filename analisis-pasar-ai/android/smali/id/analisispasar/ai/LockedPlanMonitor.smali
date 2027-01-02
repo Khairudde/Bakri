@@ -966,7 +966,7 @@
     if-eqz v17, :cond_10
 
     :try_start_d
-    const-string v5, "tp3"
+    const-string v5, "tp1"
 
     :goto_a
     move-object/from16 v21, v5

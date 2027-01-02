@@ -1,6 +1,5 @@
 package id.analisispasar.ai;
 
-import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -8,10 +7,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
+import androidx.core.app.NotificationCompat;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -75,13 +76,44 @@ public final class AiPlanGate {
             String status = plan.optString("status", "");
             if ("hold".equals(status)) return plan;
             JSONObject settings = loadSettings(context);
+            isiNamaKoin(plan);
             McpCoinAssist.attach(context, plan);
+            JSONObject vonisMcp = null;
+            if ("mcp".equals(settings.optString("analisaRencana", "dalam"))
+                    && McpCoinAssist.mcpTerhubung(context, settings)) {
+                vonisMcp = McpCoinAssist.nilaiSinyal(context, settings, plan);
+                if (vonisMcp == null || vonisMcp.optBoolean("jebakan", true) || isTrap(vonisMcp)) {
+                    String reason = vonisMcp == null ? "" : vonisMcp.optString("alasan", "").trim();
+                    if (reason.isEmpty()) reason = "MCP menilai setup ini jebakan. Rencana tidak dirilis.";
+                    else reason = "MCP menilai jebakan: " + reason;
+                    return hold(plan, reason);
+                }
+                try {
+                    plan.put("mcpNote", vonisMcp.optString("alasan", "MCP menilai sinyal live."));
+                    if (vonisMcp.optDouble("hargaLive", 0) > 0) plan.put("livePrice", vonisMcp.optDouble("hargaLive"));
+                } catch (Exception unused) {
+                }
+            }
+            if ("luar".equals(settings.optString("analisaRencana", "dalam"))) {
+                return hold(plan, "Analisa rencana statis memakai AI Pendamping.");
+            }
             if (!hasKey(settings)) {
+                if (vonisMcp != null) {
+                    JSONObject releasedMcp = applyLevels(plan, vonisMcp, candles);
+                    if (releasedMcp == null) {
+                        return hold(plan, "Level MCP tidak lolos validasi. Rencana baru tidak dirilis.");
+                    }
+                    isiNamaKoin(releasedMcp);
+                    releasedMcp.put("source", "ai");
+                    releasedMcp.put("sourceLabel", "MCP");
+                    if (notificationsEnabled(context)) notifyReleased(context, releasedMcp);
+                    return releasedMcp;
+                }
                 return hold(plan, "Isi kunci AI di Pengaturan sebelum rencana statis dirilis.");
             }
             JSONObject verdict = askAi(settings, plan, candles);
             if (verdict == null) {
-                return hold(plan, "Pemeriksaan AI gagal. Rencana baru tidak dirilis.");
+                return hold(plan, "Jawaban AI tidak terbaca. Rencana baru tidak dirilis.");
             }
             if (isTrap(verdict)) {
                 String reason = verdict.optString("alasan", "").trim();
@@ -89,15 +121,65 @@ public final class AiPlanGate {
                 else reason = "AI menilai jebakan: " + reason;
                 return hold(plan, reason);
             }
-            JSONObject released = applyLevels(plan, verdict);
+            JSONObject released = applyLevels(plan, verdict, candles);
             if (released == null) {
                 return hold(plan, "Level dari AI tidak lolos validasi. Rencana baru tidak dirilis.");
             }
+            isiNamaKoin(released);
+            if (vonisMcp != null) isiDetailMcp(released, vonisMcp);
             if (notificationsEnabled(context)) notifyReleased(context, released);
             return released;
-        } catch (Exception unused) {
-            return hold(plan, "Pemeriksaan AI gagal. Rencana baru tidak dirilis.");
+        } catch (Exception error) {
+            return hold(plan, alasanGagalAi(error));
         }
+    }
+
+    static String alasanGagalAi(Exception error) {
+        if (error == null) return "Pemeriksaan AI gagal. Rencana baru tidak dirilis.";
+        if (error instanceof SocketTimeoutException) {
+            return "Pemeriksaan AI timeout. Rencana baru tidak dirilis.";
+        }
+        String message = error.getMessage() == null ? "" : error.getMessage().trim();
+        String lower = message.toLowerCase(Locale.US);
+        Throwable cause = error.getCause();
+        if (cause instanceof SocketTimeoutException
+                || lower.contains("timeout")
+                || lower.contains("timed out")
+                || lower.contains("etimedout")) {
+            return "Pemeriksaan AI timeout. Rencana baru tidak dirilis.";
+        }
+        if (lower.contains("http 401")
+                || lower.contains("http 403")
+                || lower.contains("unauthorized")
+                || lower.contains("invalid api")
+                || lower.contains("incorrect api")
+                || lower.contains("api_key")
+                || lower.contains("api key")
+                || lower.contains("permission denied")
+                || (lower.contains("kunci") && lower.contains("tidak valid"))) {
+            return message.isEmpty()
+                    ? "Kunci AI ditolak. Rencana baru tidak dirilis."
+                    : "Kunci AI ditolak: " + message + ". Rencana baru tidak dirilis.";
+        }
+        if (lower.contains("http 429")
+                || lower.contains("quota")
+                || lower.contains("kuota")
+                || lower.contains("rate limit")
+                || lower.contains("insufficient_quota")
+                || lower.contains("billing")) {
+            return message.isEmpty()
+                    ? "Kuota AI habis. Rencana baru tidak dirilis."
+                    : "Kuota AI habis: " + message + ". Rencana baru tidak dirilis.";
+        }
+        if (lower.contains("tidak terbaca")
+                || lower.contains("tidak mengembalikan")
+                || lower.contains("json")) {
+            return message.isEmpty()
+                    ? "Jawaban AI tidak terbaca. Rencana baru tidak dirilis."
+                    : "Jawaban AI tidak terbaca: " + message + ". Rencana baru tidak dirilis.";
+        }
+        if (message.isEmpty()) return "Pemeriksaan AI gagal. Rencana baru tidak dirilis.";
+        return "Pemeriksaan AI gagal: " + message + ". Rencana baru tidak dirilis.";
     }
 
     static JSONObject loadSettings(Context context) {
@@ -123,7 +205,10 @@ public final class AiPlanGate {
     static boolean hasKey(JSONObject settings) {
         if (settings == null) return false;
         String provider = settings.optString("provider", "openai");
-        if ("gemini".equals(provider)) return settings.optString("geminiKey", "").trim().length() > 0;
+        if ("gemini".equals(provider)) {
+            return settings.optString("geminiKey", "").trim().length() > 0
+                    && settings.optString("geminiModel", "gemini-2.0-flash").trim().length() > 0;
+        }
         if ("koboillm".equals(provider)) return settings.optString("koboillmKey", "").trim().length() > 0;
         if ("custom".equals(provider)) {
             return settings.optString("customKey", "").trim().length() > 0
@@ -149,11 +234,13 @@ public final class AiPlanGate {
         String provider = settings.optString("provider", "openai");
         String text;
         if ("gemini".equals(provider)) {
-            text = callGemini(settings.optString("geminiKey", "").trim(), prompt);
+            text = callGemini(settings, prompt);
         } else {
             text = callOpenAiCompatible(settings, prompt);
         }
-        return parseVerdict(text);
+        JSONObject verdict = parseVerdict(text);
+        if (verdict == null) throw new IllegalStateException("Jawaban AI tidak terbaca");
+        return verdict;
     }
 
     static String buildPrompt(JSONObject plan, List<SignalEngine.Candle> candles) {
@@ -177,6 +264,8 @@ public final class AiPlanGate {
                 + "Level rencana statis harus mengikuti metode. Jangan menyalin harga live, entry live, SL live, atau TP live secara mentah. "
                 + "Harga live hanya acuan. Entry statis boleh berbeda dari harga live. "
                 + "R:R ke TP1 rencana statis minimal 1,80. Jangan memakai aturan R:R live yang lebih longgar. "
+                + "SL dan TP harus mengikuti struktur candle metode " + method + ", timeframe entry dan tren. Jangan memakai persen tetap yang menempel ke entry. Jangan menyalin level live. Sinyal live tetap berjalan. "
+                + "Jangan mengarang sinyal statis. Pakai hanya candle, harga, dan data yang benar-benar ada. Jika data kurang atau tidak cocok, jangan buat rencana. "
                 + "Jangan menjanjikan akurasi atau keuntungan. Jangan memakai HTML.\n"
                 + "Aset: " + plan.optString("symbol") + "\n"
                 + "Metode: " + method + "\n"
@@ -235,8 +324,14 @@ public final class AiPlanGate {
         return content;
     }
 
-    static String callGemini(String key, String prompt) throws Exception {
+    static String callGemini(JSONObject settings, String prompt) throws Exception {
+        String key = settings == null ? "" : settings.optString("geminiKey", "").trim();
         if (key.isEmpty()) throw new IllegalStateException("Kunci API Gemini belum diisi");
+        String base = settings.optString("geminiBaseUrl", "").trim().replaceAll("/+$", "");
+        if (base.isEmpty()) base = "https://generativelanguage.googleapis.com/v1beta";
+        String model = settings.optString("geminiModel", "").trim();
+        if (model.startsWith("models/")) model = model.substring("models/".length());
+        if (model.isEmpty()) model = "gemini-2.0-flash";
         JSONObject body = new JSONObject();
         JSONArray contents = new JSONArray();
         JSONObject partWrap = new JSONObject();
@@ -245,7 +340,7 @@ public final class AiPlanGate {
         partWrap.put("parts", parts);
         contents.put(partWrap);
         body.put("contents", contents);
-        String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + key;
+        String url = base + "/models/" + model + ":generateContent?key=" + key;
         String raw = httpPost(url, body.toString(), null);
         JSONObject parsed = new JSONObject(raw);
         JSONArray candidates = parsed.optJSONArray("candidates");
@@ -276,7 +371,11 @@ public final class AiPlanGate {
         InputStream stream = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
         String raw = readAll(stream);
         conn.disconnect();
-        if (code < 200 || code >= 300) throw new IllegalStateException("HTTP " + code);
+        if (code < 200 || code >= 300) {
+            String detail = raw == null ? "" : raw.trim().replace('\n', ' ');
+            if (detail.length() > 180) detail = detail.substring(0, 180);
+            throw new IllegalStateException(detail.isEmpty() ? "HTTP " + code : "HTTP " + code + ": " + detail);
+        }
         return raw;
     }
 
@@ -304,6 +403,10 @@ public final class AiPlanGate {
     }
 
     static JSONObject applyLevels(JSONObject plan, JSONObject verdict) throws Exception {
+        return applyLevels(plan, verdict, null);
+    }
+
+    static JSONObject applyLevels(JSONObject plan, JSONObject verdict, List<SignalEngine.Candle> candles) throws Exception {
         String side = verdict.optString("side", plan.optString("side", "long")).trim().toLowerCase(Locale.US);
         if (!"short".equals(side)) side = "long";
         double entry = number(verdict, "entry", plan.optDouble("entry"));
@@ -327,6 +430,8 @@ public final class AiPlanGate {
         double stopPct = Math.abs(stop - entry) / entry * 100.0;
         double targetPct = Math.abs(tp3 - entry) / entry * 100.0;
         if (stopPct > maxStopPct(method) + 1e-9) return null;
+        double atr = atrCandle(candles);
+        if (atr > 0 && Math.abs(stop - entry) + 1e-12 < atr * minStopAtr(method)) return null;
         if (targetPct > maxTargetPct(method) + 1e-9) return null;
         double risk = Math.abs(entry - stop);
         double reward = Math.abs(tp1 - entry);
@@ -365,7 +470,32 @@ public final class AiPlanGate {
         if (rules != null && rules.length() > 0) plan.put("rules", rules);
         String alasan = verdict.optString("alasan", "").trim();
         if (!alasan.isEmpty()) plan.put("refreshNote", alasan);
+        isiDetailMcp(plan, verdict);
         return plan;
+    }
+
+    static void isiDetailMcp(JSONObject plan, JSONObject verdict) throws Exception {
+        if (plan == null || verdict == null) return;
+        String alasan = verdict.optString("alasan", "").trim();
+        if (alasan.isEmpty()) alasan = "Sinyal live dinilai asli setelah candle berjalan dicek.";
+        String tf = verdict.optString("timeframe", plan.optString("timeframe", ""));
+        JSONArray notes = plan.optJSONArray("notes");
+        if (notes == null) notes = new JSONArray();
+        notes.put("MCP menilai sinyal asli. Alasan: " + alasan);
+        if (verdict.has("candleClose")) {
+            notes.put("Candle berjalan " + tf + ": open " + verdict.optDouble("candleOpen")
+                    + ", high " + verdict.optDouble("candleHigh")
+                    + ", low " + verdict.optDouble("candleLow")
+                    + ", close " + verdict.optDouble("candleClose") + ".");
+        }
+        notes.put("Rencana statis dikunci dan tidak menyalin level live. Alasan: entry, SL, dan target harus tetap sampai pemicu, SL, TP, atau batas waktu.");
+        plan.put("notes", notes);
+        JSONArray rules = plan.optJSONArray("rules");
+        if (rules == null) rules = new JSONArray();
+        rules.put("Masuk hanya setelah harga menyentuh entry terkunci. Alasan: level rencana tidak mengikuti harga live.");
+        rules.put("Keluar di SL, TP1, TP2, TP3, atau batas waktu. Alasan: strategi dikunci saat rencana dibuat.");
+        plan.put("rules", rules);
+        plan.put("mcpNote", alasan);
     }
 
     static JSONObject hold(JSONObject plan, String reason) {
@@ -403,15 +533,27 @@ public final class AiPlanGate {
 
     static void notifyReleased(Context context, JSONObject plan) {
         try {
-            String key = plan.optString("key") + ":" + plan.optLong("lockedAt") + ":rilis";
-            if (!AlertDedupe.claim(context, key, System.currentTimeMillis())) return;
+            String planKey = plan.optString("key");
+            long lockedAt = plan.optLong("lockedAt");
+            String key = planKey + ":" + lockedAt + ":rilis";
+            String jsKey = kosongJadiStrip(plan.optString("assetId", ""))
+                    + "|" + kosongJadiStrip(plan.optString("exchange", ""))
+                    + "|" + kosongJadiStrip(plan.optString("marketType", ""))
+                    + "|" + kosongJadiStrip(plan.optString("method", "intraday"))
+                    + "|" + planKey + ":" + lockedAt
+                    + "|rilis";
+            long now = System.currentTimeMillis();
+            if (!AlertDedupe.claim(context, jsKey, now)) return;
+            AlertDedupe.claim(context, key, now);
+            isiNamaKoin(plan);
             String symbol = plan.optString("symbol", "");
-            String method = plan.optString("method", "intraday").toUpperCase(Locale.US);
+            String method = plan.optString("method", "intraday");
             String side = "short".equals(plan.optString("side")) ? "SELL" : "BUY";
-            String title = symbol + " · " + method + " · rencana " + side;
-            String body = "Entry " + plan.optDouble("entry")
-                    + " · SL " + plan.optDouble("stopLoss")
-                    + " · TP1 " + plan.optDouble("takeProfit1");
+            String title = NotificationCopy.statisMethodTitle(symbol, method, "aktif", side);
+            int decimals = desimalTampil(plan);
+            String body = "Entry " + hargaTampil(plan.optDouble("entry"), decimals)
+                    + " · SL " + hargaTampil(plan.optDouble("stopLoss"), decimals)
+                    + " · TP1 " + hargaTampil(plan.optDouble("takeProfit1"), decimals);
             NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
             if (manager == null) return;
             if (Build.VERSION.SDK_INT >= 26) {
@@ -421,17 +563,28 @@ public final class AiPlanGate {
             }
             Intent intent = new Intent(context, MainActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            NotificationTarget.apply(intent, NotificationTarget.statisExtras(
+                    plan.optString("assetId", ""),
+                    symbol,
+                    plan.optString("exchange", ""),
+                    plan.optString("marketType", ""),
+                    plan.optString("timeframe", ""),
+                    side,
+                    System.currentTimeMillis(),
+                    method));
             int flags = PendingIntent.FLAG_UPDATE_CURRENT;
             if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
             PendingIntent pending = PendingIntent.getActivity(
                     context, AlertDedupe.notificationId(key), intent, flags);
-            Notification.Builder builder = Build.VERSION.SDK_INT >= 26
-                    ? new Notification.Builder(context, "market_signals_v3")
-                    : new Notification.Builder(context);
-            builder.setSmallIcon(android.R.drawable.stat_notify_more)
+            NotificationCompat.Builder builder = new NotificationCompat.Builder(context, "market_signals_v3")
+                    .setSmallIcon(android.R.drawable.stat_notify_more)
                     .setContentTitle(title)
                     .setContentText(body)
-                    .setStyle(new Notification.BigTextStyle().bigText(body))
+                    .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setCategory(NotificationCompat.CATEGORY_ALARM)
+                    .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                    .setDefaults(-1)
                     .setAutoCancel(true)
                     .setContentIntent(pending);
             manager.notify(AlertDedupe.notificationId(key), builder.build());
@@ -451,6 +604,51 @@ public final class AiPlanGate {
                 || "BUY STOP".equals(order) || "SELL STOP".equals(order);
     }
 
+    static int desimalTampil(JSONObject plan) {
+        int decimals = plan == null ? 2 : plan.optInt("decimals", 2);
+        if (decimals <= 0) return 2;
+        return Math.min(8, decimals);
+    }
+
+    static String hargaTampil(double value, int decimals) {
+        int n = decimals <= 0 ? 2 : Math.min(8, decimals);
+        return String.format(java.util.Locale.US, "%." + n + "f", value);
+    }
+
+    static double atrCandle(List<SignalEngine.Candle> candles) {
+        if (candles == null || candles.size() < 2) return 0;
+        int start = Math.max(1, candles.size() - 14);
+        double sum = 0;
+        int n = 0;
+        for (int i = start; i < candles.size(); i++) {
+            SignalEngine.Candle cur = candles.get(i);
+            SignalEngine.Candle prev = candles.get(i - 1);
+            if (cur == null || prev == null) continue;
+            double tr = Math.max(cur.high - cur.low, Math.max(Math.abs(cur.high - prev.close), Math.abs(cur.low - prev.close)));
+            if (tr > 0) {
+                sum += tr;
+                n++;
+            }
+        }
+        return n > 0 ? sum / n : 0;
+    }
+
+    static String instruksiMcpRencanaStatis() {
+        return McpCoinAssist.instruksiMcpRencanaStatis();
+    }
+
+    static double minStopPct(String method) {
+        if ("scalping".equals(method)) return 0.4;
+        if ("swing".equals(method)) return 1.8;
+        return 0.9;
+    }
+
+    static double minStopAtr(String method) {
+        if ("scalping".equals(method)) return 1.2;
+        if ("swing".equals(method)) return 2.0;
+        return 1.5;
+    }
+
     static double maxStopPct(String method) {
         if ("scalping".equals(method)) return 2.0;
         if ("swing".equals(method)) return 12.0;
@@ -463,10 +661,26 @@ public final class AiPlanGate {
         return 16.0;
     }
 
+    static void isiNamaKoin(JSONObject plan) {
+        if (plan == null) return;
+        try {
+            String symbol = McpCoinAssist.namaKoin(plan.optString("symbol", ""), plan.optString("assetId", ""));
+            if (symbol.isEmpty()) symbol = "Koin";
+            plan.put("symbol", symbol);
+        } catch (Exception unused) {
+        }
+    }
+
     static String mcpLine(JSONObject plan) {
         String note = McpCoinAssist.noteOf(plan);
         if (note.isEmpty()) return "";
         return "Catatan MCP untuk analisis koin: " + note + "\n";
+    }
+
+    static String kosongJadiStrip(String value) {
+        if (value == null) return "-";
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? "-" : trimmed;
     }
 
     static String trimSlash(String value) {

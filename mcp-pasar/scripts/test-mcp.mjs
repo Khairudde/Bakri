@@ -39,7 +39,7 @@ try {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      versi: "2.12.25",
+      versi: "2.12.26", broker: "bybit", marketType: "futures", koin: [{ symbol: "BTC/USD" }, { symbol: "ETH/USD" }], harga: { "BTC/USD": 100, "ETH/USD": 20 },
       diperbarui: "2027-01-01T00:00:00.000Z",
       sinyal: [{ symbol: "BTC/USD", bias: "BUY", grade: "A", entry: 100 }],
       rencana: [{ symbol: "BTC/USD", method: "intraday", entry: 99, stopLoss: 95 }],
@@ -53,7 +53,7 @@ try {
   }
   const listed = await rpc("tools/list", {}, 2);
   const names = (listed.result?.tools || []).map((tool) => tool.name);
-  for (const need of ["daftar_sinyal", "daftar_rencana", "baca_sinyal", "baca_rencana"]) {
+  for (const need of ["daftar_sinyal", "daftar_rencana", "baca_sinyal", "baca_rencana", "daftar_koin_broker", "harga_live", "nilai_sinyal", "daftar_analisa_siaga"]) {
     if (!names.includes(need)) throw new Error(`alat ${need} hilang`);
   }
   const sinyal = await rpc("tools/call", { name: "baca_sinyal", arguments: { symbol: "BTC/USD" } }, 3);
@@ -64,6 +64,18 @@ try {
   if (!String(rencana.result?.content?.[0]?.text || "").includes("intraday")) {
     throw new Error("daftar_rencana gagal");
   }
+  const broker = await rpc("tools/call", { name: "daftar_koin_broker", arguments: {} }, 5);
+  if (!String(broker.result?.content?.[0]?.text || "").includes("ETH/USD")) throw new Error("daftar broker gagal");
+  const nilai = await rpc("tools/call", { name: "nilai_sinyal", arguments: { symbol: "ETH/USD", bias: "BUY", method: "intraday" } }, 6);
+  const teksNilai = String(nilai.result?.content?.[0]?.text || "");
+  if (!teksNilai.includes("jebakan") || !teksNilai.includes("alasan")) {
+    throw new Error("nilai_sinyal ETH gagal: " + teksNilai);
+  }
+  if (teksNilai.includes('"jebakan":false') && !teksNilai.includes("riskReward")) {
+    throw new Error("rencana tanpa R:R");
+  }
+  const luar = await rpc("tools/call", { name: "nilai_sinyal", arguments: { symbol: "DOGE/USD", bias: "BUY", livePrice: 1 } }, 7);
+  if (!String(luar.result?.content?.[0]?.text || "").includes("jebakan")) throw new Error("koin di luar broker harus ditahan");
   console.log("OK  MCP jarak jauh menitip dan membaca sinyal serta rencana");
 } finally {
   child.kill("SIGTERM");

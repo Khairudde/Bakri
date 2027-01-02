@@ -12,10 +12,12 @@ import org.json.JSONObject;
  */
 public final class LiveStaticPlan {
     private static final String QUEUE_KEY = "aiPlanQueue";
-    private static final long DRAIN_BUDGET_MS = 150000L;
+    private static final long DRAIN_BUDGET_MS = 2700000L;
     private static final Object LOCK = new Object();
     private static long cycleStartedAt = 0L;
     private static boolean draining = false;
+    private static boolean drainLagi = false;
+    private static Context drainContext = null;
 
     private LiveStaticPlan() {}
 
@@ -33,6 +35,12 @@ public final class LiveStaticPlan {
             List<SignalEngine.Candle> liveCandles) {
         if (context == null || asset == null || live == null || !live.actionable()) return;
         try {
+            TitipMcpJarak.segera(context, asset, method, exchange, marketType, live, liveCandles);
+            JSONObject settings = McpCoinAssist.loadSettings(context);
+            if ("luar".equals(settings.optString("analisaRencana", "dalam"))) {
+                PendampingRencana.terima(context);
+                return;
+            }
             enqueue(context, asset, method, exchange, marketType, live);
             drainQueue(context);
         } catch (Exception unused) {
@@ -41,25 +49,42 @@ public final class LiveStaticPlan {
 
     public static void drainQueue(Context context) {
         if (context == null) return;
+        try {
+            PendampingRencana.terima(context);
+        } catch (Exception unused) {
+        }
         synchronized (LOCK) {
-            if (draining) return;
+            drainContext = context;
+            if (draining) {
+                drainLagi = true;
+                return;
+            }
             draining = true;
         }
         try {
             if (cycleStartedAt <= 0L) cycleStartedAt = System.currentTimeMillis();
-            while (true) {
-                if (System.currentTimeMillis() - cycleStartedAt > DRAIN_BUDGET_MS) return;
-                JSONObject item = peek(context);
-                if (item == null) return;
-                boolean finished = process(context, item);
-                if (!finished) return;
-                removeHead(context, item);
-            }
+            do {
+                drainLagi = false;
+                while (true) {
+                    if (System.currentTimeMillis() - cycleStartedAt > DRAIN_BUDGET_MS) return;
+                    JSONObject item = peek(context);
+                    if (item == null) break;
+                    boolean finished = process(context, item);
+                    if (!finished) return;
+                    removeHead(context, item);
+                }
+            } while (drainLagi);
         } catch (Exception unused) {
         } finally {
+            boolean ulang;
+            Context ulangContext;
             synchronized (LOCK) {
                 draining = false;
+                ulang = drainLagi;
+                drainLagi = false;
+                ulangContext = drainContext;
             }
+            if (ulang && ulangContext != null) drainQueue(ulangContext);
         }
     }
 
@@ -149,7 +174,7 @@ public final class LiveStaticPlan {
 
             JSONObject spec = new JSONObject();
             spec.put("assetId", assetId);
-            spec.put("symbol", asset.optString("symbol"));
+            spec.put("symbol", McpCoinAssist.namaKoin(asset.optString("symbol"), assetId));
             spec.put("exchange", exchange);
             spec.put("marketType", marketType);
             spec.put("decimals", asset.optInt("decimals", 2));

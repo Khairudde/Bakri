@@ -529,6 +529,74 @@
     return-object p0
 .end method
 
+.method public static minStopPct(Ljava/lang/String;)D
+    .locals 2
+
+    const-string v0, "scalping"
+
+    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    const-wide v0, 0x3fd999999999999aL    # 0.4
+
+    return-wide v0
+
+    :cond_0
+    const-string v0, "swing"
+
+    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result p0
+
+    if-eqz p0, :cond_1
+
+    const-wide v0, 0x3ffccccccccccccdL    # 1.8
+
+    return-wide v0
+
+    :cond_1
+    const-wide v0, 0x3feccccccccccccdL    # 0.9
+
+    return-wide v0
+.end method
+
+.method public static minStopAtr(Ljava/lang/String;)D
+    .locals 2
+
+    const-string v0, "scalping"
+
+    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    const-wide v0, 0x3ff3333333333333L    # 1.2
+
+    return-wide v0
+
+    :cond_0
+    const-string v0, "swing"
+
+    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_1
+
+    const-wide/high16 v0, 0x4000000000000000L    # 2.0
+
+    return-wide v0
+
+    :cond_1
+    const-wide v0, 0x3ff8000000000000L    # 1.5
+
+    return-wide v0
+.end method
+
 .method public static trendTimeframe(Ljava/lang/String;)Ljava/lang/String;
     .locals 1
 

@@ -19,8 +19,16 @@ const checks = [
   ["live tetap menampilkan rentang zona", /Zona Entry/.test(js) && /entryLow, W\.decimals/.test(js) && /entryHigh, W\.decimals/.test(js)],
   ["tombol Update di pengaturan", /: `Update`/.test(js) && /function PembaruanAplikasi\(/.test(js) && /H\.jsx\(PembaruanAplikasi/.test(js)],
   ["update di dalam aplikasi", /AppUpdate\.unduhDanPasang/.test(js) && /Buka ulang aplikasi/.test(js) && !/bukaTautanLuar\(n\.apkUrl\)/.test(js)],
-  ["versi 2.12.25", /APA_VERSI = `2\.12\.25`/.test(js) && /APA_KODE = 50/.test(js)],
-  ["tab Rencana Statis", /`Rencana Statis`/.test(js) && /function rencanaStatisAi\(/.test(js) && /function rencanaAiUntukAset\(/.test(js)],
+  ["versi 2.12.39", /APA_VERSI = `2\.12\.39`/.test(js) && /APA_KODE = 64/.test(js)],
+  ["klien HTTP tidak tertimpa penyusun rencana", /let g =\n          l === `long`/.test(js) && /ee = r\(`CapacitorHttp`/.test(js) && /let n = await ee\.get\(/.test(js) && /let n = await ee\.post\(/.test(js)],
+  ["penyedia AI lengkap", /Custom \(OpenAI-Compatible\)/.test(js) && /Muat Daftar Model/.test(js) && /Tes Koneksi/.test(js) && /geminiBaseUrl/.test(js) && /geminiModel/.test(js) && /urlGeminiGenerate/.test(js) && /Kunci API Gemini/.test(js)],
+  ["dua pilihan analisa rencana", /analisaRencana/.test(js) && /Dari dalam: analisa di aplikasi ini, tanpa menunggu MCP/.test(js) && /Dari luar: analisa lewat AI Pendamping supaya tidak tertunda/.test(js)],
+  ["titipan candle per koin", /function candleTitipanKoin\(/.test(js) && /candleAssetId: e\.assetId/.test(js) && /candles: t\.length >= 35 \? t : \[\]/.test(js) && /candles: a,/.test(js) && /titipMcpJarakJauh\(_a\)/.test(js)],
+  ["terima rencana pendamping", /async function terimaRencanaPendamping\(/.test(js) && /titip-pendamping/.test(js) && /sourceLabel: `Pendamping`/.test(js) && /sahkanRencanaPendamping/.test(js)],
+  ["rencana batal tidak tampil di tab Rencana", !/\[`batal`, `Batal`\]/.test(js) && !/· Batal ·/.test(js) && /children: `Rekap Hasil`/.test(js) && /Reset rekap/.test(js) && /function pu\(/.test(js)],
+  ["MCP jarak jauh memakai server siaga", /cursor\/rencana-statis-mcp-1234\/unduh\/mcp-jarak-jauh\.json/.test(js) && /basisBaru/.test(js)],
+  ["MCP scan broker dan jebakan", /async function vonisSinyalMcp\(/.test(js) && /daftar_koin_broker/.test(js) && /nilai_sinyal/.test(js) && /judulRencanaStatis\(/.test(js) && /namaKoinRencana\(/.test(js)],
+  ["tab Rencana", /label: `Rencana`/.test(js) && /function rencanaStatisAi\(/.test(js) && /function rencanaAiUntukAset\(/.test(js) && /Belum aktif/.test(js) && /ubahChipRencana/.test(js) && !/label: `Watchlist`/.test(js) && /children: `Watchlist`/.test(js) && !/`Rencana Statis`/.test(js)],
   ["tab Sinyal A/B tetap", /`Sinyal A\/B`/.test(js) && /Belum ada sinyal Grade A\/B aktif saat ini/.test(js)],
   ["tombol MCP server aplikasi", /Nyalakan MCP server/.test(js) && /Matikan MCP server/.test(js) && /async function buatMcpServerAplikasi\(/.test(js) && /async function hentikanMcpServerAplikasi\(/.test(js) && /async function alihkanMcpServerAplikasi\(/.test(js) && /e\.mcpBawaanUrl/.test(js) && /async function ambilAnalisisMcp\(/.test(js) && /async function tanganiMcpBawaan\(/.test(js) && !/placeholder: `https:\/\/mcp\.example\.com\/mcp`/.test(js) && !/Token MCP \(opsional\)/.test(js) && !/Buat MCP server/.test(js)],
   ["MCP jarak jauh", /Nyalakan MCP jarak jauh/.test(js) && /Matikan MCP jarak jauh/.test(js) && /async function titipMcpJarakJauh\(/.test(js) && /e\.mcpJarakJauhUrl/.test(js) && /127\.0\.0\.1/.test(js)],
@@ -37,9 +45,16 @@ const checks = [
   ["kalibrasi MT5 lama tetap ada", /Kalibrasi MT5/.test(js) && /apa\.mt5Offsets/.test(js)],
   ["scan latar tidak menunggu UI", /Pantau 24 Jam/.test(js)],
   ["gerbang AI jebakan", /async function gerbangRencanaAi\(/.test(js) && /Rencana baru tidak dirilis/.test(js) && /jebakan/.test(js)],
+  ["alasan asli gagal pemeriksaan AI", /function alasanGagalPemeriksaanAi\(/.test(js) && /Kunci AI ditolak/.test(js) && /Kuota AI habis/.test(js) && /Pemeriksaan AI timeout/.test(js) && /Jawaban AI tidak terbaca/.test(js) && /catch \(gagalAi\)/.test(js)],
+  ["notifikasi rencana statis langsung setelah dikunci", /async function kabariRencanaStatisTerkunci\(/.test(js) && /await kabariRencanaStatisTerkunci\(n\.plan\)/.test(js) && /notifikasiMomentumAktif\(\)/.test(js)],
   ["kunci kosong tidak merilis rencana statis", /Isi kunci AI di Pengaturan sebelum rencana statis dirilis/.test(js) && !/if \(!es\(e\.settings\)\) return \{ lepas: !0/.test(js)],
   ["AI tidak menyalin harga live", /salinanHargaLive/.test(js) && /Jangan menyalin harga live/.test(js)],
   ["R:R rencana terkunci tetap 1,80", /e \+ 1e-8 >= 1\.8/.test(js) && /di bawah 1,80/.test(js)],
+  ["rencana tetap dipantau setelah dikunci", /function arahRencanaMasihSesuai\(/.test(js) && /function catatanPantauRencana\(/.test(js) && /Rencana tetap dipantau/.test(js) && /hapusRencanaTersimpan\(/.test(js)],
+  ["TP1 membatalkan lalu rencana baru", /!e\.tp1Hit/.test(js) && /batal karena TP1/.test(js) && /TAKE PROFIT 2/.test(js) && /TAKE PROFIT 3/.test(js) && /await nm\(\{/.test(js)],
+  ["jarak SL rencana statis ikut struktur candle", /function jarakSlMinimumRencana\(/.test(js) && /strukturAtr: 1\.5/.test(js) && /terlalu dekat dari struktur candle metode/.test(js) && !/minStopPct: 0\.9/.test(js)],
+  ["instruksi MCP mewajibkan AI tersambung", /function instruksiMcpRencanaStatis\(/.test(js) && /instructions: instruksiMcpRencanaStatis\(\)/.test(js) && /AI tidak boleh mengarang sinyal statis/.test(js) && /Jika data kurang atau tidak cocok, jangan buat rencana/.test(js)],
+  ["tab rencana punya refresh dan nama metode", /function metodeRencanaTampil\(/.test(js) && /segarkanRencanaStatis/.test(js) && /children: menyegarRencana \|\| p[\s\S]*`Refresh`/.test(js) && /metodeRencanaTampil\(t\)\.shortLabel/.test(js) && !/nc\(t\.method\)\.shortLabel/.test(js)],
 ];
 
 let failed = false;
@@ -77,7 +92,10 @@ const scannerOk =
   /drainQueue/.test(scannerSmali) &&
   /actionable/.test(scannerSmali) &&
   !/resetBudget/.test(scannerSmali) &&
-  !/liveTitle\(str2, "1H"/.test(scannerSmali);
+  !/liveTitle\(str2, "1H"/.test(scannerSmali) &&
+  !/SCAN_BATCH/.test(scannerSmali) &&
+  !/scanCursor/.test(scannerSmali) &&
+  /touchWakeLock/.test(scannerSmali);
 console.log(`${scannerOk ? "OK" : "GAGAL"}  MarketScanner scan tiga metode`);
 if (!scannerOk) failed = true;
 
@@ -109,6 +127,8 @@ const mainSmali = fs.readFileSync(
 const mcpNativeOk =
   /analisis_koin/.test(mcpSmali) &&
   /data_pasar_koin/.test(mcpSmali) &&
+  /nilai_sinyal/.test(mcpSmali) &&
+  /daftar_koin_broker/.test(mcpSmali) &&
   /tools\/list/.test(mcpSmali) &&
   /McpLocalServer;->start/.test(mcpSmali) &&
   /McpCoinAssist;->attach/.test(gateSmaliMcp) &&

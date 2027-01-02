@@ -6,8 +6,6 @@
 # static fields
 .field static final LIVE_METHODS:[[Ljava/lang/String;
 
-.field private static final SCAN_BATCH:I = 0x8
-
 .field public static final SIGNAL_CHANNEL:Ljava/lang/String; = "market_signals_v3"
 
 
@@ -15,7 +13,7 @@
 .method static constructor <clinit>()V
     .registers 8
 
-    .line 85
+    .line 87
     const-string v0, "scalping"
 
     const-string v1, "15m"
@@ -76,17 +74,17 @@
 .method private constructor <init>()V
     .registers 1
 
-    .line 31
+    .line 30
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 32
+    .line 31
     return-void
 .end method
 
 .method private static ensureSignalChannel(Landroid/content/Context;)V
     .registers 6
 
-    .line 651
+    .line 655
     sget v0, Landroid/os/Build$VERSION;->SDK_INT:I
 
     const/16 v1, 0x1a
@@ -103,7 +101,7 @@
 
     if-eqz p0, :cond_4b
 
-    .line 652
+    .line 656
     new-instance v0, Landroid/app/NotificationChannel;
 
     const-string v1, "market_signals_v3"
@@ -114,27 +112,27 @@
 
     invoke-direct {v0, v1, v2, v3}, Landroid/app/NotificationChannel;-><init>(Ljava/lang/String;Ljava/lang/CharSequence;I)V
 
-    .line 653
+    .line 657
     const-string v1, "Perubahan sinyal BUY/SELL di layar kunci"
 
     invoke-virtual {v0, v1}, Landroid/app/NotificationChannel;->setDescription(Ljava/lang/String;)V
 
-    .line 654
+    .line 658
     const/4 v1, 0x1
 
     invoke-virtual {v0, v1}, Landroid/app/NotificationChannel;->enableVibration(Z)V
 
-    .line 655
+    .line 659
     new-array v2, v3, [J
 
     fill-array-data v2, :array_4c
 
     invoke-virtual {v0, v2}, Landroid/app/NotificationChannel;->setVibrationPattern([J)V
 
-    .line 656
+    .line 660
     invoke-virtual {v0, v1}, Landroid/app/NotificationChannel;->setLockscreenVisibility(I)V
 
-    .line 657
+    .line 661
     const/4 v1, 0x2
 
     invoke-static {v1}, Landroid/media/RingtoneManager;->getDefaultUri(I)Landroid/net/Uri;
@@ -161,10 +159,10 @@
 
     invoke-virtual {v0, v1, v2}, Landroid/app/NotificationChannel;->setSound(Landroid/net/Uri;Landroid/media/AudioAttributes;)V
 
-    .line 658
+    .line 662
     invoke-virtual {p0, v0}, Landroid/app/NotificationManager;->createNotificationChannel(Landroid/app/NotificationChannel;)V
 
-    .line 660
+    .line 664
     :cond_4b
     return-void
 
@@ -185,7 +183,7 @@
         }
     .end annotation
 
-    .line 92
+    .line 94
     move-object/from16 v12, p0
 
     move-object/from16 v13, p1
@@ -196,35 +194,35 @@
 
     move-result-object v14
 
-    .line 93
+    .line 95
     const-string v0, "symbol"
 
     invoke-virtual {v13, v0}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v15
 
-    .line 94
+    .line 96
     const-string v0, "category"
 
     invoke-virtual {v13, v0}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v0
 
-    .line 95
+    .line 97
     const-string v1, "yahoo"
 
     invoke-virtual {v13, v1}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v11
 
-    .line 96
+    .line 98
     const-string v1, "binanceSymbol"
 
     invoke-virtual {v13, v1}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v9
 
-    .line 97
+    .line 99
     const-string v1, "crypto"
 
     invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -256,13 +254,13 @@
     :goto_3a
     move/from16 v18, v17
 
-    .line 98
+    .line 100
     :goto_3c
     invoke-static/range {p0 .. p0}, Lid/analisispasar/ai/MarketMonitorStore;->loadConfig(Landroid/content/Context;)Lorg/json/JSONObject;
 
     move-result-object v0
 
-    .line 99
+    .line 101
     if-eqz v18, :cond_47
 
     invoke-static {v0}, Lid/analisispasar/ai/CryptoExchangeRouter;->readPreferred(Lorg/json/JSONObject;)Ljava/lang/String;
@@ -277,7 +275,7 @@
     :goto_49
     move-object v10, v1
 
-    .line 100
+    .line 102
     if-eqz v18, :cond_51
 
     invoke-static {v0}, Lid/analisispasar/ai/CryptoMarketTypeRouter;->readMarketType(Lorg/json/JSONObject;)Ljava/lang/String;
@@ -292,7 +290,7 @@
     :goto_53
     move-object v8, v0
 
-    .line 101
+    .line 103
     move/from16 v7, v16
 
     :goto_56
@@ -300,22 +298,22 @@
 
     array-length v1, v0
 
-    if-ge v7, v1, :cond_1a0
+    if-ge v7, v1, :cond_1aa
 
-    .line 102
+    .line 104
     aget-object v1, v0, v7
 
     aget-object v6, v1, v16
 
-    .line 103
+    .line 105
     aget-object v2, v1, v17
 
-    .line 104
+    .line 106
     const/4 v5, 0x2
 
     aget-object v1, v1, v5
 
-    .line 105
+    .line 107
     new-instance v3, Ljava/lang/StringBuilder;
 
     invoke-direct {v3}, Ljava/lang/StringBuilder;-><init>()V
@@ -350,17 +348,17 @@
 
     move-result-object v20
 
-    .line 106
+    .line 108
     aget-object v0, v0, v7
 
     aget-object v3, v0, v19
 
-    .line 107
+    .line 109
     const/4 v4, 0x5
 
     aget-object v4, v0, v4
 
-    .line 111
+    .line 113
     if-eqz v18, :cond_aa
 
     if-eqz v9, :cond_aa
@@ -372,14 +370,14 @@
 
     if-nez v0, :cond_aa
 
-    .line 112
+    .line 114
     invoke-static {v13, v9, v2, v10, v8}, Lid/analisispasar/ai/MarketScanner;->fetchCryptoCandles(Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
 
     move-result-object v2
     :try_end_9c
-    .catch Ljava/lang/Exception; {:try_start_92 .. :try_end_9c} :catch_17b
+    .catch Ljava/lang/Exception; {:try_start_92 .. :try_end_9c} :catch_185
 
-    .line 114
+    .line 116
     :try_start_9c
     invoke-static {v13, v9, v1, v10, v8}, Lid/analisispasar/ai/MarketScanner;->fetchCryptoCandles(Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
 
@@ -387,7 +385,7 @@
     :try_end_a0
     .catch Ljava/lang/Exception; {:try_start_9c .. :try_end_a0} :catch_a6
 
-    .line 117
+    .line 119
     move-object/from16 v29, v2
 
     move-object v2, v0
@@ -396,28 +394,28 @@
 
     goto :goto_ba
 
-    .line 115
+    .line 117
     :catch_a6
     move-exception v0
 
-    .line 116
+    .line 118
     nop
 
-    .line 117
+    .line 119
     move-object v0, v2
 
     goto :goto_ba
 
-    .line 119
+    .line 121
     :cond_aa
     :try_start_aa
     invoke-static {v11, v3}, Lid/analisispasar/ai/MarketScanner;->fetchYahooInterval(Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
 
     move-result-object v2
     :try_end_ae
-    .catch Ljava/lang/Exception; {:try_start_aa .. :try_end_ae} :catch_17b
+    .catch Ljava/lang/Exception; {:try_start_aa .. :try_end_ae} :catch_185
 
-    .line 121
+    .line 123
     :try_start_ae
     invoke-static {v11, v4}, Lid/analisispasar/ai/MarketScanner;->fetchYahooInterval(Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
 
@@ -425,7 +423,7 @@
     :try_end_b2
     .catch Ljava/lang/Exception; {:try_start_ae .. :try_end_b2} :catch_b8
 
-    .line 124
+    .line 126
     move-object/from16 v29, v2
 
     move-object v2, v0
@@ -434,21 +432,21 @@
 
     goto :goto_ba
 
-    .line 122
+    .line 124
     :catch_b8
     move-exception v0
 
-    .line 123
+    .line 125
     move-object v0, v2
 
-    .line 126
+    .line 128
     :goto_ba
     :try_start_ba
     invoke-static {v0, v2, v3, v4}, Lid/analisispasar/ai/SignalEngine;->analyze(Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)Lid/analisispasar/ai/SignalEngine$Result;
 
     move-result-object v4
 
-    .line 127
+    .line 129
     new-instance v1, Ljava/lang/StringBuilder;
 
     invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
@@ -471,24 +469,24 @@
 
     move-result-object v3
 
-    .line 128
+    .line 130
     invoke-static {v12, v3}, Lid/analisispasar/ai/MarketMonitorStore;->lastBias(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v1
 
-    .line 129
+    .line 131
     invoke-static {v12, v3}, Lid/analisispasar/ai/MarketMonitorStore;->hydrated(Landroid/content/Context;Ljava/lang/String;)Z
 
     move-result v2
 
-    .line 130
+    .line 132
     iget-object v5, v4, Lid/analisispasar/ai/SignalEngine$Result;->bias:Ljava/lang/String;
 
     invoke-static {v12, v3, v5}, Lid/analisispasar/ai/MarketMonitorStore;->saveBias(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)V
     :try_end_e2
-    .catch Ljava/lang/Exception; {:try_start_ba .. :try_end_e2} :catch_17b
+    .catch Ljava/lang/Exception; {:try_start_ba .. :try_end_e2} :catch_185
 
-    .line 131
+    .line 133
     move/from16 v22, v7
 
     move-object/from16 v21, v8
@@ -498,22 +496,22 @@
 
     move-result-wide v7
 
-    .line 132
+    .line 134
     iget-object v5, v4, Lid/analisispasar/ai/SignalEngine$Result;->bias:Ljava/lang/String;
 
     invoke-static {v1, v5, v2}, Lid/analisispasar/ai/SignalEngine;->shouldNotify(Ljava/lang/String;Ljava/lang/String;Z)Z
 
     move-result v1
 
-    if-eqz v1, :cond_172
+    if-eqz v1, :cond_160
 
     invoke-static {v12, v3, v7, v8}, Lid/analisispasar/ai/MarketMonitorStore;->canNotify(Landroid/content/Context;Ljava/lang/String;J)Z
 
     move-result v1
 
-    if-eqz v1, :cond_172
+    if-eqz v1, :cond_160
 
-    .line 133
+    .line 135
     const-string v5, "-"
 
     new-instance v1, Ljava/lang/StringBuilder;
@@ -546,7 +544,7 @@
 
     move-result-object v23
     :try_end_119
-    .catch Ljava/lang/Exception; {:try_start_e6 .. :try_end_119} :catch_179
+    .catch Ljava/lang/Exception; {:try_start_e6 .. :try_end_119} :catch_183
 
     move-object v1, v14
 
@@ -575,24 +573,24 @@
 
     move-result-object v6
 
-    .line 134
+    .line 136
     invoke-static {v12, v6, v7, v8}, Lid/analisispasar/ai/AlertDedupe;->claim(Landroid/content/Context;Ljava/lang/String;J)Z
 
     move-result v1
 
     if-eqz v1, :cond_155
 
-    .line 135
+    .line 137
     invoke-static {v12, v9, v7, v8}, Lid/analisispasar/ai/MarketMonitorStore;->markNotified(Landroid/content/Context;Ljava/lang/String;J)V
 
-    .line 136
+    .line 138
     const-string v1, "decimals"
 
     invoke-virtual {v13, v1, v11}, Lorg/json/JSONObject;->optInt(Ljava/lang/String;I)I
 
     move-result v5
     :try_end_13e
-    .catch Ljava/lang/Exception; {:try_start_12b .. :try_end_13e} :catch_16c
+    .catch Ljava/lang/Exception; {:try_start_12b .. :try_end_13e} :catch_15a
 
     move-object/from16 v1, p0
 
@@ -619,16 +617,47 @@
     :try_start_151
     invoke-static/range {v1 .. v11}, Lid/analisispasar/ai/MarketScanner;->notifySignal(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Lid/analisispasar/ai/SignalEngine$Result;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;)V
 
-    goto :goto_159
+    goto :goto_16a
 
-    .line 134
+    .line 136
     :cond_155
     move-object/from16 v23, v24
 
     move-object/from16 v24, v10
 
-    .line 138
-    :goto_159
+    goto :goto_16a
+
+    .line 144
+    :catch_15a
+    move-exception v0
+
+    move-object/from16 v23, v24
+
+    move-object/from16 v24, v10
+
+    goto :goto_190
+
+    .line 134
+    :cond_160
+    move-object/from16 v25, v4
+
+    move-object/from16 v19, v6
+
+    move-object/from16 v23, v9
+
+    move-object/from16 v24, v10
+
+    move-object/from16 v26, v11
+
+    .line 141
+    :goto_16a
+    invoke-virtual/range {v25 .. v25}, Lid/analisispasar/ai/SignalEngine$Result;->actionable()Z
+
+    move-result v1
+
+    if-eqz v1, :cond_180
+
+    .line 142
     move-object/from16 v1, p0
 
     move-object/from16 v2, p1
@@ -644,109 +673,63 @@
     move-object v7, v0
 
     invoke-static/range {v1 .. v7}, Lid/analisispasar/ai/LiveStaticPlan;->consider(Landroid/content/Context;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lid/analisispasar/ai/SignalEngine$Result;Ljava/util/List;)V
-    :try_end_169
-    .catch Ljava/lang/Exception; {:try_start_151 .. :try_end_169} :catch_16a
+    :try_end_180
+    .catch Ljava/lang/Exception; {:try_start_151 .. :try_end_180} :catch_181
 
-    goto :goto_178
+    .line 145
+    :cond_180
+    goto :goto_190
 
-    .line 140
-    :catch_16a
+    .line 144
+    :catch_181
     move-exception v0
 
-    goto :goto_186
+    goto :goto_190
 
-    :catch_16c
+    :catch_183
     move-exception v0
 
-    move-object/from16 v23, v24
+    goto :goto_18a
 
-    move-object/from16 v24, v10
-
-    goto :goto_186
-
-    .line 132
-    :cond_172
-    move-object/from16 v23, v9
-
-    move-object/from16 v24, v10
-
-    move-object/from16 v26, v11
-
-    invoke-virtual {v4}, Lid/analisispasar/ai/SignalEngine$Result;->actionable()Z
-
-    move-result v1
-
-    if-eqz v1, :goto_178
-
-    move-object/from16 v25, v4
-
-    move-object/from16 v27, v0
-
-    move-object/from16 v1, p0
-
-    move-object/from16 v2, p1
-
-    move-object v3, v6
-
-    move-object v4, v10
-
-    move-object/from16 v5, v21
-
-    move-object/from16 v6, v25
-
-    move-object/from16 v7, v27
-
-    invoke-static/range {v1 .. v7}, Lid/analisispasar/ai/LiveStaticPlan;->consider(Landroid/content/Context;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lid/analisispasar/ai/SignalEngine$Result;Ljava/util/List;)V
-
-    .line 141
-    :goto_178
-    goto :goto_186
-
-    .line 140
-    :catch_179
-    move-exception v0
-
-    goto :goto_180
-
-    :catch_17b
+    :catch_185
     move-exception v0
 
     move/from16 v22, v7
 
     move-object/from16 v21, v8
 
-    :goto_180
+    :goto_18a
     move-object/from16 v23, v9
 
     move-object/from16 v24, v10
 
     move-object/from16 v26, v11
 
-    .line 143
-    :goto_186
+    .line 147
+    :goto_190
     const-wide/16 v0, 0x78
 
-    :try_start_188
+    :try_start_192
     invoke-static {v0, v1}, Ljava/lang/Thread;->sleep(J)V
-    :try_end_18b
-    .catch Ljava/lang/InterruptedException; {:try_start_188 .. :try_end_18b} :catch_18c
+    :try_end_195
+    .catch Ljava/lang/InterruptedException; {:try_start_192 .. :try_end_195} :catch_196
 
-    .line 146
-    goto :goto_194
+    .line 150
+    goto :goto_19e
 
-    .line 144
-    :catch_18c
+    .line 148
+    :catch_196
     move-exception v0
 
-    .line 145
+    .line 149
     invoke-static {}, Ljava/lang/Thread;->currentThread()Ljava/lang/Thread;
 
     move-result-object v0
 
     invoke-virtual {v0}, Ljava/lang/Thread;->interrupt()V
 
-    .line 101
-    :goto_194
+    .line 103
+    :goto_19e
     add-int/lit8 v7, v22, 0x1
 
     move-object/from16 v8, v21
@@ -759,8 +742,8 @@
 
     goto/16 :goto_56
 
-    .line 148
-    :cond_1a0
+    .line 152
+    :cond_1aa
     return-void
 .end method
 
@@ -784,7 +767,7 @@
         }
     .end annotation
 
-    .line 388
+    .line 392
     new-instance v0, Lorg/json/JSONArray;
 
     new-instance v1, Ljava/lang/StringBuilder;
@@ -827,12 +810,12 @@
 
     invoke-direct {v0, p0}, Lorg/json/JSONArray;-><init>(Ljava/lang/String;)V
 
-    .line 389
+    .line 393
     new-instance p0, Ljava/util/ArrayList;
 
     invoke-direct {p0}, Ljava/util/ArrayList;-><init>()V
 
-    .line 390
+    .line 394
     const/4 p1, 0x0
 
     :goto_32
@@ -842,12 +825,12 @@
 
     if-ge p1, v1, :cond_5c
 
-    .line 391
+    .line 395
     invoke-virtual {v0, p1}, Lorg/json/JSONArray;->getJSONArray(I)Lorg/json/JSONArray;
 
     move-result-object v1
 
-    .line 392
+    .line 396
     new-instance v11, Lid/analisispasar/ai/SignalEngine$Candle;
 
     const/4 v2, 0x1
@@ -880,12 +863,12 @@
 
     invoke-virtual {p0, v11}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    .line 390
+    .line 394
     add-int/lit8 p1, p1, 0x1
 
     goto :goto_32
 
-    .line 394
+    .line 398
     :cond_5c
     invoke-virtual {p0}, Ljava/util/ArrayList;->size()I
 
@@ -895,10 +878,10 @@
 
     if-lt p1, v0, :cond_65
 
-    .line 395
+    .line 399
     return-object p0
 
-    .line 397
+    .line 401
     :cond_65
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -929,7 +912,7 @@
         }
     .end annotation
 
-    .line 437
+    .line 441
     new-instance v0, Lorg/json/JSONObject;
 
     new-instance v1, Ljava/lang/StringBuilder;
@@ -1059,12 +1042,12 @@
 
     move-result-object p0
 
-    .line 438
+    .line 442
     new-instance p1, Ljava/util/ArrayList;
 
     invoke-direct {p1}, Ljava/util/ArrayList;-><init>()V
 
-    .line 439
+    .line 443
     const/4 v0, 0x0
 
     :goto_7b
@@ -1074,12 +1057,12 @@
 
     if-ge v0, v1, :cond_a5
 
-    .line 440
+    .line 444
     invoke-virtual {p0, v0}, Lorg/json/JSONArray;->getJSONArray(I)Lorg/json/JSONArray;
 
     move-result-object v1
 
-    .line 441
+    .line 445
     new-instance v11, Lid/analisispasar/ai/SignalEngine$Candle;
 
     const/4 v2, 0x1
@@ -1112,12 +1095,12 @@
 
     invoke-virtual {p1, v11}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    .line 439
+    .line 443
     add-int/lit8 v0, v0, 0x1
 
     goto :goto_7b
 
-    .line 443
+    .line 447
     :cond_a5
     invoke-virtual {p1}, Ljava/util/ArrayList;->size()I
 
@@ -1127,10 +1110,10 @@
 
     if-lt p0, v0, :cond_ae
 
-    .line 444
+    .line 448
     return-object p1
 
-    .line 446
+    .line 450
     :cond_ae
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -1161,7 +1144,7 @@
         }
     .end annotation
 
-    .line 401
+    .line 405
     new-instance v0, Lorg/json/JSONObject;
 
     new-instance v1, Ljava/lang/StringBuilder;
@@ -1297,12 +1280,12 @@
 
     move-result-object p0
 
-    .line 402
+    .line 406
     new-instance p1, Ljava/util/ArrayList;
 
     invoke-direct {p1}, Ljava/util/ArrayList;-><init>()V
 
-    .line 403
+    .line 407
     invoke-virtual {p0}, Lorg/json/JSONArray;->length()I
 
     move-result v0
@@ -1314,12 +1297,12 @@
     :goto_87
     if-ltz v0, :cond_ac
 
-    .line 404
+    .line 408
     invoke-virtual {p0, v0}, Lorg/json/JSONArray;->getJSONArray(I)Lorg/json/JSONArray;
 
     move-result-object v2
 
-    .line 405
+    .line 409
     new-instance v12, Lid/analisispasar/ai/SignalEngine$Candle;
 
     invoke-virtual {v2, v1}, Lorg/json/JSONArray;->getDouble(I)D
@@ -1350,12 +1333,12 @@
 
     invoke-virtual {p1, v12}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    .line 403
+    .line 407
     add-int/lit8 v0, v0, -0x1
 
     goto :goto_87
 
-    .line 407
+    .line 411
     :cond_ac
     invoke-virtual {p1}, Ljava/util/ArrayList;->size()I
 
@@ -1365,10 +1348,10 @@
 
     if-lt p0, v0, :cond_b5
 
-    .line 408
+    .line 412
     return-object p1
 
-    .line 410
+    .line 414
     :cond_b5
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -1399,7 +1382,7 @@
         }
     .end annotation
 
-    .line 480
+    .line 484
     move-object/from16 v0, p1
 
     new-instance v1, Lorg/json/JSONArray;
@@ -1495,17 +1478,17 @@
 
     invoke-direct {v1, v2}, Lorg/json/JSONArray;-><init>(Ljava/lang/String;)V
 
-    .line 481
+    .line 485
     new-instance v2, Ljava/util/ArrayList;
 
     invoke-direct {v2}, Ljava/util/ArrayList;-><init>()V
 
-    .line 482
+    .line 486
     new-instance v3, Ljava/util/ArrayList;
 
     invoke-direct {v3}, Ljava/util/ArrayList;-><init>()V
 
-    .line 483
+    .line 487
     invoke-virtual {v1}, Lorg/json/JSONArray;->length()I
 
     move-result v4
@@ -1514,21 +1497,21 @@
 
     sub-int/2addr v4, v5
 
-    .line 485
+    .line 489
     :goto_69
     nop
 
-    .line 486
+    .line 490
     const/4 v6, 0x4
 
     const/4 v7, 0x0
 
     if-gez v4, :cond_10e
 
-    .line 487
+    .line 491
     nop
 
-    .line 494
+    .line 498
     const-string v1, "4h"
 
     invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -1539,17 +1522,17 @@
 
     if-nez v0, :cond_88
 
-    .line 495
+    .line 499
     invoke-virtual {v3}, Ljava/util/ArrayList;->size()I
 
     move-result v0
 
     if-lt v0, v1, :cond_80
 
-    .line 496
+    .line 500
     return-object v3
 
-    .line 498
+    .line 502
     :cond_80
     new-instance v0, Ljava/lang/IllegalStateException;
 
@@ -1559,16 +1542,16 @@
 
     throw v0
 
-    .line 500
+    .line 504
     :cond_88
     new-instance v0, Ljava/util/ArrayList;
 
     invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
 
-    .line 501
+    .line 505
     move v4, v7
 
-    .line 502
+    .line 506
     :goto_8e
     invoke-virtual {v3}, Ljava/util/ArrayList;->size()I
 
@@ -1576,7 +1559,7 @@
 
     if-ge v4, v5, :cond_ff
 
-    .line 503
+    .line 507
     invoke-virtual {v2, v4}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
 
     move-result-object v5
@@ -1589,29 +1572,29 @@
 
     div-long/2addr v8, v10
 
-    .line 504
+    .line 508
     invoke-virtual {v3, v4}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
 
     move-result-object v5
 
     check-cast v5, Lid/analisispasar/ai/SignalEngine$Candle;
 
-    .line 505
+    .line 509
     iget-wide v12, v5, Lid/analisispasar/ai/SignalEngine$Candle;->high:D
 
-    .line 506
+    .line 510
     iget-wide v14, v5, Lid/analisispasar/ai/SignalEngine$Candle;->low:D
 
-    .line 507
+    .line 511
     nop
 
-    .line 508
+    .line 512
     iget-wide v10, v5, Lid/analisispasar/ai/SignalEngine$Candle;->close:D
 
-    .line 509
+    .line 513
     nop
 
-    .line 510
+    .line 514
     move-wide/from16 v17, v10
 
     move v10, v7
@@ -1645,7 +1628,7 @@
 
     if-nez v19, :cond_ed
 
-    .line 511
+    .line 515
     invoke-virtual {v3, v4}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
 
     move-result-object v17
@@ -1654,7 +1637,7 @@
 
     check-cast v15, Lid/analisispasar/ai/SignalEngine$Candle;
 
-    .line 512
+    .line 516
     move-wide/from16 v20, v8
 
     iget-wide v7, v15, Lid/analisispasar/ai/SignalEngine$Candle;->high:D
@@ -1663,23 +1646,23 @@
 
     move-result-wide v13
 
-    .line 513
+    .line 517
     iget-wide v7, v15, Lid/analisispasar/ai/SignalEngine$Candle;->low:D
 
     invoke-static {v11, v12, v7, v8}, Ljava/lang/Math;->min(DD)D
 
     move-result-wide v11
 
-    .line 514
+    .line 518
     add-int/lit8 v10, v10, 0x1
 
-    .line 515
+    .line 519
     add-int/lit8 v4, v4, 0x1
 
-    .line 516
+    .line 520
     iget-wide v7, v15, Lid/analisispasar/ai/SignalEngine$Candle;->close:D
 
-    .line 510
+    .line 514
     move-wide/from16 v17, v7
 
     move-wide/from16 v8, v20
@@ -1688,11 +1671,11 @@
 
     goto :goto_b5
 
-    .line 518
+    .line 522
     :cond_ed
     if-ne v10, v6, :cond_fc
 
-    .line 519
+    .line 523
     new-instance v7, Lid/analisispasar/ai/SignalEngine$Candle;
 
     iget-wide v8, v5, Lid/analisispasar/ai/SignalEngine$Candle;->open:D
@@ -1707,16 +1690,16 @@
 
     invoke-virtual {v0, v7}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    .line 521
+    .line 525
     :cond_fc
     nop
 
-    .line 522
+    .line 526
     const/4 v7, 0x0
 
     goto :goto_8e
 
-    .line 523
+    .line 527
     :cond_ff
     invoke-virtual {v0}, Ljava/util/ArrayList;->size()I
 
@@ -1724,10 +1707,10 @@
 
     if-lt v2, v1, :cond_106
 
-    .line 524
+    .line 528
     return-object v0
 
-    .line 526
+    .line 530
     :cond_106
     new-instance v0, Ljava/lang/IllegalStateException;
 
@@ -1737,13 +1720,13 @@
 
     throw v0
 
-    .line 489
+    .line 493
     :cond_10e
     invoke-virtual {v1, v4}, Lorg/json/JSONArray;->getJSONArray(I)Lorg/json/JSONArray;
 
     move-result-object v7
 
-    .line 490
+    .line 494
     new-array v8, v5, [J
 
     const/4 v9, 0x0
@@ -1756,7 +1739,7 @@
 
     invoke-virtual {v2, v8}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    .line 491
+    .line 495
     new-instance v8, Lid/analisispasar/ai/SignalEngine$Candle;
 
     const/4 v9, 0x3
@@ -1785,10 +1768,10 @@
 
     invoke-virtual {v3, v8}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    .line 492
+    .line 496
     add-int/lit8 v4, v4, -0x1
 
-    .line 493
+    .line 497
     goto/16 :goto_69
 .end method
 
@@ -1815,7 +1798,7 @@
         }
     .end annotation
 
-    .line 214
+    .line 218
     const-string v0, "15m"
 
     const-string v1, "5m"
@@ -1824,13 +1807,13 @@
 
     const-string v3, "1d"
 
-    .line 215
+    .line 219
     nop
 
-    .line 216
+    .line 220
     nop
 
-    .line 217
+    .line 221
     const-string v4, "futures"
 
     invoke-virtual {v4, p4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -1843,7 +1826,7 @@
 
     if-eqz p4, :cond_3b
 
-    .line 218
+    .line 222
     invoke-static {p3}, Lid/analisispasar/ai/CryptoMarketTypeRouter;->futuresCandleSources(Ljava/lang/String;)Ljava/util/List;
 
     move-result-object p4
@@ -1856,7 +1839,7 @@
 
     move-object v7, v6
 
-    .line 219
+    .line 223
     :cond_1f
     invoke-interface {p4}, Ljava/util/Iterator;->hasNext()Z
 
@@ -1864,7 +1847,7 @@
 
     if-eqz v8, :cond_3c
 
-    .line 221
+    .line 225
     :try_start_25
     invoke-interface {p4}, Ljava/util/Iterator;->next()Ljava/lang/Object;
 
@@ -1878,17 +1861,17 @@
     :try_end_2f
     .catch Ljava/lang/Exception; {:try_start_25 .. :try_end_2f} :catch_30
 
-    .line 224
+    .line 228
     goto :goto_32
 
-    .line 222
+    .line 226
     :catch_30
     move-exception v7
 
-    .line 223
+    .line 227
     nop
 
-    .line 225
+    .line 229
     :goto_32
     if-eqz v6, :cond_1f
 
@@ -1898,14 +1881,14 @@
 
     if-lt v8, v4, :cond_1f
 
-    .line 226
+    .line 230
     return-object v6
 
-    .line 217
+    .line 221
     :cond_3b
     move-object v7, v5
 
-    .line 230
+    .line 234
     :cond_3c
     invoke-static {p3}, Lid/analisispasar/ai/CryptoExchangeRouter;->candleSources(Ljava/lang/String;)Ljava/util/List;
 
@@ -1915,7 +1898,7 @@
 
     move-result-object p4
 
-    .line 231
+    .line 235
     :cond_44
     invoke-interface {p4}, Ljava/util/Iterator;->hasNext()Z
 
@@ -1923,7 +1906,7 @@
 
     if-eqz v6, :cond_60
 
-    .line 233
+    .line 237
     :try_start_4a
     invoke-interface {p4}, Ljava/util/Iterator;->next()Ljava/lang/Object;
 
@@ -1937,17 +1920,17 @@
     :try_end_54
     .catch Ljava/lang/Exception; {:try_start_4a .. :try_end_54} :catch_55
 
-    .line 236
+    .line 240
     goto :goto_57
 
-    .line 234
+    .line 238
     :catch_55
     move-exception v6
 
-    .line 235
+    .line 239
     move-object v7, v6
 
-    .line 237
+    .line 241
     :goto_57
     if-eqz v5, :cond_44
 
@@ -1957,10 +1940,10 @@
 
     if-lt v6, v4, :cond_44
 
-    .line 238
+    .line 242
     return-object v5
 
-    .line 241
+    .line 245
     :cond_60
     if-eqz p3, :cond_75
 
@@ -1972,13 +1955,13 @@
 
     if-nez p1, :cond_75
 
-    .line 242
+    .line 246
     if-eqz v7, :cond_6d
 
-    .line 243
+    .line 247
     throw v7
 
-    .line 245
+    .line 249
     :cond_6d
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -1988,7 +1971,7 @@
 
     throw p0
 
-    .line 248
+    .line 252
     :cond_75
     :try_start_75
     const-string p1, "yahoo"
@@ -1997,14 +1980,14 @@
 
     move-result-object p0
 
-    .line 249
+    .line 253
     invoke-virtual {v2, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
     move-result p1
 
     if-eqz p1, :cond_88
 
-    .line 250
+    .line 254
     const-string p1, "7d"
 
     invoke-static {p0, v2, p1}, Lid/analisispasar/ai/MarketScanner;->fetchYahoo(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
@@ -2013,7 +1996,7 @@
 
     return-object p0
 
-    .line 252
+    .line 256
     :cond_88
     invoke-virtual {v1, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
@@ -2021,7 +2004,7 @@
 
     if-eqz p1, :cond_95
 
-    .line 253
+    .line 257
     const-string p1, "60d"
 
     invoke-static {p0, v1, p1}, Lid/analisispasar/ai/MarketScanner;->fetchYahoo(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
@@ -2030,7 +2013,7 @@
 
     return-object p0
 
-    .line 255
+    .line 259
     :cond_95
     invoke-virtual {v0, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
@@ -2038,7 +2021,7 @@
 
     if-eqz p1, :cond_a2
 
-    .line 256
+    .line 260
     const-string p1, "10d"
 
     invoke-static {p0, v0, p1}, Lid/analisispasar/ai/MarketScanner;->fetchYahoo(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
@@ -2047,7 +2030,7 @@
 
     return-object p0
 
-    .line 258
+    .line 262
     :cond_a2
     const-string p1, "4h"
 
@@ -2061,7 +2044,7 @@
 
     if-eqz p1, :cond_b7
 
-    .line 259
+    .line 263
     :try_start_ac
     const-string p1, "6mo"
 
@@ -2075,7 +2058,7 @@
 
     return-object p0
 
-    .line 261
+    .line 265
     :cond_b7
     const-string p1, "1w"
 
@@ -2085,7 +2068,7 @@
 
     if-eqz p1, :cond_c8
 
-    .line 262
+    .line 266
     const-string p1, "1wk"
 
     const-string p2, "5y"
@@ -2096,7 +2079,7 @@
 
     return-object p0
 
-    .line 264
+    .line 268
     :cond_c8
     invoke-virtual {v3, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
@@ -2108,7 +2091,7 @@
 
     if-eqz p1, :cond_d5
 
-    .line 265
+    .line 269
     :try_start_d0
     invoke-static {p0, v3, p4}, Lid/analisispasar/ai/MarketScanner;->fetchYahoo(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
 
@@ -2116,7 +2099,7 @@
 
     return-object p0
 
-    .line 267
+    .line 271
     :cond_d5
     const-string p1, "1h"
 
@@ -2144,17 +2127,17 @@
     :goto_e8
     return-object p0
 
-    .line 268
+    .line 272
     :catch_e9
     move-exception p0
 
-    .line 269
+    .line 273
     if-eqz v7, :cond_ed
 
-    .line 270
+    .line 274
     throw v7
 
-    .line 272
+    .line 276
     :cond_ed
     throw p0
 .end method
@@ -2181,7 +2164,7 @@
         }
     .end annotation
 
-    .line 277
+    .line 281
     const-string p0, "USDT"
 
     invoke-virtual {p1, p0}, Ljava/lang/String;->endsWith(Ljava/lang/String;)Z
@@ -2207,7 +2190,7 @@
     :cond_14
     move-object p0, p1
 
-    .line 278
+    .line 282
     :goto_15
     const-string v0, "binance"
 
@@ -2217,14 +2200,14 @@
 
     if-eqz v0, :cond_22
 
-    .line 279
+    .line 283
     invoke-static {p1, p2}, Lid/analisispasar/ai/MarketScanner;->fetchBinance(Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
 
     move-result-object p0
 
     return-object p0
 
-    .line 281
+    .line 285
     :cond_22
     const-string v0, "bybit"
 
@@ -2234,14 +2217,14 @@
 
     if-eqz v0, :cond_2f
 
-    .line 282
+    .line 286
     invoke-static {p1, p2}, Lid/analisispasar/ai/MarketScanner;->fetchBybit(Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
 
     move-result-object p0
 
     return-object p0
 
-    .line 284
+    .line 288
     :cond_2f
     const-string v0, "okx"
 
@@ -2251,14 +2234,14 @@
 
     if-eqz v0, :cond_3c
 
-    .line 285
+    .line 289
     invoke-static {p0, p2}, Lid/analisispasar/ai/MarketScanner;->fetchOkx(Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
 
     move-result-object p0
 
     return-object p0
 
-    .line 287
+    .line 291
     :cond_3c
     const-string v0, "bitget"
 
@@ -2268,14 +2251,14 @@
 
     if-eqz v0, :cond_49
 
-    .line 288
+    .line 292
     invoke-static {p1, p2}, Lid/analisispasar/ai/MarketScanner;->fetchBitget(Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
 
     move-result-object p0
 
     return-object p0
 
-    .line 290
+    .line 294
     :cond_49
     const-string p1, "gateio"
 
@@ -2285,14 +2268,14 @@
 
     if-eqz p1, :cond_56
 
-    .line 291
+    .line 295
     invoke-static {p0, p2}, Lid/analisispasar/ai/MarketScanner;->fetchGate(Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
 
     move-result-object p0
 
     return-object p0
 
-    .line 293
+    .line 297
     :cond_56
     const-string p1, "coinbase"
 
@@ -2302,14 +2285,14 @@
 
     if-eqz p1, :cond_63
 
-    .line 294
+    .line 298
     invoke-static {p0, p2}, Lid/analisispasar/ai/MarketScanner;->fetchCoinbase(Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
 
     move-result-object p0
 
     return-object p0
 
-    .line 296
+    .line 300
     :cond_63
     const-string p1, "kraken"
 
@@ -2319,14 +2302,14 @@
 
     if-eqz p1, :cond_70
 
-    .line 297
+    .line 301
     invoke-static {p0, p2}, Lid/analisispasar/ai/MarketScanner;->fetchKraken(Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
 
     move-result-object p0
 
     return-object p0
 
-    .line 299
+    .line 303
     :cond_70
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -2358,12 +2341,12 @@
         }
     .end annotation
 
-    .line 303
+    .line 307
     invoke-static {p2, p0, p1}, Lid/analisispasar/ai/CryptoMarketTypeRouter;->futuresCandleUrl(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object p0
 
-    .line 304
+    .line 308
     const-string p1, "binance"
 
     invoke-virtual {p1, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -2372,7 +2355,7 @@
 
     if-eqz p1, :cond_17
 
-    .line 305
+    .line 309
     invoke-static {p0}, Lid/analisispasar/ai/MarketScanner;->httpGet(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object p0
@@ -2385,7 +2368,7 @@
 
     return-object p0
 
-    .line 307
+    .line 311
     :cond_17
     const-string p1, "bybit"
 
@@ -2395,7 +2378,7 @@
 
     if-eqz p1, :cond_2a
 
-    .line 308
+    .line 312
     invoke-static {p0}, Lid/analisispasar/ai/MarketScanner;->httpGet(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object p0
@@ -2408,7 +2391,7 @@
 
     return-object p0
 
-    .line 310
+    .line 314
     :cond_2a
     const-string p1, "okx"
 
@@ -2418,7 +2401,7 @@
 
     if-eqz p1, :cond_3d
 
-    .line 311
+    .line 315
     invoke-static {p0}, Lid/analisispasar/ai/MarketScanner;->httpGet(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object p0
@@ -2431,7 +2414,7 @@
 
     return-object p0
 
-    .line 313
+    .line 317
     :cond_3d
     const-string p1, "bitget"
 
@@ -2441,7 +2424,7 @@
 
     if-eqz p1, :cond_50
 
-    .line 314
+    .line 318
     invoke-static {p0}, Lid/analisispasar/ai/MarketScanner;->httpGet(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object p0
@@ -2454,7 +2437,7 @@
 
     return-object p0
 
-    .line 316
+    .line 320
     :cond_50
     const-string p1, "gateio"
 
@@ -2464,7 +2447,7 @@
 
     if-eqz p1, :cond_61
 
-    .line 317
+    .line 321
     invoke-static {p0}, Lid/analisispasar/ai/MarketScanner;->httpGet(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object p0
@@ -2475,7 +2458,7 @@
 
     return-object p0
 
-    .line 319
+    .line 323
     :cond_61
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -2506,35 +2489,11 @@
         }
     .end annotation
 
-    .line 450
-    nop
-
-    .line 451
-    const-string v0, "1m"
-
-    invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result v1
-
-    if-nez v1, :cond_3b
-
-    .line 452
-    nop
-
-    .line 453
-    const-string v0, "5m"
-
-    invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result v1
-
-    if-nez v1, :cond_3b
-
     .line 454
     nop
 
     .line 455
-    const-string v0, "15m"
+    const-string v0, "1m"
 
     invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
@@ -2546,7 +2505,7 @@
     nop
 
     .line 457
-    const-string v0, "4h"
+    const-string v0, "5m"
 
     invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
@@ -2558,7 +2517,7 @@
     nop
 
     .line 459
-    const-string v0, "1d"
+    const-string v0, "15m"
 
     invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
@@ -2567,6 +2526,30 @@
     if-nez v1, :cond_3b
 
     .line 460
+    nop
+
+    .line 461
+    const-string v0, "4h"
+
+    invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v1
+
+    if-nez v1, :cond_3b
+
+    .line 462
+    nop
+
+    .line 463
+    const-string v0, "1d"
+
+    invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v1
+
+    if-nez v1, :cond_3b
+
+    .line 464
     const-string v0, "1w"
 
     invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -2585,7 +2568,7 @@
     :goto_3a
     move-object v0, p1
 
-    .line 466
+    .line 470
     :cond_3b
     new-instance p1, Lorg/json/JSONArray;
 
@@ -2629,12 +2612,12 @@
 
     invoke-direct {p1, p0}, Lorg/json/JSONArray;-><init>(Ljava/lang/String;)V
 
-    .line 467
+    .line 471
     new-instance p0, Ljava/util/ArrayList;
 
     invoke-direct {p0}, Ljava/util/ArrayList;-><init>()V
 
-    .line 468
+    .line 472
     const/4 v0, 0x0
 
     :goto_6d
@@ -2644,12 +2627,12 @@
 
     if-ge v0, v1, :cond_97
 
-    .line 469
+    .line 473
     invoke-virtual {p1, v0}, Lorg/json/JSONArray;->getJSONArray(I)Lorg/json/JSONArray;
 
     move-result-object v1
 
-    .line 470
+    .line 474
     new-instance v11, Lid/analisispasar/ai/SignalEngine$Candle;
 
     const/4 v2, 0x5
@@ -2682,12 +2665,12 @@
 
     invoke-virtual {p0, v11}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    .line 468
+    .line 472
     add-int/lit8 v0, v0, 0x1
 
     goto :goto_6d
 
-    .line 472
+    .line 476
     :cond_97
     invoke-virtual {p0}, Ljava/util/ArrayList;->size()I
 
@@ -2697,10 +2680,10 @@
 
     if-lt p1, v0, :cond_a0
 
-    .line 473
+    .line 477
     return-object p0
 
-    .line 475
+    .line 479
     :cond_a0
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -2731,7 +2714,7 @@
         }
     .end annotation
 
-    .line 531
+    .line 535
     new-instance v0, Lorg/json/JSONObject;
 
     new-instance v1, Ljava/lang/StringBuilder;
@@ -2889,12 +2872,12 @@
 
     move-result-object p0
 
-    .line 532
+    .line 536
     invoke-virtual {p0}, Lorg/json/JSONObject;->keys()Ljava/util/Iterator;
 
     move-result-object p1
 
-    .line 534
+    .line 538
     :goto_91
     invoke-interface {p1}, Ljava/util/Iterator;->hasNext()Z
 
@@ -2902,15 +2885,15 @@
 
     if-nez v0, :cond_9a
 
-    .line 535
+    .line 539
     nop
 
-    .line 536
+    .line 540
     const/4 p0, 0x0
 
     goto :goto_ad
 
-    .line 538
+    .line 542
     :cond_9a
     invoke-interface {p1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
 
@@ -2918,7 +2901,7 @@
 
     check-cast v0, Ljava/lang/String;
 
-    .line 539
+    .line 543
     const-string v1, "last"
 
     invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -2927,24 +2910,24 @@
 
     if-nez v1, :cond_f7
 
-    .line 540
+    .line 544
     invoke-virtual {p0, v0}, Lorg/json/JSONObject;->getJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
 
     move-result-object p0
 
-    .line 541
+    .line 545
     nop
 
-    .line 544
+    .line 548
     :goto_ad
     if-eqz p0, :cond_ef
 
-    .line 547
+    .line 551
     new-instance p1, Ljava/util/ArrayList;
 
     invoke-direct {p1}, Ljava/util/ArrayList;-><init>()V
 
-    .line 548
+    .line 552
     const/4 v0, 0x0
 
     :goto_b5
@@ -2954,12 +2937,12 @@
 
     if-ge v0, v1, :cond_de
 
-    .line 549
+    .line 553
     invoke-virtual {p0, v0}, Lorg/json/JSONArray;->getJSONArray(I)Lorg/json/JSONArray;
 
     move-result-object v1
 
-    .line 550
+    .line 554
     new-instance v12, Lid/analisispasar/ai/SignalEngine$Candle;
 
     invoke-virtual {v1, v2}, Lorg/json/JSONArray;->getDouble(I)D
@@ -2990,12 +2973,12 @@
 
     invoke-virtual {p1, v12}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    .line 548
+    .line 552
     add-int/lit8 v0, v0, 0x1
 
     goto :goto_b5
 
-    .line 552
+    .line 556
     :cond_de
     invoke-virtual {p1}, Ljava/util/ArrayList;->size()I
 
@@ -3005,10 +2988,10 @@
 
     if-lt p0, v0, :cond_e7
 
-    .line 553
+    .line 557
     return-object p1
 
-    .line 555
+    .line 559
     :cond_e7
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -3018,7 +3001,7 @@
 
     throw p0
 
-    .line 545
+    .line 549
     :cond_ef
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -3028,7 +3011,7 @@
 
     throw p0
 
-    .line 543
+    .line 547
     :cond_f7
     goto :goto_91
 .end method
@@ -3053,10 +3036,10 @@
         }
     .end annotation
 
-    .line 414
+    .line 418
     nop
 
-    .line 415
+    .line 419
     const-string v0, "1m"
 
     invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -3065,10 +3048,10 @@
 
     if-nez v1, :cond_40
 
-    .line 416
+    .line 420
     nop
 
-    .line 417
+    .line 421
     const-string v0, "5m"
 
     invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -3077,10 +3060,10 @@
 
     if-nez v1, :cond_40
 
-    .line 418
+    .line 422
     nop
 
-    .line 419
+    .line 423
     const-string v0, "15m"
 
     invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -3089,7 +3072,7 @@
 
     if-nez v1, :cond_40
 
-    .line 420
+    .line 424
     const-string v0, "4h"
 
     invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -3136,7 +3119,7 @@
 
     goto :goto_25
 
-    .line 424
+    .line 428
     :cond_40
     :goto_40
     new-instance p1, Lorg/json/JSONObject;
@@ -3187,12 +3170,12 @@
 
     move-result-object p0
 
-    .line 425
+    .line 429
     new-instance p1, Ljava/util/ArrayList;
 
     invoke-direct {p1}, Ljava/util/ArrayList;-><init>()V
 
-    .line 426
+    .line 430
     invoke-virtual {p0}, Lorg/json/JSONArray;->length()I
 
     move-result v0
@@ -3204,12 +3187,12 @@
     :goto_7d
     if-ltz v0, :cond_a2
 
-    .line 427
+    .line 431
     invoke-virtual {p0, v0}, Lorg/json/JSONArray;->getJSONArray(I)Lorg/json/JSONArray;
 
     move-result-object v2
 
-    .line 428
+    .line 432
     new-instance v12, Lid/analisispasar/ai/SignalEngine$Candle;
 
     invoke-virtual {v2, v1}, Lorg/json/JSONArray;->getDouble(I)D
@@ -3240,12 +3223,12 @@
 
     invoke-virtual {p1, v12}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    .line 426
+    .line 430
     add-int/lit8 v0, v0, -0x1
 
     goto :goto_7d
 
-    .line 430
+    .line 434
     :cond_a2
     invoke-virtual {p1}, Ljava/util/ArrayList;->size()I
 
@@ -3255,10 +3238,10 @@
 
     if-lt p0, v0, :cond_ab
 
-    .line 431
+    .line 435
     return-object p1
 
-    .line 433
+    .line 437
     :cond_ab
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -3290,7 +3273,7 @@
         }
     .end annotation
 
-    .line 559
+    .line 563
     new-instance v0, Lorg/json/JSONObject;
 
     new-instance v1, Ljava/lang/StringBuilder;
@@ -3355,7 +3338,7 @@
 
     move-result-object p0
 
-    .line 560
+    .line 564
     const/4 p1, 0x0
 
     invoke-virtual {p0, p1}, Lorg/json/JSONArray;->getJSONObject(I)Lorg/json/JSONObject;
@@ -3378,40 +3361,40 @@
 
     move-result-object p0
 
-    .line 561
+    .line 565
     const-string p2, "open"
 
     invoke-virtual {p0, p2}, Lorg/json/JSONObject;->getJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
 
     move-result-object p2
 
-    .line 562
+    .line 566
     const-string v0, "high"
 
     invoke-virtual {p0, v0}, Lorg/json/JSONObject;->getJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
 
     move-result-object v0
 
-    .line 563
+    .line 567
     const-string v1, "low"
 
     invoke-virtual {p0, v1}, Lorg/json/JSONObject;->getJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
 
     move-result-object v1
 
-    .line 564
+    .line 568
     const-string v2, "close"
 
     invoke-virtual {p0, v2}, Lorg/json/JSONObject;->getJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
 
     move-result-object p0
 
-    .line 565
+    .line 569
     new-instance v2, Ljava/util/ArrayList;
 
     invoke-direct {v2}, Ljava/util/ArrayList;-><init>()V
 
-    .line 566
+    .line 570
     nop
 
     :goto_75
@@ -3421,7 +3404,7 @@
 
     if-ge p1, v3, :cond_af
 
-    .line 567
+    .line 571
     invoke-virtual {p2, p1}, Lorg/json/JSONArray;->isNull(I)Z
 
     move-result v3
@@ -3446,7 +3429,7 @@
 
     if-nez v3, :cond_ac
 
-    .line 568
+    .line 572
     new-instance v3, Lid/analisispasar/ai/SignalEngine$Candle;
 
     invoke-virtual {p2, p1}, Lorg/json/JSONArray;->getDouble(I)D
@@ -3471,13 +3454,13 @@
 
     invoke-virtual {v2, v3}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    .line 566
+    .line 570
     :cond_ac
     add-int/lit8 p1, p1, 0x1
 
     goto :goto_75
 
-    .line 571
+    .line 575
     :cond_af
     invoke-virtual {v2}, Ljava/util/ArrayList;->size()I
 
@@ -3487,10 +3470,10 @@
 
     if-lt p0, p1, :cond_b8
 
-    .line 572
+    .line 576
     return-object v2
 
-    .line 574
+    .line 578
     :cond_b8
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -3521,7 +3504,7 @@
         }
     .end annotation
 
-    .line 168
+    .line 172
     const-string v0, "15m"
 
     invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -3538,7 +3521,7 @@
 
     goto/16 :goto_87
 
-    .line 171
+    .line 175
     :cond_10
     const-string v0, "1H"
 
@@ -3560,7 +3543,7 @@
 
     goto :goto_80
 
-    .line 174
+    .line 178
     :cond_23
     const-string v0, "4H"
 
@@ -3580,7 +3563,7 @@
 
     goto :goto_75
 
-    .line 177
+    .line 181
     :cond_34
     const-string v0, "1W"
 
@@ -3600,7 +3583,7 @@
 
     goto :goto_6c
 
-    .line 180
+    .line 184
     :cond_45
     const-string v0, "5m"
 
@@ -3610,7 +3593,7 @@
 
     if-eqz v1, :cond_54
 
-    .line 181
+    .line 185
     const-string p1, "60d"
 
     invoke-static {p0, v0, p1}, Lid/analisispasar/ai/MarketScanner;->fetchYahoo(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
@@ -3619,7 +3602,7 @@
 
     return-object p0
 
-    .line 183
+    .line 187
     :cond_54
     const-string v0, "1m"
 
@@ -3629,7 +3612,7 @@
 
     if-eqz p1, :cond_63
 
-    .line 184
+    .line 188
     const-string p1, "7d"
 
     invoke-static {p0, v0, p1}, Lid/analisispasar/ai/MarketScanner;->fetchYahoo(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
@@ -3638,7 +3621,7 @@
 
     return-object p0
 
-    .line 186
+    .line 190
     :cond_63
     const-string p1, "1d"
 
@@ -3650,7 +3633,7 @@
 
     return-object p0
 
-    .line 178
+    .line 182
     :cond_6c
     :goto_6c
     const-string p1, "1wk"
@@ -3663,7 +3646,7 @@
 
     return-object p0
 
-    .line 175
+    .line 179
     :cond_75
     :goto_75
     const-string p1, "6mo"
@@ -3678,7 +3661,7 @@
 
     return-object p0
 
-    .line 172
+    .line 176
     :cond_80
     :goto_80
     const-string p1, "3mo"
@@ -3689,7 +3672,7 @@
 
     return-object p0
 
-    .line 169
+    .line 173
     :cond_87
     :goto_87
     const-string p1, "10d"
@@ -3704,7 +3687,7 @@
 .method private static format(DI)Ljava/lang/String;
     .registers 6
 
-    .line 663
+    .line 667
     sget-object v0, Ljava/util/Locale;->US:Ljava/util/Locale;
 
     new-instance v1, Ljava/lang/StringBuilder;
@@ -3760,17 +3743,17 @@
         }
     .end annotation
 
-    .line 578
+    .line 582
     const/4 v0, 0x3
 
     new-array v1, v0, [J
 
     fill-array-data v1, :array_36
 
-    .line 579
+    .line 583
     nop
 
-    .line 580
+    .line 584
     const/4 v2, 0x0
 
     const/4 v3, 0x0
@@ -3778,40 +3761,40 @@
     :goto_9
     if-ge v3, v0, :cond_2a
 
-    .line 581
+    .line 585
     aget-wide v4, v1, v3
 
-    .line 582
+    .line 586
     const-wide/16 v6, 0x0
 
     cmp-long v2, v4, v6
 
     if-lez v2, :cond_20
 
-    .line 584
+    .line 588
     :try_start_13
     invoke-static {v4, v5}, Ljava/lang/Thread;->sleep(J)V
     :try_end_16
     .catch Ljava/lang/InterruptedException; {:try_start_13 .. :try_end_16} :catch_17
 
-    .line 588
+    .line 592
     goto :goto_20
 
-    .line 585
+    .line 589
     :catch_17
     move-exception p0
 
-    .line 586
+    .line 590
     invoke-static {}, Ljava/lang/Thread;->currentThread()Ljava/lang/Thread;
 
     move-result-object v0
 
     invoke-virtual {v0}, Ljava/lang/Thread;->interrupt()V
 
-    .line 587
+    .line 591
     throw p0
 
-    .line 591
+    .line 595
     :cond_20
     :goto_20
     :try_start_20
@@ -3823,23 +3806,23 @@
 
     return-object p0
 
-    .line 592
+    .line 596
     :catch_25
     move-exception v2
 
-    .line 593
+    .line 597
     nop
 
-    .line 580
+    .line 584
     add-int/lit8 v3, v3, 0x1
 
     goto :goto_9
 
-    .line 596
+    .line 600
     :cond_2a
     if-nez v2, :cond_34
 
-    .line 597
+    .line 601
     new-instance p0, Ljava/lang/IllegalStateException;
 
     const-string v0, "HTTP gagal"
@@ -3848,7 +3831,7 @@
 
     throw p0
 
-    .line 599
+    .line 603
     :cond_34
     throw v2
 
@@ -3870,7 +3853,7 @@
         }
     .end annotation
 
-    .line 603
+    .line 607
     new-instance v0, Ljava/net/URL;
 
     invoke-direct {v0, p0}, Ljava/net/URL;-><init>(Ljava/lang/String;)V
@@ -3881,34 +3864,34 @@
 
     check-cast p0, Ljava/net/HttpURLConnection;
 
-    .line 604
+    .line 608
     const/16 v0, 0x2ee0
 
     invoke-virtual {p0, v0}, Ljava/net/HttpURLConnection;->setConnectTimeout(I)V
 
-    .line 605
+    .line 609
     invoke-virtual {p0, v0}, Ljava/net/HttpURLConnection;->setReadTimeout(I)V
 
-    .line 606
+    .line 610
     const-string v0, "Accept"
 
     const-string v1, "application/json"
 
     invoke-virtual {p0, v0, v1}, Ljava/net/HttpURLConnection;->setRequestProperty(Ljava/lang/String;Ljava/lang/String;)V
 
-    .line 607
+    .line 611
     const-string v0, "User-Agent"
 
     const-string v1, "Mozilla/5.0 AnalisisPasarAI/2.12.2"
 
     invoke-virtual {p0, v0, v1}, Ljava/net/HttpURLConnection;->setRequestProperty(Ljava/lang/String;Ljava/lang/String;)V
 
-    .line 608
+    .line 612
     invoke-virtual {p0}, Ljava/net/HttpURLConnection;->getResponseCode()I
 
     move-result v0
 
-    .line 609
+    .line 613
     const/16 v1, 0xc8
 
     if-lt v0, v1, :cond_5c
@@ -3917,12 +3900,12 @@
 
     if-ge v0, v1, :cond_5c
 
-    .line 613
+    .line 617
     new-instance v0, Ljava/lang/StringBuilder;
 
     invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
 
-    .line 615
+    .line 619
     :try_start_32
     new-instance v1, Ljava/io/BufferedReader;
 
@@ -3938,52 +3921,52 @@
 
     invoke-direct {v1, v2}, Ljava/io/BufferedReader;-><init>(Ljava/io/Reader;)V
 
-    .line 618
+    .line 622
     :goto_42
     invoke-virtual {v1}, Ljava/io/BufferedReader;->readLine()Ljava/lang/String;
 
     move-result-object v2
 
-    .line 619
+    .line 623
     if-nez v2, :cond_53
 
-    .line 620
+    .line 624
     invoke-virtual {v1}, Ljava/io/BufferedReader;->close()V
 
-    .line 621
+    .line 625
     invoke-virtual {p0}, Ljava/net/HttpURLConnection;->disconnect()V
 
-    .line 622
+    .line 626
     invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
     move-result-object p0
 
     return-object p0
 
-    .line 624
+    .line 628
     :cond_53
     invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
     :try_end_56
     .catchall {:try_start_32 .. :try_end_56} :catchall_57
 
-    .line 625
+    .line 629
     goto :goto_42
 
-    .line 628
+    .line 632
     :catchall_57
     move-exception v0
 
-    .line 629
+    .line 633
     invoke-virtual {p0}, Ljava/net/HttpURLConnection;->disconnect()V
 
-    .line 630
+    .line 634
     throw v0
 
-    .line 610
+    .line 614
     :cond_5c
     invoke-virtual {p0}, Ljava/net/HttpURLConnection;->disconnect()V
 
-    .line 611
+    .line 615
     new-instance p0, Ljava/lang/IllegalStateException;
 
     new-instance v1, Ljava/lang/StringBuilder;
@@ -4030,28 +4013,28 @@
         }
     .end annotation
 
-    .line 151
+    .line 155
     const-string v0, "category"
 
     invoke-virtual {p1, v0}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v0
 
-    .line 152
+    .line 156
     const-string v1, "yahoo"
 
     invoke-virtual {p1, v1}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v1
 
-    .line 153
+    .line 157
     const-string v2, "binanceSymbol"
 
     invoke-virtual {p1, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v2
 
-    .line 154
+    .line 158
     const-string v3, "crypto"
 
     invoke-virtual {v3, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -4079,7 +4062,7 @@
     :goto_25
     const/4 v0, 0x1
 
-    .line 155
+    .line 159
     :goto_26
     if-eqz v0, :cond_42
 
@@ -4091,32 +4074,32 @@
 
     if-nez v0, :cond_42
 
-    .line 156
+    .line 160
     invoke-static {p0}, Lid/analisispasar/ai/MarketMonitorStore;->loadConfig(Landroid/content/Context;)Lorg/json/JSONObject;
 
     move-result-object p0
 
-    .line 157
+    .line 161
     nop
 
-    .line 161
+    .line 165
     invoke-static {p0}, Lid/analisispasar/ai/CryptoExchangeRouter;->readPreferred(Lorg/json/JSONObject;)Ljava/lang/String;
 
     move-result-object v0
 
-    .line 162
+    .line 166
     invoke-static {p0}, Lid/analisispasar/ai/CryptoMarketTypeRouter;->readMarketType(Lorg/json/JSONObject;)Ljava/lang/String;
 
     move-result-object p0
 
-    .line 157
+    .line 161
     invoke-static {p1, v2, p2, v0, p0}, Lid/analisispasar/ai/MarketScanner;->fetchCryptoCandles(Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
 
     move-result-object p0
 
     return-object p0
 
-    .line 164
+    .line 168
     :cond_42
     invoke-static {v1, p2}, Lid/analisispasar/ai/MarketScanner;->fetchYahooInterval(Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;
 
@@ -4128,7 +4111,7 @@
 .method private static notifySignal(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Lid/analisispasar/ai/SignalEngine$Result;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;)V
     .registers 24
 
-    .line 635
+    .line 639
     move-object v0, p0
 
     move-object/from16 v1, p3
@@ -4137,19 +4120,19 @@
 
     invoke-static {p0}, Lid/analisispasar/ai/MarketScanner;->ensureSignalChannel(Landroid/content/Context;)V
 
-    .line 636
+    .line 640
     new-instance v3, Landroid/content/Intent;
 
     const-class v4, Lid/analisispasar/ai/MainActivity;
 
     invoke-direct {v3, p0, v4}, Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
 
-    .line 637
+    .line 641
     const/high16 v4, 0x24000000
 
     invoke-virtual {v3, v4}, Landroid/content/Intent;->setFlags(I)Landroid/content/Intent;
 
-    .line 638
+    .line 642
     iget-object v10, v1, Lid/analisispasar/ai/SignalEngine$Result;->bias:Ljava/lang/String;
 
     move-object v5, p1
@@ -4170,19 +4153,19 @@
 
     invoke-static {v3, v4}, Lid/analisispasar/ai/NotificationTarget;->apply(Landroid/content/Intent;Ljava/util/Map;)V
 
-    .line 639
+    .line 643
     invoke-static/range {p5 .. p5}, Lid/analisispasar/ai/AlertDedupe;->notificationId(Ljava/lang/String;)I
 
     move-result v4
 
-    .line 640
+    .line 644
     const/high16 v5, 0xc000000
 
     invoke-static {p0, v4, v3, v5}, Landroid/app/PendingIntent;->getActivity(Landroid/content/Context;ILandroid/content/Intent;I)Landroid/app/PendingIntent;
 
     move-result-object v3
 
-    .line 641
+    .line 645
     sget-object v5, Ljava/util/Locale;->US:Ljava/util/Locale;
 
     iget-wide v6, v1, Lid/analisispasar/ai/SignalEngine$Result;->price:D
@@ -4219,7 +4202,7 @@
 
     move-result-object v2
 
-    .line 642
+    .line 646
     new-instance v5, Landroidx/core/app/NotificationCompat$Builder;
 
     const-string v6, "market_signals_v3"
@@ -4292,7 +4275,7 @@
 
     move-result-object v1
 
-    .line 643
+    .line 647
     const-string v2, "notification"
 
     invoke-virtual {p0, v2}, Landroid/content/Context;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
@@ -4301,17 +4284,17 @@
 
     check-cast v0, Landroid/app/NotificationManager;
 
-    .line 644
+    .line 648
     if-eqz v0, :cond_ae
 
-    .line 645
+    .line 649
     invoke-virtual {v1}, Landroidx/core/app/NotificationCompat$Builder;->build()Landroid/app/Notification;
 
     move-result-object v1
 
     invoke-virtual {v0, v4, v1}, Landroid/app/NotificationManager;->notify(ILandroid/app/Notification;)V
 
-    .line 647
+    .line 651
     :cond_ae
     return-void
 .end method
@@ -4336,17 +4319,17 @@
         }
     .end annotation
 
-    .line 323
+    .line 327
     new-instance v0, Lorg/json/JSONArray;
 
     invoke-direct {v0, p0}, Lorg/json/JSONArray;-><init>(Ljava/lang/String;)V
 
-    .line 324
+    .line 328
     new-instance p0, Ljava/util/ArrayList;
 
     invoke-direct {p0}, Ljava/util/ArrayList;-><init>()V
 
-    .line 325
+    .line 329
     const/4 v1, 0x0
 
     :goto_b
@@ -4356,12 +4339,12 @@
 
     if-ge v1, v2, :cond_35
 
-    .line 326
+    .line 330
     invoke-virtual {v0, v1}, Lorg/json/JSONArray;->getJSONArray(I)Lorg/json/JSONArray;
 
     move-result-object v2
 
-    .line 327
+    .line 331
     new-instance v12, Lid/analisispasar/ai/SignalEngine$Candle;
 
     const/4 v3, 0x1
@@ -4394,12 +4377,12 @@
 
     invoke-virtual {p0, v12}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    .line 325
+    .line 329
     add-int/lit8 v1, v1, 0x1
 
     goto :goto_b
 
-    .line 329
+    .line 333
     :cond_35
     invoke-virtual {p0}, Ljava/util/ArrayList;->size()I
 
@@ -4409,10 +4392,10 @@
 
     if-lt v0, v1, :cond_3e
 
-    .line 330
+    .line 334
     return-object p0
 
-    .line 332
+    .line 336
     :cond_3e
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -4441,7 +4424,7 @@
         }
     .end annotation
 
-    .line 362
+    .line 366
     new-instance v0, Lorg/json/JSONObject;
 
     invoke-direct {v0, p0}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
@@ -4452,12 +4435,12 @@
 
     move-result-object p0
 
-    .line 363
+    .line 367
     new-instance v0, Ljava/util/ArrayList;
 
     invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
 
-    .line 364
+    .line 368
     const/4 v1, 0x0
 
     :goto_11
@@ -4467,12 +4450,12 @@
 
     if-ge v1, v2, :cond_3b
 
-    .line 365
+    .line 369
     invoke-virtual {p0, v1}, Lorg/json/JSONArray;->getJSONArray(I)Lorg/json/JSONArray;
 
     move-result-object v2
 
-    .line 366
+    .line 370
     new-instance v12, Lid/analisispasar/ai/SignalEngine$Candle;
 
     const/4 v3, 0x1
@@ -4505,12 +4488,12 @@
 
     invoke-virtual {v0, v12}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    .line 364
+    .line 368
     add-int/lit8 v1, v1, 0x1
 
     goto :goto_11
 
-    .line 368
+    .line 372
     :cond_3b
     invoke-virtual {v0}, Ljava/util/ArrayList;->size()I
 
@@ -4520,10 +4503,10 @@
 
     if-lt p0, v1, :cond_44
 
-    .line 369
+    .line 373
     return-object v0
 
-    .line 371
+    .line 375
     :cond_44
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -4552,7 +4535,7 @@
         }
     .end annotation
 
-    .line 336
+    .line 340
     new-instance v0, Lorg/json/JSONObject;
 
     invoke-direct {v0, p0}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
@@ -4569,12 +4552,12 @@
 
     move-result-object p0
 
-    .line 337
+    .line 341
     new-instance v0, Ljava/util/ArrayList;
 
     invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
 
-    .line 338
+    .line 342
     invoke-virtual {p0}, Lorg/json/JSONArray;->length()I
 
     move-result v1
@@ -4586,12 +4569,12 @@
     :goto_1c
     if-ltz v1, :cond_41
 
-    .line 339
+    .line 343
     invoke-virtual {p0, v1}, Lorg/json/JSONArray;->getJSONArray(I)Lorg/json/JSONArray;
 
     move-result-object v3
 
-    .line 340
+    .line 344
     new-instance v13, Lid/analisispasar/ai/SignalEngine$Candle;
 
     invoke-virtual {v3, v2}, Lorg/json/JSONArray;->getDouble(I)D
@@ -4622,12 +4605,12 @@
 
     invoke-virtual {v0, v13}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    .line 338
+    .line 342
     add-int/lit8 v1, v1, -0x1
 
     goto :goto_1c
 
-    .line 342
+    .line 346
     :cond_41
     invoke-virtual {v0}, Ljava/util/ArrayList;->size()I
 
@@ -4637,10 +4620,10 @@
 
     if-lt p0, v1, :cond_4a
 
-    .line 343
+    .line 347
     return-object v0
 
-    .line 345
+    .line 349
     :cond_4a
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -4668,17 +4651,17 @@
         }
     .end annotation
 
-    .line 375
+    .line 379
     new-instance v0, Lorg/json/JSONArray;
 
     invoke-direct {v0, p0}, Lorg/json/JSONArray;-><init>(Ljava/lang/String;)V
 
-    .line 376
+    .line 380
     new-instance p0, Ljava/util/ArrayList;
 
     invoke-direct {p0}, Ljava/util/ArrayList;-><init>()V
 
-    .line 377
+    .line 381
     const/4 v1, 0x0
 
     :goto_b
@@ -4688,12 +4671,12 @@
 
     if-ge v1, v2, :cond_39
 
-    .line 378
+    .line 382
     invoke-virtual {v0, v1}, Lorg/json/JSONArray;->getJSONObject(I)Lorg/json/JSONObject;
 
     move-result-object v2
 
-    .line 379
+    .line 383
     new-instance v12, Lid/analisispasar/ai/SignalEngine$Candle;
 
     const-string v3, "o"
@@ -4726,12 +4709,12 @@
 
     invoke-virtual {p0, v12}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    .line 377
+    .line 381
     add-int/lit8 v1, v1, 0x1
 
     goto :goto_b
 
-    .line 381
+    .line 385
     :cond_39
     invoke-virtual {p0}, Ljava/util/ArrayList;->size()I
 
@@ -4741,10 +4724,10 @@
 
     if-lt v0, v1, :cond_42
 
-    .line 382
+    .line 386
     return-object p0
 
-    .line 384
+    .line 388
     :cond_42
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -4775,7 +4758,7 @@
         }
     .end annotation
 
-    .line 349
+    .line 353
     new-instance v0, Lorg/json/JSONObject;
 
     invoke-direct {v0, p0}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
@@ -4786,12 +4769,12 @@
 
     move-result-object p0
 
-    .line 350
+    .line 354
     new-instance v0, Ljava/util/ArrayList;
 
     invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
 
-    .line 351
+    .line 355
     invoke-virtual {p0}, Lorg/json/JSONArray;->length()I
 
     move-result v1
@@ -4803,12 +4786,12 @@
     :goto_16
     if-ltz v1, :cond_3b
 
-    .line 352
+    .line 356
     invoke-virtual {p0, v1}, Lorg/json/JSONArray;->getJSONArray(I)Lorg/json/JSONArray;
 
     move-result-object v3
 
-    .line 353
+    .line 357
     new-instance v13, Lid/analisispasar/ai/SignalEngine$Candle;
 
     invoke-virtual {v3, v2}, Lorg/json/JSONArray;->getDouble(I)D
@@ -4839,12 +4822,12 @@
 
     invoke-virtual {v0, v13}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    .line 351
+    .line 355
     add-int/lit8 v1, v1, -0x1
 
     goto :goto_16
 
-    .line 355
+    .line 359
     :cond_3b
     invoke-virtual {v0}, Ljava/util/ArrayList;->size()I
 
@@ -4854,10 +4837,10 @@
 
     if-lt p0, v1, :cond_44
 
-    .line 356
+    .line 360
     return-object v0
 
-    .line 358
+    .line 362
     :cond_44
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -4880,17 +4863,17 @@
         }
     .end annotation
 
-    .line 190
+    .line 194
     new-instance v0, Ljava/util/ArrayList;
 
     invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
 
-    .line 191
+    .line 195
     const/4 v1, 0x0
 
     move v2, v1
 
-    .line 192
+    .line 196
     :goto_7
     invoke-interface {p0}, Ljava/util/List;->size()I
 
@@ -4898,23 +4881,23 @@
 
     if-ge v2, v3, :cond_4d
 
-    .line 193
+    .line 197
     invoke-interface {p0, v2}, Ljava/util/List;->get(I)Ljava/lang/Object;
 
     move-result-object v3
 
     check-cast v3, Lid/analisispasar/ai/SignalEngine$Candle;
 
-    .line 194
+    .line 198
     iget-wide v4, v3, Lid/analisispasar/ai/SignalEngine$Candle;->high:D
 
-    .line 195
+    .line 199
     iget-wide v6, v3, Lid/analisispasar/ai/SignalEngine$Candle;->low:D
 
-    .line 196
+    .line 200
     iget-wide v8, v3, Lid/analisispasar/ai/SignalEngine$Candle;->close:D
 
-    .line 197
+    .line 201
     move-wide v11, v8
 
     move-wide v9, v6
@@ -4923,7 +4906,7 @@
 
     move v4, v1
 
-    .line 198
+    .line 202
     :goto_1d
     invoke-interface {p0}, Ljava/util/List;->size()I
 
@@ -4935,44 +4918,44 @@
 
     if-ge v4, v6, :cond_3f
 
-    .line 199
+    .line 203
     invoke-interface {p0, v2}, Ljava/util/List;->get(I)Ljava/lang/Object;
 
     move-result-object v5
 
     check-cast v5, Lid/analisispasar/ai/SignalEngine$Candle;
 
-    .line 200
+    .line 204
     iget-wide v11, v5, Lid/analisispasar/ai/SignalEngine$Candle;->high:D
 
     invoke-static {v7, v8, v11, v12}, Ljava/lang/Math;->max(DD)D
 
     move-result-wide v7
 
-    .line 201
+    .line 205
     iget-wide v11, v5, Lid/analisispasar/ai/SignalEngine$Candle;->low:D
 
     invoke-static {v9, v10, v11, v12}, Ljava/lang/Math;->min(DD)D
 
     move-result-wide v9
 
-    .line 202
+    .line 206
     iget-wide v11, v5, Lid/analisispasar/ai/SignalEngine$Candle;->close:D
 
-    .line 203
+    .line 207
     add-int/lit8 v4, v4, 0x1
 
-    .line 204
+    .line 208
     add-int/lit8 v2, v2, 0x1
 
-    .line 205
+    .line 209
     goto :goto_1d
 
-    .line 206
+    .line 210
     :cond_3f
     if-ne v4, v6, :cond_4c
 
-    .line 207
+    .line 211
     new-instance v13, Lid/analisispasar/ai/SignalEngine$Candle;
 
     iget-wide v5, v3, Lid/analisispasar/ai/SignalEngine$Candle;->open:D
@@ -4983,29 +4966,29 @@
 
     invoke-virtual {v0, v13}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    .line 209
+    .line 213
     :cond_4c
     goto :goto_7
 
-    .line 210
+    .line 214
     :cond_4d
     return-object v0
 .end method
 
 .method public static scanOnce(Landroid/content/Context;)V
-    .registers 8
+    .registers 5
 
-    .line 35
+    .line 34
     invoke-static {p0}, Lid/analisispasar/ai/MarketMonitorStore;->loadConfig(Landroid/content/Context;)Lorg/json/JSONObject;
 
     move-result-object v0
 
-    .line 36
+    .line 35
     invoke-static {p0}, Lid/analisispasar/ai/MarketMonitorStore;->shouldKeepMonitoring(Landroid/content/Context;)Z
 
     move-result v1
 
-    if-eqz v1, :cond_81
+    if-eqz v1, :cond_5f
 
     const-string v1, "signalChanges"
 
@@ -5017,12 +5000,13 @@
 
     if-nez v1, :cond_14
 
-    goto :goto_81
+    goto :goto_5f
 
-    .line 40
+    .line 39
     :cond_14
     invoke-static {}, Lid/analisispasar/ai/LiveStaticPlan;->beginCycle()V
 
+    .line 40
     invoke-static {p0}, Lid/analisispasar/ai/LiveStaticPlan;->drainQueue(Landroid/content/Context;)V
 
     .line 41
@@ -5035,7 +5019,7 @@
 
     move-result v1
 
-    if-eqz v1, :cond_29
+    if-eqz v1, :cond_2c
 
     .line 43
     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
@@ -5048,138 +5032,102 @@
     return-void
 
     .line 46
-    :cond_29
-    invoke-static {p0}, Lid/analisispasar/ai/MarketMonitorStore;->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
+    :cond_2c
+    const/4 v1, 0x0
 
-    move-result-object v1
-
-    const-string v2, "scanCursor"
-
-    const/4 v3, 0x0
-
-    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
-
-    move-result v1
-
-    .line 47
-    const/16 v4, 0x8
-
+    :goto_2d
     invoke-interface {v0}, Ljava/util/List;->size()I
 
-    move-result v5
+    move-result v2
 
-    invoke-static {v4, v5}, Ljava/lang/Math;->min(II)I
-
-    move-result v4
+    if-ge v1, v2, :cond_54
 
     .line 48
-    nop
-
-    :goto_3f
-    if-ge v3, v4, :cond_64
+    :try_start_33
+    invoke-static {}, Lid/analisispasar/ai/MarketMonitorScanCycle;->touchWakeLock()V
+    :try_end_36
+    .catch Ljava/lang/Exception; {:try_start_33 .. :try_end_36} :catch_37
 
     .line 50
-    add-int v5, v1, v3
+    goto :goto_38
 
-    :try_start_43
-    invoke-interface {v0}, Ljava/util/List;->size()I
-
-    move-result v6
-
-    rem-int/2addr v5, v6
-
-    invoke-interface {v0, v5}, Ljava/util/List;->get(I)Ljava/lang/Object;
-
-    move-result-object v5
-
-    check-cast v5, Lorg/json/JSONObject;
-
-    invoke-static {p0, v5}, Lid/analisispasar/ai/MarketScanner;->evaluateAsset(Landroid/content/Context;Lorg/json/JSONObject;)V
-    :try_end_51
-    .catch Ljava/lang/Exception; {:try_start_43 .. :try_end_51} :catch_52
+    .line 49
+    :catch_37
+    move-exception v2
 
     .line 52
-    goto :goto_53
+    :goto_38
+    :try_start_38
+    invoke-interface {v0, v1}, Ljava/util/List;->get(I)Ljava/lang/Object;
 
-    .line 51
-    :catch_52
-    move-exception v5
+    move-result-object v2
+
+    check-cast v2, Lorg/json/JSONObject;
+
+    invoke-static {p0, v2}, Lid/analisispasar/ai/MarketScanner;->evaluateAsset(Landroid/content/Context;Lorg/json/JSONObject;)V
+    :try_end_41
+    .catch Ljava/lang/Exception; {:try_start_38 .. :try_end_41} :catch_42
 
     .line 54
-    :goto_53
-    const-wide/16 v5, 0xfa
+    goto :goto_43
 
-    :try_start_55
-    invoke-static {v5, v6}, Ljava/lang/Thread;->sleep(J)V
-    :try_end_58
-    .catch Ljava/lang/InterruptedException; {:try_start_55 .. :try_end_58} :catch_59
-
-    .line 57
-    goto :goto_61
-
-    .line 55
-    :catch_59
-    move-exception v5
+    .line 53
+    :catch_42
+    move-exception v2
 
     .line 56
-    invoke-static {}, Ljava/lang/Thread;->currentThread()Ljava/lang/Thread;
+    :goto_43
+    const-wide/16 v2, 0xfa
 
-    move-result-object v5
-
-    invoke-virtual {v5}, Ljava/lang/Thread;->interrupt()V
-
-    .line 48
-    :goto_61
-    add-int/lit8 v3, v3, 0x1
-
-    goto :goto_3f
+    :try_start_45
+    invoke-static {v2, v3}, Ljava/lang/Thread;->sleep(J)V
+    :try_end_48
+    .catch Ljava/lang/InterruptedException; {:try_start_45 .. :try_end_48} :catch_49
 
     .line 59
-    :cond_64
-    invoke-static {p0}, Lid/analisispasar/ai/MarketMonitorStore;->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
+    goto :goto_51
 
-    move-result-object v3
+    .line 57
+    :catch_49
+    move-exception v2
 
-    invoke-interface {v3}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+    .line 58
+    invoke-static {}, Ljava/lang/Thread;->currentThread()Ljava/lang/Thread;
 
-    move-result-object v3
+    move-result-object v2
 
-    add-int/2addr v1, v4
+    invoke-virtual {v2}, Ljava/lang/Thread;->interrupt()V
 
-    invoke-interface {v0}, Ljava/util/List;->size()I
+    .line 46
+    :goto_51
+    add-int/lit8 v1, v1, 0x1
 
-    move-result v0
-
-    rem-int/2addr v1, v0
-
-    invoke-interface {v3, v2, v1}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
-
-    move-result-object v0
-
-    invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->apply()V
-
-    invoke-static {p0}, Lid/analisispasar/ai/LiveStaticPlan;->drainQueue(Landroid/content/Context;)V
-
-    .line 60
-    invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
-
-    move-result-wide v0
-
-    invoke-static {p0, v0, v1}, Lid/analisispasar/ai/MarketMonitorStore;->setLastScanAt(Landroid/content/Context;J)V
+    goto :goto_2d
 
     .line 61
-    return-void
+    :cond_54
+    invoke-static {p0}, Lid/analisispasar/ai/LiveStaticPlan;->drainQueue(Landroid/content/Context;)V
 
-    .line 37
-    :cond_81
-    :goto_81
+    .line 62
     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
 
     move-result-wide v0
 
     invoke-static {p0, v0, v1}, Lid/analisispasar/ai/MarketMonitorStore;->setLastScanAt(Landroid/content/Context;J)V
 
-    .line 38
+    .line 63
+    return-void
+
+    .line 36
+    :cond_5f
+    :goto_5f
+    invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+
+    move-result-wide v0
+
+    invoke-static {p0, v0, v1}, Lid/analisispasar/ai/MarketMonitorStore;->setLastScanAt(Landroid/content/Context;J)V
+
+    .line 37
     return-void
 .end method
 
@@ -5196,22 +5144,22 @@
         }
     .end annotation
 
-    .line 64
+    .line 66
     new-instance v0, Ljava/util/ArrayList;
 
     invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
 
-    .line 65
+    .line 67
     const-string v1, "assets"
 
     invoke-virtual {p0, v1}, Lorg/json/JSONObject;->optJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
 
     move-result-object v1
 
-    .line 66
+    .line 68
     if-eqz v1, :cond_59
 
-    .line 67
+    .line 69
     const-string v2, "scope"
 
     const-string v3, "all"
@@ -5220,24 +5168,24 @@
 
     move-result-object v2
 
-    .line 68
+    .line 70
     new-instance v3, Ljava/util/HashSet;
 
     invoke-direct {v3}, Ljava/util/HashSet;-><init>()V
 
-    .line 69
+    .line 71
     const-string v4, "watchlist"
 
     invoke-virtual {p0, v4}, Lorg/json/JSONObject;->optJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
 
     move-result-object p0
 
-    .line 70
+    .line 72
     const/4 v5, 0x0
 
     if-eqz p0, :cond_34
 
-    .line 71
+    .line 73
     move v6, v5
 
     :goto_24
@@ -5247,19 +5195,19 @@
 
     if-ge v6, v7, :cond_34
 
-    .line 72
+    .line 74
     invoke-virtual {p0, v6}, Lorg/json/JSONArray;->optString(I)Ljava/lang/String;
 
     move-result-object v7
 
     invoke-virtual {v3, v7}, Ljava/util/HashSet;->add(Ljava/lang/Object;)Z
 
-    .line 71
+    .line 73
     add-int/lit8 v6, v6, 0x1
 
     goto :goto_24
 
-    .line 75
+    .line 77
     :cond_34
     nop
 
@@ -5270,12 +5218,12 @@
 
     if-ge v5, p0, :cond_59
 
-    .line 76
+    .line 78
     invoke-virtual {v1, v5}, Lorg/json/JSONArray;->optJSONObject(I)Lorg/json/JSONObject;
 
     move-result-object p0
 
-    .line 77
+    .line 79
     if-eqz p0, :cond_56
 
     invoke-virtual {v4, v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -5296,17 +5244,17 @@
 
     if-eqz v6, :cond_56
 
-    .line 78
+    .line 80
     :cond_53
     invoke-virtual {v0, p0}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
 
-    .line 75
+    .line 77
     :cond_56
     add-int/lit8 v5, v5, 0x1
 
     goto :goto_35
 
-    .line 82
+    .line 84
     :cond_59
     return-object v0
 .end method

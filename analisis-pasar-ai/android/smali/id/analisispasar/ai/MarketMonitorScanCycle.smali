@@ -111,7 +111,7 @@
     :cond_20
     sget-object p0, Lid/analisispasar/ai/MarketMonitorScanCycle;->cycleLock:Landroid/os/PowerManager$WakeLock;
 
-    const-wide/32 v1, 0x33450
+    const-wide/32 v1, 0x2932e0
 
     invoke-virtual {p0, v1, v2}, Landroid/os/PowerManager$WakeLock;->acquire(J)V
     :try_end_28
@@ -171,7 +171,7 @@
 
     monitor-enter v0
 
-    .line 113
+    .line 122
     :try_start_3
     sget-object v1, Lid/analisispasar/ai/MarketMonitorScanCycle;->cycleLock:Landroid/os/PowerManager$WakeLock;
 
@@ -183,7 +183,7 @@
 
     if-eqz v1, :cond_12
 
-    .line 114
+    .line 123
     sget-object v1, Lid/analisispasar/ai/MarketMonitorScanCycle;->cycleLock:Landroid/os/PowerManager$WakeLock;
 
     invoke-virtual {v1}, Landroid/os/PowerManager$WakeLock;->release()V
@@ -191,11 +191,11 @@
     .catch Ljava/lang/Exception; {:try_start_3 .. :try_end_12} :catch_16
     .catchall {:try_start_3 .. :try_end_12} :catchall_13
 
-    .line 117
+    .line 126
     :cond_12
     goto :goto_17
 
-    .line 112
+    .line 121
     :catchall_13
     move-exception v1
 
@@ -203,11 +203,11 @@
 
     throw v1
 
-    .line 116
+    .line 125
     :catch_16
     move-exception v1
 
-    .line 118
+    .line 127
     :goto_17
     monitor-exit v0
 
@@ -264,7 +264,7 @@
 
     move-result-wide v1
 
-    const-wide/32 v5, 0x2bf20
+    const-wide/32 v5, 0x2932e0
 
     move-wide v3, v7
 
@@ -310,7 +310,7 @@
 .end method
 
 .method public static run(Lid/analisispasar/ai/MarketMonitorScanCycle$Host;)V
-    .registers 3
+    .registers 2
 
     .line 34
     :try_start_0
@@ -333,7 +333,6 @@
     .line 39
     invoke-interface {p0}, Lid/analisispasar/ai/MarketMonitorScanCycle$Host;->scan()V
     :try_end_b
-    .catch Ljava/lang/Throwable; {:try_start_5 .. :try_end_b} :catch_2e
     .catchall {:try_start_5 .. :try_end_b} :catchall_1c
 
     .line 43
@@ -366,16 +365,16 @@
 
     .line 51
     :goto_19
-    goto :goto_3e
+    goto :goto_2c
 
     .line 50
     :catch_1a
     move-exception p0
 
     .line 52
-    goto :goto_3e
+    goto :goto_2c
 
-    .line 42
+    .line 40
     :catchall_1c
     move-exception v0
 
@@ -383,9 +382,9 @@
     :try_start_1d
     invoke-interface {p0}, Lid/analisispasar/ai/MarketMonitorScanCycle$Host;->wakeLockHeld()Z
 
-    move-result v1
+    move-result v0
 
-    if-eqz v1, :cond_26
+    if-eqz v0, :cond_26
 
     .line 44
     invoke-interface {p0}, Lid/analisispasar/ai/MarketMonitorScanCycle$Host;->releaseWakeLock()V
@@ -398,62 +397,19 @@
 
     .line 46
     :catch_27
-    move-exception v1
+    move-exception v0
 
     .line 49
     :goto_28
     :try_start_28
     invoke-interface {p0}, Lid/analisispasar/ai/MarketMonitorScanCycle$Host;->reschedule()V
     :try_end_2b
-    .catch Ljava/lang/Exception; {:try_start_28 .. :try_end_2b} :catch_2c
-
-    .line 51
-    goto :goto_2d
-
-    .line 50
-    :catch_2c
-    move-exception p0
-
-    .line 52
-    :goto_2d
-    throw v0
-
-    .line 40
-    :catch_2e
-    move-exception v0
-
-    .line 43
-    :try_start_2f
-    invoke-interface {p0}, Lid/analisispasar/ai/MarketMonitorScanCycle$Host;->wakeLockHeld()Z
-
-    move-result v0
-
-    if-eqz v0, :cond_38
-
-    .line 44
-    invoke-interface {p0}, Lid/analisispasar/ai/MarketMonitorScanCycle$Host;->releaseWakeLock()V
-    :try_end_38
-    .catch Ljava/lang/Exception; {:try_start_2f .. :try_end_38} :catch_39
-
-    .line 47
-    :cond_38
-    goto :goto_3a
-
-    .line 46
-    :catch_39
-    move-exception v0
-
-    .line 49
-    :goto_3a
-    :try_start_3a
-    invoke-interface {p0}, Lid/analisispasar/ai/MarketMonitorScanCycle$Host;->reschedule()V
-    :try_end_3d
-    .catch Ljava/lang/Exception; {:try_start_3a .. :try_end_3d} :catch_1a
+    .catch Ljava/lang/Exception; {:try_start_28 .. :try_end_2b} :catch_1a
 
     goto :goto_19
 
     .line 53
-    :goto_3e
+    :goto_2c
     return-void
 .end method
 
@@ -484,6 +440,50 @@
 
     :goto_10
     return p0
+.end method
+
+.method public static declared-synchronized touchWakeLock()V
+    .registers 4
+
+    const-class v0, Lid/analisispasar/ai/MarketMonitorScanCycle;
+
+    monitor-enter v0
+
+    .line 113
+    :try_start_3
+    sget-object v1, Lid/analisispasar/ai/MarketMonitorScanCycle;->cycleLock:Landroid/os/PowerManager$WakeLock;
+
+    if-eqz v1, :cond_d
+
+    .line 114
+    const-wide/32 v2, 0x2932e0
+
+    invoke-virtual {v1, v2, v3}, Landroid/os/PowerManager$WakeLock;->acquire(J)V
+    :try_end_d
+    .catch Ljava/lang/Exception; {:try_start_3 .. :try_end_d} :catch_11
+    .catchall {:try_start_3 .. :try_end_d} :catchall_e
+
+    .line 117
+    :cond_d
+    goto :goto_12
+
+    .line 112
+    :catchall_e
+    move-exception v1
+
+    monitor-exit v0
+
+    throw v1
+
+    .line 116
+    :catch_11
+    move-exception v1
+
+    .line 118
+    :goto_12
+    monitor-exit v0
+
+    return-void
 .end method
 
 .method public static waitUntilIdle(J)V

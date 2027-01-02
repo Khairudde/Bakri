@@ -108,6 +108,15 @@ public final class MarketMonitorScanCycle {
         }
     }
 
+    public static synchronized void touchWakeLock() {
+        try {
+            if (cycleLock != null) {
+                cycleLock.acquire(MarketMonitorAlarms.WAKE_LOCK_TIMEOUT_MS);
+            }
+        } catch (Exception unused) {
+        }
+    }
+
     private static synchronized void releaseCycleLock() {
         try {
             if (cycleLock != null && cycleLock.isHeld()) {

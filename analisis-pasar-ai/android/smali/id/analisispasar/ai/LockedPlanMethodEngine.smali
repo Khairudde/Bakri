@@ -410,7 +410,9 @@
     add-double v11, v13, v15
 
     :goto_2
-    const-wide v13, 0x3ff3333333333333L    # 1.2
+    invoke-static/range {p0 .. p0}, Lid/analisispasar/ai/LockedPlanMethods;->minStopAtr(Ljava/lang/String;)D
+
+    move-result-wide v13
 
     mul-double/2addr v13, v4
 
@@ -462,7 +464,30 @@
     return-object v0
 
     :cond_9
-    const-wide v13, 0x3ff8cccccccccccdL    # 1.55
+    invoke-static/range {p0 .. p0}, Lid/analisispasar/ai/LockedPlanMethods;->minStopAtr(Ljava/lang/String;)D
+
+    move-result-wide v13
+
+    mul-double/2addr v13, v4
+
+    cmpl-double v0, v11, v13
+
+    if-gez v0, :cond_widen_done
+
+    move-wide v11, v13
+
+    if-eqz v1, :cond_widen_short
+
+    sub-double v17, v9, v13
+
+    goto :goto_widen
+
+    :cond_widen_short
+    add-double v17, v9, v13
+
+    :goto_widen
+    :cond_widen_done
+    const-wide v13, 0x3ffccccccccccccdL    # 1.8
 
     mul-double v15, v11, v13
 
@@ -550,7 +575,7 @@
     if-gez v0, :cond_d
 
     .line 76
-    const-string v0, "R:R ke TP1 di bawah 1,55."
+    const-string v0, "R:R ke TP1 di bawah 1,80."
 
     invoke-static {v0}, Lid/analisispasar/ai/LockedPlanMethodEngine;->hold(Ljava/lang/String;)Lid/analisispasar/ai/LockedPlanMethodEngine$Decision;
 
@@ -792,7 +817,7 @@
     goto :goto_e
 
     :cond_18
-    const-wide v3, 0x3ff8cccccccccccdL    # 1.55
+    const-wide v3, 0x3ffccccccccccccdL    # 1.8
 
     cmpl-double v0, v27, v3
 

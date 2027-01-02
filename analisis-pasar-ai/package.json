@@ -1,7 +1,7 @@
 {
   "name": "analisis-pasar-ai",
   "private": true,
-  "version": "2.12.25",
+  "version": "2.12.39",
   "description": "Source Analisis Pasar AI (Capacitor web + Android smali) dari APK v2.12.8",
   "scripts": {
     "check": "node scripts/check-web.mjs",

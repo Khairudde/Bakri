@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
+    "dev": "node server.js",
     "build": "node scripts/migrate.mjs",
     "test": "node scripts/test-mcp.mjs"
   },

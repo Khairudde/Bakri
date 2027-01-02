@@ -57,7 +57,7 @@ public final class LockedPlanEngine {
     public static Tick tickSinceLock(JSONObject jSONObject, List<SignalEngine.Candle> list, long j) {
         double d;
         double d2;
-        SignalEngine.Candle candle = list.get(list.size() - 1);
+        SignalEngine.Candle candle = list.size() >= 2 ? list.get(list.size() - 2) : list.get(list.size() - 1);
         double optDouble = jSONObject.optDouble("priceOffset", 0.0d);
         double d3 = candle.close + optDouble;
         long optLong = jSONObject.optLong("lockBarTime", 0L);
@@ -105,13 +105,19 @@ public final class LockedPlanEngine {
         if ("hold".equals(optString)) {
             return new Evaluation(jSONObject, false, null, false);
         }
-        if (tick.now >= jSONObject.optLong("expiresAt", 0L)) {
+        long expiresAt = jSONObject.optLong("expiresAt", 0L);
+        long lockedAt = jSONObject.optLong("lockedAt", 0L);
+        long lifetimeMs = validityForPlan(jSONObject);
+        if (tick.now >= expiresAt || (lockedAt > 0L && lifetimeMs > 0L && tick.now >= lockedAt + lifetimeMs)) {
             return new Evaluation(jSONObject, false, "expired", false);
         }
         if ("waiting".equals(optString)) {
             boolean triggered = triggered(jSONObject, tick);
             if (hitStop(jSONObject, tick)) {
                 return new Evaluation(jSONObject, false, "invalidated", false);
+            }
+            if (hitTarget(jSONObject, tick)) {
+                return new Evaluation(jSONObject, false, "tp", false);
             }
             if (triggered) {
                 JSONObject jSONObject2 = new JSONObject(jSONObject.toString());
@@ -199,21 +205,18 @@ public final class LockedPlanEngine {
 
     private static boolean hitStop(JSONObject jSONObject, Tick tick) {
         double optDouble = jSONObject.optDouble("stopLoss");
-        return "long".equals(jSONObject.optString("side")) ? tick.price <= optDouble || tick.price <= optDouble : tick.price >= optDouble || tick.price >= optDouble;
+        return "long".equals(jSONObject.optString("side")) ? tick.price < optDouble : tick.price > optDouble;
     }
 
     private static boolean hitLevel(JSONObject jSONObject, Tick tick, double d) {
         if (!Double.isFinite(d) || d == 0.0d) {
             return false;
         }
-        return "long".equals(jSONObject.optString("side")) ? tick.price >= d || tick.price >= d : tick.price <= d || tick.price <= d;
+        return "long".equals(jSONObject.optString("side")) ? tick.high >= d || tick.price >= d : tick.low <= d || tick.price <= d;
     }
 
     private static boolean hitTarget(JSONObject jSONObject, Tick tick) {
-        if (jSONObject.has("takeProfit3")) {
-            return hitLevel(jSONObject, tick, jSONObject.optDouble("takeProfit3"));
-        }
-        return false;
+        return jSONObject.optBoolean("tp1Hit") || hitLevel(jSONObject, tick, jSONObject.optDouble("takeProfit1"));
     }
 
     static String format(double d, int i) {

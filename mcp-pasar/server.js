@@ -1,11 +1,18 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { analisaKoin, daftarKoinTitipan } from "./analisa.js";
 import { sql } from "./db.js";
 
 const PORT = Number(process.env.PORT || 8787);
 const MAX_BODY = 200_000;
 const ID_OK = /^[A-Za-z0-9_-]{16,80}$/;
 const depositHits = new Map();
+const SIAGA_MS = Math.max(15_000, Number(process.env.MCP_SIAGA_MS || 120_000));
+const SIAGA_KOIN = 8;
+let siagaJalan = false;
+let siagaTerakhir = null;
+let siagaPutaran = 0;
+const kursorSiaga = new Map();
 
 function cors(extra = {}) {
   return {
@@ -79,6 +86,10 @@ function rapikanPayload(raw) {
   return {
     versi: typeof src.versi === "string" ? src.versi.slice(0, 32) : "",
     diperbarui: typeof src.diperbarui === "string" ? src.diperbarui.slice(0, 40) : new Date().toISOString(),
+    broker: typeof src.broker === "string" ? src.broker.slice(0, 32) : "",
+    marketType: typeof src.marketType === "string" ? src.marketType.slice(0, 16) : "",
+    koin: rapikanDaftar(src.koin, 900),
+    harga: src.harga && typeof src.harga === "object" ? src.harga : {},
     sinyal: rapikanDaftar(src.sinyal, 80),
     rencana: rapikanDaftar(src.rencana, 80),
   };
@@ -150,7 +161,119 @@ function alatMcp() {
         required: ["symbol"],
       },
     },
+    {
+      name: "daftar_koin_broker",
+      description: "Daftar koin broker yang sedang dipilih di aplikasi.",
+      inputSchema: { type: "object", properties: {} },
+    },
+    {
+      name: "harga_live",
+      description: "Cek harga live satu koin dari titipan aplikasi.",
+      inputSchema: {
+        type: "object",
+        properties: { symbol: { type: "string" } },
+        required: ["symbol"],
+      },
+    },
+    {
+      name: "nilai_sinyal",
+      description: "Nilai satu koin dari candle metode yang benar-benar ada. Jangan mengarang sinyal. Jika data kurang, jangan buat rencana. R:R ke TP1 minimal 1,80.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          symbol: { type: "string" },
+          bias: { type: "string" },
+          method: { type: "string" },
+          livePrice: { type: "number" },
+        },
+        required: ["symbol"],
+      },
+    },
+    {
+      name: "daftar_analisa_siaga",
+      description: "Baca hasil analisa siaga server. Analisa ini tetap jalan saat chat ditutup, hanya dari data candle yang ada.",
+      inputSchema: { type: "object", properties: {} },
+    },
   ];
+}
+
+function hargaTitipan(data, symbol) {
+  const want = String(symbol || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "");
+  const maps = [data?.harga, ...(data?.sinyal || []).map((item) => ({ [item?.symbol || item?.assetId || ""]: item?.price ?? item?.entry }))];
+  for (const map of maps) {
+    if (!map || typeof map !== "object") continue;
+    for (const [key, value] of Object.entries(map)) {
+      const compact = String(key || "")
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, "");
+      const harga = Number(value);
+      if (compact && want && (compact === want || compact.includes(want) || want.includes(compact)) && harga > 0) return harga;
+    }
+  }
+  const sinyal = (data?.sinyal || []).find((item) => cocokSimbol(item, symbol));
+  const harga = Number(sinyal?.price ?? sinyal?.entry);
+  return harga > 0 ? harga : 0;
+}
+
+function koinDiBroker(data, symbol) {
+  const koin = Array.isArray(data?.koin) ? data.koin : [];
+  if (koin.length === 0) return true;
+  return koin.some((item) => cocokSimbol(item, symbol));
+}
+
+async function nilaiSinyalTitipan(data, symbol, args) {
+  const nama = String(symbol || "").trim();
+  if (!nama) return JSON.stringify({ jebakan: true, keputusan: "tunggu", alasan: "Nama koin kosong." });
+  if (!koinDiBroker(data, nama)) {
+    return JSON.stringify({
+      jebakan: true,
+      keputusan: "tunggu",
+      alasan: "Koin tidak ada di daftar broker yang dipilih.",
+      symbol: nama,
+      broker: data?.broker || "",
+    });
+  }
+  const method = ["scalping", "intraday", "swing"].includes(args?.method) ? args.method : "intraday";
+  const item = (data?.koin || []).find((row) => cocokSimbol(row, nama)) || { symbol: nama };
+  const hasil = await analisaKoin(item, method, "crypto");
+  if (!hasil.layak) {
+    return JSON.stringify({
+      jebakan: true,
+      keputusan: "tunggu",
+      alasan: hasil.alasan,
+      symbol: nama,
+      method,
+      hargaLive: hasil.hargaLive || 0,
+      jumlahCandle: hasil.jumlahCandle || 0,
+    });
+  }
+  const bias = String(args?.bias || "").toUpperCase();
+  if (bias.includes("SELL") && hasil.side !== "short") {
+    return JSON.stringify({ jebakan: true, keputusan: "tunggu", alasan: "Arah candle tidak cocok dengan sinyal SELL.", symbol: nama, method });
+  }
+  if (bias.includes("BUY") && hasil.side !== "long") {
+    return JSON.stringify({ jebakan: true, keputusan: "tunggu", alasan: "Arah candle tidak cocok dengan sinyal BUY.", symbol: nama, method });
+  }
+  return JSON.stringify({
+    jebakan: false,
+    keputusan: "rilis",
+    alasan: hasil.alasan,
+    symbol: nama,
+    broker: data?.broker || "",
+    method,
+    hargaLive: hasil.hargaLive,
+    side: hasil.side,
+    orderKind: hasil.side === "short" ? "SELL LIMIT" : "BUY LIMIT",
+    entry: hasil.entry,
+    stopLoss: hasil.stopLoss,
+    takeProfit1: hasil.takeProfit1,
+    takeProfit2: hasil.takeProfit2,
+    takeProfit3: hasil.takeProfit3,
+    riskReward: hasil.riskReward,
+  });
 }
 
 function simbolDariArgs(args) {
@@ -175,8 +298,27 @@ async function jalankanAlat(id, name, args) {
       ? teksJson({ diperbarui: data.diperbarui, jumlah: data.rencana.length, rencana: data.rencana })
       : "Belum ada rencana statis yang dititipkan.";
   }
+  if (name === "daftar_koin_broker") {
+    return teksJson({
+      broker: data.broker || "",
+      marketType: data.marketType || "",
+      jumlah: data.koin?.length || 0,
+      koin: data.koin || [],
+    });
+  }
+  if (name === "daftar_analisa_siaga") {
+    const rows = await sql("select payload, updated_at from siaga where id = $1", [id]);
+    if (!rows.length) return "Belum ada analisa siaga untuk perangkat ini.";
+    const payload = typeof rows[0].payload === "string" ? JSON.parse(rows[0].payload) : rows[0].payload;
+    return teksJson(payload);
+  }
   const symbol = simbolDariArgs(args);
   if (!symbol) return "Simbol kosong.";
+  if (name === "harga_live") {
+    const harga = hargaTitipan(data, symbol);
+    return harga > 0 ? `Harga live ${symbol}: ${harga}` : `Harga live ${symbol} belum tersedia.`;
+  }
+  if (name === "nilai_sinyal") return nilaiSinyalTitipan(data, symbol, args);
   if (name === "baca_sinyal") {
     const hit = (data.sinyal || []).filter((item) => cocokSimbol(item, symbol));
     return hit.length ? teksJson(hit) : `Tidak ada sinyal untuk ${symbol}.`;
@@ -199,7 +341,9 @@ async function tanganiRpc(perangkat, rpc) {
     return rpcResult(id, {
       protocolVersion: "2024-11-05",
       capabilities: { tools: {} },
-      serverInfo: { name: "Analisis Pasar AI MCP jarak jauh", version: "2.12.25" },
+      serverInfo: { name: "Analisis Pasar AI MCP jarak jauh", version: "2.12.33" },
+      instructions:
+        "Server ini tetap menganalisa saat chat ditutup. Analisa hanya dari candle dan harga yang benar-benar ada. Jangan mengarang sinyal. Jika data kurang, jangan buat rencana. Rencana statis memakai struktur candle metode dan R:R ke TP1 minimal 1,80. Notifikasi pasar tetap dari aplikasi Android, bukan dari server ini.",
     });
   }
   if (method === "notifications/initialized") return {};
@@ -233,7 +377,13 @@ async function tangani(req, res) {
   }
 
   if (pathname === "/sehat") {
-    send(res, 200, { ok: true, nama: "mcp-jarak-jauh" });
+    send(res, 200, {
+      ok: true,
+      nama: "mcp-jarak-jauh",
+      siaga: true,
+      siagaTerakhir,
+      siagaPutaran,
+    });
     return;
   }
 
@@ -312,6 +462,68 @@ const server = createServer((req, res) => {
   });
 });
 
+async function bacaSiaga(id, payload) {
+  const koin = daftarKoinTitipan(payload);
+  if (!koin.length) {
+    return {
+      diperbarui: new Date().toISOString(),
+      alasan: "Belum ada daftar koin dari aplikasi. Analisa tidak dikarang.",
+      hasil: [],
+    };
+  }
+  const mulai = kursorSiaga.get(id) || 0;
+  const pilih = [];
+  for (let i = 0; i < Math.min(SIAGA_KOIN, koin.length); i += 1) {
+    pilih.push(koin[(mulai + i) % koin.length]);
+  }
+  kursorSiaga.set(id, (mulai + pilih.length) % koin.length);
+  const hasil = [];
+  for (const item of pilih) {
+    for (const method of ["scalping", "intraday", "swing"]) {
+      hasil.push(await analisaKoin(item, method, "crypto"));
+    }
+  }
+  return {
+    diperbarui: new Date().toISOString(),
+    broker: payload?.broker || "",
+    marketType: payload?.marketType || "",
+    jumlahKoin: koin.length,
+    hasil,
+  };
+}
+
+async function tulisSiaga(id, payload) {
+  await sql(
+    `insert into siaga (id, payload, updated_at)
+     values ($1, $2::jsonb, now())
+     on conflict (id) do update set payload = excluded.payload, updated_at = now()`,
+    [id, JSON.stringify(payload)],
+  );
+}
+
+async function putaranSiaga() {
+  if (siagaJalan) return;
+  siagaJalan = true;
+  try {
+    const rows = await sql("select id, payload from titipan");
+    for (const row of rows) {
+      const payload = typeof row.payload === "string" ? JSON.parse(row.payload) : row.payload;
+      const hasil = await bacaSiaga(row.id, payload);
+      await tulisSiaga(row.id, hasil);
+    }
+    siagaPutaran += 1;
+    siagaTerakhir = new Date().toISOString();
+  } catch (error) {
+    console.log("siaga gagal", error?.message || error);
+  } finally {
+    siagaJalan = false;
+  }
+}
+
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`mcp-jarak-jauh listen ${PORT}`);
+  putaranSiaga().catch(() => {});
+  setInterval(() => {
+    putaranSiaga().catch(() => {});
+  }, SIAGA_MS);
 });

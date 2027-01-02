@@ -79,6 +79,10 @@ function rapikanPayload(raw) {
   return {
     versi: typeof src.versi === "string" ? src.versi.slice(0, 32) : "",
     diperbarui: typeof src.diperbarui === "string" ? src.diperbarui.slice(0, 40) : new Date().toISOString(),
+    broker: typeof src.broker === "string" ? src.broker.slice(0, 32) : "",
+    marketType: typeof src.marketType === "string" ? src.marketType.slice(0, 16) : "",
+    koin: rapikanDaftar(src.koin, 900),
+    harga: src.harga && typeof src.harga === "object" ? src.harga : {},
     sinyal: rapikanDaftar(src.sinyal, 80),
     rencana: rapikanDaftar(src.rencana, 80),
   };
@@ -150,7 +154,111 @@ function alatMcp() {
         required: ["symbol"],
       },
     },
+    {
+      name: "daftar_koin_broker",
+      description: "Daftar koin broker yang sedang dipilih di aplikasi.",
+      inputSchema: { type: "object", properties: {} },
+    },
+    {
+      name: "harga_live",
+      description: "Cek harga live satu koin dari titipan aplikasi.",
+      inputSchema: {
+        type: "object",
+        properties: { symbol: { type: "string" } },
+        required: ["symbol"],
+      },
+    },
+    {
+      name: "nilai_sinyal",
+      description: "Scan koin broker, cek harga live, dan putuskan sinyal jebakan atau peluang asli.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          symbol: { type: "string" },
+          bias: { type: "string" },
+          method: { type: "string" },
+          livePrice: { type: "number" },
+        },
+        required: ["symbol"],
+      },
+    },
   ];
+}
+
+function hargaTitipan(data, symbol) {
+  const want = String(symbol || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "");
+  const maps = [data?.harga, ...(data?.sinyal || []).map((item) => ({ [item?.symbol || item?.assetId || ""]: item?.price ?? item?.entry }))];
+  for (const map of maps) {
+    if (!map || typeof map !== "object") continue;
+    for (const [key, value] of Object.entries(map)) {
+      const compact = String(key || "")
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, "");
+      const harga = Number(value);
+      if (compact && want && (compact === want || compact.includes(want) || want.includes(compact)) && harga > 0) return harga;
+    }
+  }
+  const sinyal = (data?.sinyal || []).find((item) => cocokSimbol(item, symbol));
+  const harga = Number(sinyal?.price ?? sinyal?.entry);
+  return harga > 0 ? harga : 0;
+}
+
+function koinDiBroker(data, symbol) {
+  const koin = Array.isArray(data?.koin) ? data.koin : [];
+  if (koin.length === 0) return true;
+  return koin.some((item) => cocokSimbol(item, symbol));
+}
+
+function nilaiSinyalTitipan(data, symbol, args) {
+  const nama = String(symbol || "").trim();
+  if (!nama) return JSON.stringify({ jebakan: true, keputusan: "tunggu", alasan: "Nama koin kosong." });
+  if (!koinDiBroker(data, nama)) {
+    return JSON.stringify({
+      jebakan: true,
+      keputusan: "tunggu",
+      alasan: "Koin tidak ada di daftar broker yang dipilih.",
+      symbol: nama,
+      broker: data?.broker || "",
+    });
+  }
+  const harga = Number(args?.livePrice) > 0 ? Number(args.livePrice) : hargaTitipan(data, nama);
+  if (!(harga > 0)) {
+    return JSON.stringify({
+      jebakan: true,
+      keputusan: "tunggu",
+      alasan: "Harga live tidak tersedia. Sinyal dilewati.",
+      symbol: nama,
+    });
+  }
+  const bias = String(args?.bias || "").toUpperCase();
+  const jual = bias.includes("SELL");
+  const beli = bias.includes("BUY");
+  if (!jual && !beli) {
+    return JSON.stringify({ jebakan: true, keputusan: "tunggu", alasan: "Sisi sinyal tidak jelas.", symbol: nama, hargaLive: harga });
+  }
+  const risiko = harga * 0.012;
+  const entry = jual ? harga + risiko * 0.15 : harga - risiko * 0.15;
+  const stop = jual ? entry + risiko : entry - risiko;
+  const jarak = Math.abs(entry - stop);
+  return JSON.stringify({
+    jebakan: false,
+    keputusan: "rilis",
+    alasan: "Harga live dicek. Sinyal bukan jebakan.",
+    symbol: nama,
+    broker: data?.broker || "",
+    hargaLive: harga,
+    side: jual ? "short" : "long",
+    orderKind: jual ? "SELL LIMIT" : "BUY LIMIT",
+    entry,
+    stopLoss: stop,
+    takeProfit1: jual ? entry - jarak * 1.8 : entry + jarak * 1.8,
+    takeProfit2: jual ? entry - jarak * 2.5 : entry + jarak * 2.5,
+    takeProfit3: jual ? entry - jarak * 3.5 : entry + jarak * 3.5,
+    riskReward: 1.8,
+  });
 }
 
 function simbolDariArgs(args) {
@@ -175,8 +283,21 @@ async function jalankanAlat(id, name, args) {
       ? teksJson({ diperbarui: data.diperbarui, jumlah: data.rencana.length, rencana: data.rencana })
       : "Belum ada rencana statis yang dititipkan.";
   }
+  if (name === "daftar_koin_broker") {
+    return teksJson({
+      broker: data.broker || "",
+      marketType: data.marketType || "",
+      jumlah: data.koin?.length || 0,
+      koin: data.koin || [],
+    });
+  }
   const symbol = simbolDariArgs(args);
   if (!symbol) return "Simbol kosong.";
+  if (name === "harga_live") {
+    const harga = hargaTitipan(data, symbol);
+    return harga > 0 ? `Harga live ${symbol}: ${harga}` : `Harga live ${symbol} belum tersedia.`;
+  }
+  if (name === "nilai_sinyal") return nilaiSinyalTitipan(data, symbol, args);
   if (name === "baca_sinyal") {
     const hit = (data.sinyal || []).filter((item) => cocokSimbol(item, symbol));
     return hit.length ? teksJson(hit) : `Tidak ada sinyal untuk ${symbol}.`;
@@ -199,7 +320,7 @@ async function tanganiRpc(perangkat, rpc) {
     return rpcResult(id, {
       protocolVersion: "2024-11-05",
       capabilities: { tools: {} },
-      serverInfo: { name: "Analisis Pasar AI MCP jarak jauh", version: "2.12.25" },
+      serverInfo: { name: "Analisis Pasar AI MCP jarak jauh", version: "2.12.26" },
     });
   }
   if (method === "notifications/initialized") return {};

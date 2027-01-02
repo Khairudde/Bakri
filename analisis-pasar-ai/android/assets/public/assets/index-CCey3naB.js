@@ -16245,6 +16245,16 @@ function angkaHarga(e) {
   let t = typeof e == `number` ? e : Number(e);
   return Number.isFinite(t) && t > 0 ? t : null;
 }
+function hargaEntryTampil(e) {
+  let t = hargaEntryRencana(e);
+  if (t != null) return t;
+  return (
+    angkaHarga(e?.entry) ??
+    angkaHarga(e?.triggerPrice) ??
+    angkaHarga(e?.entryLow) ??
+    angkaHarga(e?.entryHigh)
+  );
+}
 function hargaEntryRencana(e) {
   if (!e) return null;
   let t = angkaHarga(e.triggerPrice);
@@ -16258,10 +16268,11 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.25`,
-  APA_KODE = 50,
+var APA_VERSI = `2.12.39`,
+  APA_KODE = 64,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
+    `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/mcp-jarak-jauh-c02e/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/mcp-tombol-url-e330/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/mcp-bawaan-aplikasi-8e11/unduh/versi.json`,
@@ -16361,6 +16372,7 @@ var McpServer = r(`McpServer`, {
   },
 });
 var SUMBER_MCP_JARAK = [
+  `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/mcp-jarak-jauh.json`,
   `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/mcp-jarak-jauh-c02e/unduh/mcp-jarak-jauh.json`,
   `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/mcp-tombol-url-e330/unduh/mcp-jarak-jauh.json`,
 ];
@@ -16425,24 +16437,42 @@ function kumpulTitipanMcpJarakJauh() {
   return {
     versi: APA_VERSI,
     diperbarui: new Date().toISOString(),
-    sinyal: e.map((e) => ({
-      assetId: e.assetId ?? null,
-      symbol: e.symbol ?? null,
-      bias: e.bias ?? null,
-      grade: e.grade ?? null,
-      confidence: e.confidence ?? null,
-      entry: e.entry ?? null,
-      takeProfit1: e.takeProfit1 ?? null,
-      method: e.method ?? null,
-      timeframe: e.timeframe ?? null,
-      updatedAt: e.updatedAt ?? null,
+    broker: konteksBrokerMcp.exchange,
+    marketType: konteksBrokerMcp.marketType,
+    koin: konteksBrokerMcp.koin.map((e) => ({
+      id: e.id ?? null,
+      symbol: namaKoinRencana(e),
     })),
+    sinyal: e.map((e) => {
+      let t = candleTitipanKoin(e.candles),
+        n = String(e.candleAssetId ?? e.assetId ?? ``),
+        r = String(e.assetId ?? ``);
+      if (n && r && n !== r) t = [];
+      return {
+        assetId: e.assetId ?? null,
+        symbol: e.symbol ?? null,
+        bias: e.bias ?? null,
+        grade: e.grade ?? null,
+        confidence: e.confidence ?? null,
+        entry: e.entry ?? null,
+        takeProfit1: e.takeProfit1 ?? null,
+        method: e.method ?? null,
+        timeframe: e.timeframe ?? null,
+        updatedAt: e.updatedAt ?? null,
+        candleAssetId: e.assetId ?? null,
+        candleSymbol: e.symbol ?? null,
+        candles: t.length >= 35 ? t : [],
+      };
+    }),
     rencana: t.map((e) => ({
       assetId: e.assetId ?? null,
-      symbol: e.symbol ?? null,
+      symbol: namaKoinRencana(e),
       method: e.method ?? null,
       timeframe: e.timeframe ?? null,
       side: e.side ?? null,
+      takeProfit2: e.takeProfit2 ?? null,
+      takeProfit3: e.takeProfit3 ?? null,
+      riskReward: e.riskReward ?? null,
       grade: e.grade ?? null,
       entry: e.entry ?? null,
       stopLoss: e.stopLoss ?? null,
@@ -16480,6 +16510,193 @@ async function kirimTitipanMcpJarakJauh(e, t) {
   if (!r.ok) throw Error(`HTTP ${r.status}`);
   return r.json();
 }
+
+var rencanaPendampingLokal = { versi: 1, sumber: `ai-pendamping-pasar`, rencana: [] };
+function angkaRencanaPendamping(e) {
+  let t = Number(e);
+  return Number.isFinite(t) ? t : 0;
+}
+function sahkanRencanaPendamping(e) {
+  if (!e || typeof e != `object`) return null;
+  let t = String(e.status || `waiting`).trim().toLowerCase();
+  if (t && t !== `layak` && t !== `waiting` && t !== `active`) return null;
+  let n = String(e.symbol || e.assetId || ``).trim(),
+    r = String(e.method || e.metode || ``).trim().toLowerCase();
+  if (!n || (r !== `scalping` && r !== `intraday` && r !== `swing`)) return null;
+  let i = angkaRencanaPendamping(e.entry),
+    a = angkaRencanaPendamping(e.stopLoss ?? e.sl),
+    o = angkaRencanaPendamping(e.takeProfit1 ?? e.tp1),
+    s = angkaRencanaPendamping(e.takeProfit2 ?? e.tp2),
+    c = angkaRencanaPendamping(e.takeProfit3 ?? e.tp3);
+  if (!(i > 0 && a > 0 && o > 0 && s > 0 && c > 0)) return null;
+  let l = String(e.side || ``).trim().toLowerCase(),
+    u = String(e.orderKind || ``).trim().toUpperCase();
+  if (!l) l = u.startsWith(`SELL`) ? `short` : u.startsWith(`BUY`) ? `long` : ``;
+  if (!l) l = a < i ? `long` : a > i ? `short` : ``;
+  if (l !== `long` && l !== `short`) return null;
+  if (l === `long` && !(a < i && o > i && s > o && c > s)) return null;
+  if (l === `short` && !(a > i && o < i && s < o && c < s)) return null;
+  let d = Math.abs(o - i) / Math.abs(i - a);
+  if (d + 1e-8 < 1.8) return null;
+  return {
+    symbol: n,
+    assetId: String(e.assetId || ``).trim(),
+    method: r,
+    side: l,
+    orderKind: e.orderKind || (l === `short` ? `SELL LIMIT` : `BUY LIMIT`),
+    entry: i,
+    stopLoss: a,
+    takeProfit1: o,
+    takeProfit2: s,
+    takeProfit3: c,
+    riskReward: d,
+    lockedAt: angkaRencanaPendamping(e.lockedAt) || Date.now(),
+    expiresAt: angkaRencanaPendamping(e.expiresAt) || 0,
+    alasan: String(e.alasan || `Rencana dari AI Pendamping.`).trim(),
+    grade: e.grade === `A` || e.grade === `B` ? e.grade : `B`,
+  };
+}
+function rapikanRencanaPendamping(e) {
+  let t = e && typeof e == `object` ? e : {},
+    n = Array.isArray(t.rencana)
+      ? t.rencana
+      : Array.isArray(t.rencanaStatis)
+        ? t.rencanaStatis
+        : t.symbol
+          ? [t]
+          : [],
+    r = [];
+  for (let e of n.slice(0, 40)) {
+    let t = sahkanRencanaPendamping(e);
+    if (t) r.push(t);
+  }
+  return { versi: 1, sumber: `ai-pendamping-pasar`, rencana: r };
+}
+function sinyalHidupUntukPendamping(e, t, n) {
+  let r = String(e || ``)
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, ``);
+  if (!r) return null;
+  for (let e of Object.values(sinyalMcpJarak || {})) {
+    if (!e || !ls(e)) continue;
+    let i = String(e.symbol || e.assetId || ``)
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, ``);
+    if (!i || !(i === r || i.includes(r) || r.includes(i))) continue;
+    if (e.method && t && e.method !== t) continue;
+    let a = e.bias === `SELL` || e.bias === `STRONG SELL` ? `short` : `long`;
+    if (a !== n) continue;
+    return e;
+  }
+  return null;
+}
+async function ambilJsonPendamping(e) {
+  try {
+    if (h.isNativePlatform()) {
+      let t = await ee.get({
+        url: e,
+        headers: { Accept: `application/json` },
+        connectTimeout: 12e3,
+        readTimeout: 12e3,
+      });
+      if (t.status < 200 || t.status >= 300) return null;
+      return typeof t.data == `string` ? JSON.parse(t.data) : t.data;
+    }
+    let t = await fetch(e, { cache: `no-store` });
+    if (!t.ok) return null;
+    return await t.json();
+  } catch {
+    return null;
+  }
+}
+async function terimaRencanaPendamping(e) {
+  if (e?.analisaRencana !== `luar`) return !1;
+  let t = [];
+  try {
+    if (Array.isArray(rencanaPendampingLokal?.rencana))
+      t = t.concat(rencanaPendampingLokal.rencana);
+  } catch {}
+  let n = String(e?.mcpBawaanUrl ?? ``).trim();
+  if (e?.mcpBawaanAktif && /^http:\/\/127\.0\.0\.1:\d+\/mcp$/.test(n)) {
+    let e = await ambilJsonPendamping(n.replace(/\/mcp$/, `/titip-pendamping`));
+    if (e) t = t.concat(rapikanRencanaPendamping(e).rencana);
+  }
+  let r = String(e?.mcpJarakJauhId ?? ``).trim(),
+    i = String(e?.mcpJarakJauhBasis ?? ``).trim().replace(/\/+$/, ``);
+  if (e?.mcpJarakJauhAktif && idMcpJarakJauhSah(r) && /^https:\/\//.test(i)) {
+    let e = await ambilJsonPendamping(`${i}/titip-pendamping/${r}`);
+    if (e) t = t.concat(rapikanRencanaPendamping(e).rencana);
+  }
+  let a = !1,
+    o = Date.now(),
+    s = K();
+  for (let e of t) {
+    let t = sahkanRencanaPendamping(e);
+    if (!t) continue;
+    let n = cariAsetMcp(t.symbol) || (t.assetId ? cariAsetMcp(t.assetId) : null);
+    if (!n?.id) continue;
+    if (!sinyalHidupUntukPendamping(t.symbol, t.method, t.side) && !sinyalHidupUntukPendamping(n.id, t.method, t.side))
+      continue;
+    let r = Sc(n, konteksBrokerMcp.exchange, konteksBrokerMcp.marketType),
+      i = xc({
+        assetId: n.id,
+        exchange: r.exchange,
+        marketType: r.marketType,
+        method: t.method,
+      }),
+      c = s[i];
+    if (c && rencanaStatisAi(c)) continue;
+    let l = nc(t.method),
+      u = t.expiresAt > o ? t.expiresAt : (t.lockedAt || o) + l.lifetimeMs;
+    if (!(u > o)) continue;
+    let d = {
+      key: i,
+      assetId: n.id,
+      symbol: namaKoinRencana(n),
+      exchange: r.exchange,
+      marketType: r.marketType,
+      method: t.method,
+      timeframe: l.entryTimeframe,
+      trendTimeframe: l.trendTimeframe,
+      side: t.side,
+      orderKind: t.orderKind,
+      grade: t.grade,
+      entry: t.entry,
+      entryLow: t.entry,
+      entryHigh: t.entry,
+      triggerPrice: t.entry,
+      stopLoss: t.stopLoss,
+      takeProfit1: t.takeProfit1,
+      takeProfit2: t.takeProfit2,
+      takeProfit3: t.takeProfit3,
+      riskReward: t.riskReward,
+      decimals: n.decimals ?? 2,
+      priceOffset: 0,
+      lockedAt: t.lockedAt || o,
+      expiresAt: Math.min(u, (t.lockedAt || o) + l.lifetimeMs),
+      updatedAt: o,
+      status: `waiting`,
+      tp1Hit: !1,
+      source: `ai`,
+      sourceLabel: `Pendamping`,
+      summaryLocked: !0,
+      notes: [t.alasan, `R:R ke TP1 minimal 1,80. Level tidak dikarang.`],
+      rules: [
+        `Masuk hanya setelah harga menyentuh entry terkunci.`,
+        `R:R ke TP1 minimal 1,80.`,
+      ],
+    };
+    bl(d);
+    s = K();
+    a = !0;
+    if (await notifikasiMomentumAktif()) await kabariRencanaStatisTerkunci(yl(i) || d);
+  }
+  if (a) await ua(JSON.stringify(K()));
+  return a;
+}
+
 async function titipMcpJarakJauh(e) {
   if (!e?.mcpJarakJauhAktif) return !1;
   let t = String(e.mcpJarakJauhId ?? ``).trim(),
@@ -17513,6 +17730,16 @@ var ba = /\b(gpt-5|o1|o3|o4|codex|reasoning)\b/i,
 function Sa(e, t = ``) {
   return e.trim().replace(/\/+$/, ``) || t;
 }
+function urlGeminiGenerate(e) {
+  let t = String(e?.geminiKey ?? ``).trim();
+  if (!t) throw Error(`Kunci API Gemini belum diisi.`);
+  let n = Sa(String(e?.geminiBaseUrl ?? ``), `https://generativelanguage.googleapis.com/v1beta`),
+    r = String(e?.geminiModel ?? ``).trim().replace(/^models\//, ``) || `gemini-2.0-flash`;
+  return `${n}/models/${encodeURIComponent(r)}:generateContent?key=${encodeURIComponent(t)}`;
+}
+function analisaRencanaLuar(e) {
+  return e?.analisaRencana === `luar`;
+}
 function Ca(e) {
   return e === `koboillm` || e === `openai` || e === `custom`;
 }
@@ -17767,6 +17994,24 @@ async function go(e, t, n, r, i) {
   }
 }
 async function _o(e) {
+  if (e.provider === `gemini`) {
+    let t = String(e.geminiKey ?? ``).trim();
+    if (!t) throw Error(`Kunci API Gemini belum diisi.`);
+    let n = Sa(String(e.geminiBaseUrl ?? ``), `https://generativelanguage.googleapis.com/v1beta`);
+    try {
+      let e = await V(`${n}/models?key=${encodeURIComponent(t)}`, 2e4, {});
+      let r = Array.isArray(e?.models)
+        ? e.models
+            .map((e) => String(e?.name ?? ``).replace(/^models\//, ``).trim())
+            .filter(Boolean)
+        : [];
+      r = [...new Set(r)].sort((e, t) => e.localeCompare(t));
+      if (r.length === 0) throw Error(`Gemini tidak mengembalikan daftar model.`);
+      return r;
+    } catch (e) {
+      throw Error(e instanceof Error ? e.message : `Gagal memuat model Gemini.`);
+    }
+  }
   let t = wa(e);
   try {
     let e = eo(Ea(await V(`${t.baseUrl}/models`, 2e4, Ta(t.apiKey))));
@@ -17801,6 +18046,16 @@ async function vo(e, t, n = 45e3) {
   }
 }
 async function yo(e) {
+  if (e.provider === `gemini`) {
+    let t = String(e.geminiModel ?? ``).trim() || `gemini-2.0-flash`;
+    let n = (
+      await ya(urlGeminiGenerate({ ...e, geminiModel: t }), {
+        contents: [{ parts: [{ text: `Balas satu kata: siap` }] }],
+      })
+    ).candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    if (!n) throw Error(`Gemini tidak mengembalikan jawaban tes.`);
+    return `Terhubung ke Gemini · ${t}`;
+  }
   let t = wa(e);
   return (
     await vo(e, ro(t.model, `Balas singkat.`, `Balas satu kata: siap`), 25e3),
@@ -17953,7 +18208,7 @@ async function os(e, t, n, r = {}) {
   if (!a) throw Error(`Kunci API Gemini belum diisi.`);
   let o = (
     await ya(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(a)}`,
+      urlGeminiGenerate(e),
       { contents: [{ parts: [{ text: i }] }] },
     )
   ).candidates?.[0]?.content?.parts?.[0]?.text?.trim();
@@ -17993,7 +18248,7 @@ async function ss(e, t) {
   let i = e.geminiKey.trim(),
     a = (
       await ya(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(i)}`,
+        urlGeminiGenerate(e),
         {
           contents: [
             {
@@ -18057,7 +18312,28 @@ function ls(e) {
     (e.grade === `A` || e.grade === `B`)
   );
 }
+function candleTitipanKoin(e) {
+  let t = [];
+  if (!Array.isArray(e)) return t;
+  for (let n of e) {
+    let r = Number(n?.open),
+      i = Number(n?.high),
+      a = Number(n?.low),
+      o = Number(n?.close),
+      s = Number(n?.time);
+    if (!(r > 0 && i > 0 && a > 0 && o > 0 && i >= a)) continue;
+    t.push({
+      time: Number.isFinite(s) ? s : 0,
+      open: r,
+      high: i,
+      low: a,
+      close: o,
+    });
+  }
+  return t.slice(-80);
+}
 function us(e, t) {
+  let n = candleTitipanKoin(e.candles);
   return {
     assetId: e.assetId,
     symbol: t,
@@ -18070,6 +18346,9 @@ function us(e, t) {
     method: e.method ?? null,
     timeframe: e.timeframe ?? null,
     label: e.label ?? null,
+    candleAssetId: e.assetId ?? null,
+    candleSymbol: t,
+    candles: n,
   };
 }
 function ds(e) {
@@ -18291,6 +18570,8 @@ var U = [`scalping`, `intraday`, `swing`],
       maxLabel: `1 jam`,
       maxStopPct: 2,
       maxStopAtr: 3,
+      strukturAtr: 1.2,
+      minStopAtr: 1.2,
       maxTargetPct: 7,
     },
     intraday: {
@@ -18304,6 +18585,8 @@ var U = [`scalping`, `intraday`, `swing`],
       maxLabel: `24 jam`,
       maxStopPct: 5,
       maxStopAtr: null,
+      strukturAtr: 1.5,
+      minStopAtr: 1.5,
       maxTargetPct: 16,
     },
     swing: {
@@ -18317,6 +18600,8 @@ var U = [`scalping`, `intraday`, `swing`],
       maxLabel: `7 hari`,
       maxStopPct: 12,
       maxStopAtr: null,
+      strukturAtr: 2,
+      minStopAtr: 2,
       maxTargetPct: 36,
     },
   };
@@ -18331,7 +18616,12 @@ function tc(e) {
       : `intraday`;
 }
 function nc(e) {
-  return Es[e];
+  return Es[e] || Es.intraday;
+}
+function metodeRencanaTampil(e) {
+  let t = typeof e == `string` ? e : e?.method;
+  if (!ec(t)) t = tc((typeof e == `object` && e?.timeframe) || ``);
+  return Es[t] || Es.intraday;
 }
 function rc(e) {
   return Es[e].lifetimeMs;
@@ -18394,6 +18684,28 @@ function uc(e, t, n, r, i) {
 function dc(e) {
   return Number.isFinite(e) && e + 1e-8 >= 1.8;
 }
+function jarakSlMinimumRencana(e, t, n) {
+  let r = nc(e);
+  return n > 0 ? n * (r.strukturAtr || r.minStopAtr) : 0;
+}
+function atrRencana(e, t = 14) {
+  if (!Array.isArray(e) || e.length < 2) return 0;
+  let n = Math.max(1, e.length - t),
+    r = 0,
+    i = 0;
+  for (let t = n; t < e.length; t++) {
+    let n = e[t],
+      a = e[t - 1];
+    if (!n || !a) continue;
+    let o = Math.max(
+      n.high - n.low,
+      Math.abs(n.high - a.close),
+      Math.abs(n.low - a.close),
+    );
+    o > 0 && ((r += o), (i += 1));
+  }
+  return i > 0 ? r / i : 0;
+}
 function fc(e, t, n) {
   let r = nc(e),
     i = lc(t.entryLow, t.entryHigh);
@@ -18415,7 +18727,10 @@ function fc(e, t, n) {
       ? `Level BUY tidak tersusun rapi.`
       : `Level SELL tidak tersusun rapi.`;
   let s = (Math.abs(t.stopLoss - i) / i) * 100,
-    c = (Math.abs(t.takeProfit3 - i) / i) * 100;
+    c = (Math.abs(t.takeProfit3 - i) / i) * 100,
+    jarakMin = jarakSlMinimumRencana(e, i, n);
+  if (jarakMin > 0 && Math.abs(t.stopLoss - i) + 1e-12 < jarakMin)
+    return `SL ${r.label} terlalu dekat dari struktur candle metode. Jarak minimal ${r.minStopAtr}× ATR timeframe entry.`;
   if (s > r.maxStopPct + 1e-9)
     return `SL ${r.label} ${s.toFixed(2)}% melewati batas ${r.maxStopPct}%.`;
   if (
@@ -18591,14 +18906,37 @@ function el(e, t) {
   }
 }
 function tl(e, t) {
-  return `Rencana sebelumnya ${e === `expired` ? `kedaluwarsa` : e === `tp` ? `mencapai TP` : `batal`} — diperbarui otomatis ${(function (
+  return `Rencana sebelumnya ${e === `expired` ? `kedaluwarsa` : e === `tp` ? `batal karena TP1` : `batal`} — diperbarui otomatis ${(function (
     e,
   ) {
     return el(e, !1);
   })(t)} WIB`;
 }
 function nl(e, t) {
-  return e.side === `long` ? t.price <= e.stopLoss : t.price >= e.stopLoss;
+  let n = Number.isFinite(t?.close) ? t.close : t?.price;
+  return e.side === `long` ? n < e.stopLoss : n > e.stopLoss;
+}
+function arahRencanaMasihSesuai(e, t) {
+  let n = Array.isArray(t) && t.length ? t[t.length - 1] : null;
+  if (!n || !Number.isFinite(n.open) || !Number.isFinite(n.close)) return !0;
+  let r = Number.isFinite(e?.priceOffset) ? e.priceOffset : 0,
+    i = n.open + r,
+    a = n.close + r;
+  return e?.side === `short` ? a <= i : a >= i;
+}
+function catatanPantauRencana(e, t) {
+  let n = e?.side === `short` ? `SELL` : `BUY`,
+    r = e?.side === `short` ? `turun` : `naik`;
+  return t
+    ? `Candle berjalan masih ${r} sesuai ${n}. Rencana tetap dipantau.`
+    : `Candle berjalan belum lanjut sesuai arah ${n}. Rencana tetap dipantau dan hanya berhenti bila candle tutup melewati SL, harga sentuh TP1, atau batas waktu habis.`;
+}
+function sentuhTp1Rencana(e, t) {
+  let n = e.takeProfit1;
+  if (!(n > 0)) return !1;
+  return e.side === `long`
+    ? t.high >= n || t.price >= n
+    : t.low <= n || t.price <= n;
 }
 function rl(e, t, n) {
   return e.side === `long` ? t.price >= n : t.price <= n;
@@ -18641,7 +18979,11 @@ function sl(e, t) {
       notifyActivation: !1,
       notifyTp: null,
     };
-  if (t.now >= e.expiresAt)
+  if (
+    t.now >= e.expiresAt ||
+    (Number.isFinite(e.lockedAt) &&
+      t.now >= e.lockedAt + nc(e.method || `intraday`).lifetimeMs)
+  )
     return {
       plan: e,
       activated: !1,
@@ -18654,22 +18996,30 @@ function sl(e, t) {
       return {
         plan: e,
         activated: !1,
-        finished: `invalidated`,
+        finished: `sl`,
         notifyActivation: !1,
         notifyTp: null,
+      };
+    if (sentuhTp1Rencana(e, t))
+      return {
+        plan: { ...e, tp1Hit: !0, updatedAt: t.now },
+        activated: !1,
+        finished: `tp`,
+        notifyActivation: !1,
+        notifyTp: 1,
       };
     if (ol(e, t)) {
       let n = al(
         { ...e, status: `active`, activatedAt: t.now, updatedAt: t.now },
         t,
       );
-      return il(n.plan, t)
+      return sentuhTp1Rencana(n.plan, t) || n.plan.tp1Hit
         ? {
-            plan: n.plan,
+            plan: { ...n.plan, tp1Hit: !0 },
             activated: !0,
             finished: `tp`,
             notifyActivation: !e.activationNotified,
-            notifyTp: n.notifyTp,
+            notifyTp: 1,
           }
         : {
             plan: n.plan,
@@ -18696,13 +19046,13 @@ function sl(e, t) {
         notifyActivation: !1,
         notifyTp: n.notifyTp,
       }
-    : il(n.plan, t)
+    : sentuhTp1Rencana(n.plan, t) || n.plan.tp1Hit
       ? {
-          plan: n.plan,
+          plan: { ...n.plan, tp1Hit: !0 },
           activated: !1,
           finished: `tp`,
           notifyActivation: !1,
-          notifyTp: n.notifyTp,
+          notifyTp: 1,
         }
       : {
           plan: n.plan,
@@ -18773,7 +19123,18 @@ function dl(e, t, n, r) {
         : e.time === s &&
           (t > c && (a = Math.max(a, t)), n < l && (o = Math.min(o, n)));
     }
-  return { price: n, high: Math.max(a, n), low: Math.min(o, n), now: r };
+  let tutup = n;
+  if (t && t.length >= 2 && Number.isFinite(t[t.length - 2]?.close))
+    tutup = t[t.length - 2].close + i;
+  else if (t && t.length >= 1 && Number.isFinite(t[t.length - 1]?.close))
+    tutup = t[t.length - 1].close + i;
+  return {
+    price: n,
+    high: Math.max(a, n),
+    low: Math.min(o, n),
+    close: tutup,
+    now: r,
+  };
 }
 function fl() {
   return typeof localStorage < `u`;
@@ -18845,7 +19206,10 @@ function hl(e, t = ``) {
     C = g ?? 0,
     w = _ ?? 0,
     T = pl(e.lockedAt) ?? Date.now(),
-    ee = pl(e.expiresAt) ?? T + (ec(n) ? rc(n) : rc(tc(n))),
+    ee = Math.min(
+      pl(e.expiresAt) ?? T + r.lifetimeMs,
+      T + r.lifetimeMs,
+    ),
     E = pl(e.updatedAt) ?? T,
     D = pl(e.triggerPrice) ?? (y >= v ? y : v),
     O = u
@@ -19022,6 +19386,11 @@ function bl(e, t = K()) {
   let r = { ...gl(t), [n.key]: n };
   return vl(r), r;
 }
+function hapusRencanaTersimpan(e, t = K()) {
+  let n = { ...gl(t) };
+  delete n[e];
+  return vl(n), n;
+}
 function xl(e, t, n, r, i) {
   return {
     ...e,
@@ -19160,7 +19529,7 @@ async function tu(e, t, n, r, i) {
   if (!o) throw Error(`Atur kunci AI di Pengaturan sebelum bertanya.`);
   let s = (
     await ya(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(o)}`,
+      urlGeminiGenerate(e),
       { contents: [{ parts: [{ text: a }] }] },
     )
   ).candidates?.[0]?.content?.parts?.[0]?.text?.trim();
@@ -19269,12 +19638,11 @@ function nu({
         ? `border-emerald-400/40 bg-emerald-500/15 text-emerald-100`
         : `border-amber-400/30 bg-amber-500/10 text-amber-100`,
     ne = es(r),
-    M = (function (e, t, n) {
-      let r = t - e;
-      if (!Number.isFinite(r) || r <= 0) return 0;
-      let i = Math.max(0, t - n);
-      return Math.min(1, Math.max(0, i / r));
-    })(e.lockedAt, e.expiresAt, T),
+    M = (function (e, t, n, r) {
+      let i = nc(r).lifetimeMs,
+        a = Math.min(i, Math.max(0, t - n));
+      return i > 0 ? Math.min(1, Math.max(0, a / i)) : 0;
+    })(e.lockedAt, e.expiresAt, T, f),
     re = [
       `${nc(f).label} · entry ${e.timeframe || nc(f).entryTimeframe} · tren ${e.trendTimeframe || nc(f).trendTimeframe}`,
       e.fallbackNote,
@@ -19393,11 +19761,6 @@ function nu({
           className: `mt-1.5 text-xs leading-snug text-slate-300`,
           children: e.refreshNote,
         }),
-      e.mcpNote &&
-        H.jsx(`p`, {
-          className: `mt-1.5 text-xs leading-snug text-sky-100`,
-          children: `MCP · ${e.mcpNote}`,
-        }),
       !A &&
         H.jsxs(H.Fragment, {
           children: [
@@ -19420,7 +19783,7 @@ function nu({
                   return `⏱ Batas ${r.label}: sisa ${i <= 0 ? `0 menit` : n} (maks ${r.maxLabel})`;
                 }
                 return `⏱ Batas ${r.label}: sisa ${i <= 0 ? `0 menit` : `${a} menit`} (maks ${r.maxLabel})`;
-              })(f, e.expiresAt, T),
+              })(f, Math.min(e.expiresAt, e.lockedAt + nc(f).lifetimeMs), T),
             }),
             H.jsx(`div`, {
               className: `mt-1 h-1 overflow-hidden rounded-full bg-white/10`,
@@ -19433,8 +19796,8 @@ function nu({
               H.jsxs(`p`, {
                 className: `mt-1 text-[11px] text-emerald-200`,
                 children: [
-                  e.tp2Hit ? `TP2 tercapai` : `TP1 tercapai`,
-                  ` · rencana tetap aktif sampai TP3, SL, atau batas waktu`,
+                  `TP1 tercapai`,
+                  ` · rencana batal karena harga menyentuh TP1`,
                 ],
               }),
             H.jsxs(`div`, {
@@ -19442,7 +19805,7 @@ function nu({
               children: [
                 H.jsx(ru, {
                   label: `ENTRY`,
-                  value: G(hargaEntryRencana(e), D),
+                  value: G(hargaEntryTampil(e), D),
                 }),
                 H.jsx(ru, {
                   label: `STOP LOSS`,
@@ -19516,8 +19879,8 @@ function nu({
             }),
             H.jsx(`ul`, {
               className: `space-y-1`,
-              children: k.map((e, t) =>
-                H.jsxs(`li`, { children: [`• `, e] }, `${t}-${e}`),
+              children: gabungCatatanRencana(aturanRencanaStatis(e), k).map(
+                (e, t) => H.jsxs(`li`, { children: [`• `, e] }, `${t}-${e}`),
               ),
             }),
           ],
@@ -19731,12 +20094,14 @@ function _u(e) {
 }
 function vu(e, t, n) {
   var r;
-  let i = e.tp3Hit || t === `tp` ? 3 : e.tp2Hit ? 2 : +!!e.tp1Hit,
+  let i = e.tp3Hit ? 3 : e.tp2Hit ? 2 : e.tp1Hit || t === `tp` ? 1 : 0,
     a = e.activatedAt != null || e.status === `active`,
     o = `BATAL-not triggered`;
-  t === `tp` || i === 3
-    ? (o = `TP3`)
-    : t === `sl`
+  t === `tp`
+    ? (o = i >= 3 ? `TP3` : i === 2 ? `TP2` : `TP1`)
+    : i === 3
+      ? (o = `TP3`)
+      : t === `sl`
       ? (o = `SL`)
       : t === `expired` && a
         ? (o = `BATAL-active expired`)
@@ -22049,7 +22414,7 @@ async function _p(e, t, n = {}) {
   }
 }
 function vp(e) {
-  if (e.provider === `gemini`) return `gemini-2.0-flash`;
+  if (e.provider === `gemini`) return String(e.geminiModel ?? ``).trim() || `gemini-2.0-flash`;
   try {
     return wa(e).model;
   } catch {
@@ -22091,7 +22456,7 @@ async function xp(e, t) {
   if (!n) throw Error(`Kunci API Gemini belum diisi.`);
   let r = (
     await ya(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(n)}`,
+      urlGeminiGenerate(e),
       { contents: [{ parts: [{ text: t }] }] },
     )
   ).candidates?.[0]?.content?.parts?.[0]?.text?.trim();
@@ -22154,7 +22519,7 @@ async function Cp(e, t) {
   if (!r) throw Error(`Kunci API Gemini belum diisi.`);
   let i = (
     await ya(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(r)}`,
+      urlGeminiGenerate(e),
       { contents: [{ parts: [{ text: n }] }] },
     )
   ).candidates?.[0]?.content?.parts?.[0]?.text?.trim();
@@ -22311,6 +22676,9 @@ function promptJebakanAi(e) {
     `Level rencana statis harus mengikuti metode, timeframe entry, dan timeframe tren. Jangan menyalin harga live, entry live, SL live, atau TP live secara mentah.`,
     `Harga live hanya acuan. Entry statis boleh dan sering harus berbeda dari harga live, misalnya limit pullback atau stop breakout.`,
     `R:R ke TP1 rencana statis minimal 1,80. Jangan memakai aturan R:R live yang lebih longgar.`,
+    `Jarak SL dan TP harus masuk akal untuk metode ini dari struktur candle. Jangan menempel dekat entry dan jangan menyalin level live.`,
+    `SL ditaruh di luar swing candle ${t.entryTimeframe}, dengan jarak mengikuti ATR timeframe itu, minimal ${t.strukturAtr}× ATR. Jangan memakai persen tetap yang menempel ke entry. Sinyal live tetap berjalan dan level live tidak dikunci.`,
+    `Jangan mengarang sinyal statis. Pakai hanya candle, harga, dan data yang benar-benar ada. Jika data kurang atau tidak cocok, jangan buat rencana.`,
     `Jangan menjanjikan akurasi atau keuntungan. Jangan memakai HTML.`,
     `Aset: ${e.symbol}`,
     `Metode: ${t.label} (${e.method})`,
@@ -22347,14 +22715,14 @@ async function mintaVonisAi(e, t) {
   if (!n) throw Error(`Kunci API Gemini belum diisi.`);
   let r = (
     await ya(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(n)}`,
+      urlGeminiGenerate(e),
       { contents: [{ parts: [{ text: t }] }] },
     )
   ).candidates?.[0]?.content?.parts?.[0]?.text?.trim();
   if (!r) throw Error(`Gemini tidak mengembalikan tinjauan.`);
   return r;
 }
-function levelDariVonisAi(e, t) {
+function levelDariVonisAi(e, t, atrVonis) {
   let n = String(e.side ?? ``)
       .trim()
       .toLowerCase() === `short`
@@ -22388,14 +22756,14 @@ function levelDariVonisAi(e, t) {
       targets2: [o],
       targets3: [s],
     };
-  return terapkanLevelAi(d, e, t);
+  return terapkanLevelAi(d, e, t, atrVonis);
 }
 function salinanHargaLive(e, t) {
   if (!(t > 0) || !e) return !1;
   let n = Math.max(Math.abs(t) * 2e-4, 1e-8);
   return Math.abs(e.entry - t) <= n;
 }
-function terapkanLevelAi(e, t, n) {
+function terapkanLevelAi(e, t, n, iAtr) {
   let r = String(t.side ?? e.side)
       .trim()
       .toLowerCase() === `short`
@@ -22410,15 +22778,19 @@ function terapkanLevelAi(e, t, n) {
   let l = Math.min(e.entryLow ?? i, i),
     u = Math.max(e.entryHigh ?? i, i);
   if (
-    fc(n, {
-      side: r,
-      entryLow: l,
-      entryHigh: u,
-      stopLoss: a,
-      takeProfit1: o,
-      takeProfit2: s,
-      takeProfit3: c,
-    })
+    fc(
+      n,
+      {
+        side: r,
+        entryLow: l,
+        entryHigh: u,
+        stopLoss: a,
+        takeProfit1: o,
+        takeProfit2: s,
+        takeProfit3: c,
+      },
+      iAtr,
+    )
   )
     return null;
   let d = String(t.orderKind ?? ``)
@@ -22440,6 +22812,114 @@ function terapkanLevelAi(e, t, n) {
     riskReward: uc(r, l, u, a, o),
   };
 }
+
+function alasanGagalPemeriksaanAi(e) {
+  let t = ``,
+    n = 0;
+  if (e && typeof e == `object`) {
+    n = Number(e.status) || 0;
+    if (n) t = so(e, `AI`);
+    else if (typeof e.message == `string`) t = e.message;
+  } else if (typeof e == `string`) t = e;
+  t = String(t || ``).trim();
+  let r = `${t} ${e && typeof e.body == `string` ? e.body : ``}`.toLowerCase();
+  if (
+    n === 401 ||
+    n === 403 ||
+    r.includes(`tidak valid`) ||
+    r.includes(`invalid api`) ||
+    r.includes(`incorrect api`) ||
+    r.includes(`unauthorized`) ||
+    r.includes(`api_key`) ||
+    r.includes(`api key`) ||
+    r.includes(`kunci api`) ||
+    r.includes(`permission denied`)
+  )
+    return t
+      ? `Kunci AI ditolak: ${t}. Rencana baru tidak dirilis.`
+      : `Kunci AI ditolak. Rencana baru tidak dirilis.`;
+  if (
+    n === 429 ||
+    r.includes(`kuota`) ||
+    r.includes(`quota`) ||
+    r.includes(`rate limit`) ||
+    r.includes(`anggaran`) ||
+    r.includes(`billing`) ||
+    r.includes(`insufficient_quota`)
+  )
+    return t
+      ? `Kuota AI habis: ${t}. Rencana baru tidak dirilis.`
+      : `Kuota AI habis. Rencana baru tidak dirilis.`;
+  if (
+    r.includes(`timeout`) ||
+    r.includes(`timed out`) ||
+    r.includes(`etimedout`) ||
+    (e && e.name === `AbortError`)
+  )
+    return `Pemeriksaan AI timeout. Rencana baru tidak dirilis.`;
+  if (r.includes(`tidak terbaca`) || r.includes(`tidak mengembalikan`) || r.includes(`json`))
+    return t
+      ? `Jawaban AI tidak terbaca: ${t}. Rencana baru tidak dirilis.`
+      : `Jawaban AI tidak terbaca. Rencana baru tidak dirilis.`;
+  if (t) return `Pemeriksaan AI gagal: ${t}. Rencana baru tidak dirilis.`;
+  return `Pemeriksaan AI gagal. Rencana baru tidak dirilis.`;
+}
+function isiNotifikasiRencanaStatis(e) {
+  return `Entry ${L(hargaEntryRencana(e), e.decimals)} · SL ${L(e.stopLoss, e.decimals)} · TP1 ${L(e.takeProfit1, e.decimals)}`;
+}
+function extraNotifikasiRencanaStatis(e, t) {
+  return {
+    targetType: `asset`,
+    assetId: e.assetId,
+    symbol: namaKoinRencana(e),
+    timeframe: e.timeframe,
+    exchange: e.exchange,
+    market: e.marketType,
+    source: `statis`,
+    section: `locked-plan`,
+    signal: e.side === `short` ? `SELL` : `BUY`,
+    notifiedAt: t,
+    method: e.method,
+  };
+}
+function kunciNotifikasiRencanaStatis(e) {
+  return xi({
+    assetId: e.assetId,
+    exchange: e.exchange,
+    market: e.marketType,
+    timeframe: e.method,
+    planId: `${e.key}:${e.lockedAt}`,
+    event: `rilis`,
+  });
+}
+async function notifikasiMomentumAktif() {
+  try {
+    let e = JSON.parse(localStorage.getItem(`apa.momentum`) || `{}`);
+    return !!e?.enabled;
+  } catch {
+    return !1;
+  }
+}
+async function kabariRencanaStatisTerkunci(e, t = Date.now()) {
+  if (!e || e.status === `hold` || e.source !== `ai` || !(Number(e.entry) > 0))
+    return !1;
+  let n = kunciNotifikasiRencanaStatis(e);
+  if (!(Ei(n) && (await da(n)))) return !1;
+  try {
+    if (
+      await _i(
+        judulRencanaStatis(e),
+        isiNotifikasiRencanaStatis(e),
+        extraNotifikasiRencanaStatis(e, t),
+        Si(n),
+      )
+    )
+      return !0;
+  } catch {
+    ea(n);
+  }
+  return !1;
+}
 async function gerbangRencanaAi(e) {
   if (!es(e.settings))
     return {
@@ -22448,7 +22928,7 @@ async function gerbangRencanaAi(e) {
     };
   try {
     let t = bacaVonisAi(await Sp(mintaVonisAi(e.settings, promptJebakanAi(e)), 12e3));
-    if (!t) return { lepas: !1, alasan: `Pemeriksaan AI gagal. Rencana baru tidak dirilis.` };
+    if (!t) return { lepas: !1, alasan: `Jawaban AI tidak terbaca. Rencana baru tidak dirilis.` };
     if (vonisJebakan(t)) {
       let e = String(t.alasan ?? ``).trim();
       return {
@@ -22458,9 +22938,19 @@ async function gerbangRencanaAi(e) {
           : `AI menilai setup ini jebakan. Rencana tidak dirilis.`,
       };
     }
+    let atr = atrRencana(e.candles);
     let n = e.levels
-      ? terapkanLevelAi(e.levels, t, e.method)
-      : levelDariVonisAi(t, e.method);
+      ? terapkanLevelAi(e.levels, t, e.method, atr)
+      : levelDariVonisAi(t, e.method, atr);
+    if (!n && e.levels && !fc(e.method, e.levels, atr)) n = e.levels;
+    if (n && fc(e.method, n, atr)) {
+      if (e.levels && !fc(e.method, e.levels, atr)) n = e.levels;
+      else
+        return {
+          lepas: !1,
+          alasan: `Level rencana statis terlalu dekat atau tidak sesuai struktur candle. Rencana baru tidak dirilis.`,
+        };
+    }
     if (!n)
       return {
         lepas: !1,
@@ -22489,8 +22979,8 @@ async function gerbangRencanaAi(e) {
       sourceLabel: `AI · ${vp(e.settings)}`,
       alasan: String(t.alasan ?? ``).trim() || null,
     };
-  } catch {
-    return { lepas: !1, alasan: `Pemeriksaan AI gagal. Rencana baru tidak dirilis.` };
+  } catch (gagalAi) {
+    return { lepas: !1, alasan: alasanGagalPemeriksaanAi(gagalAi) };
   }
 }
 function rencanaTahanAi(e, t, n, r) {
@@ -22609,6 +23099,50 @@ async function tm(e, t, n) {
 }
 async function nm(e) {
   var t, n, r, i;
+  if (e.asset)
+    e = {
+      ...e,
+      asset: { ...e.asset, symbol: namaKoinRencana(e.asset) },
+    };
+  let vonisMcp = null;
+  if (analisaRencanaLuar(e.settings))
+    return {
+      plan: rencanaTahanAi(
+        e,
+        { entryTimeframe: nc(e.method).entryTimeframe, fallbackNote: null },
+        `Analisa rencana statis memakai AI Pendamping.`,
+        null,
+      ),
+      evalCandles: [],
+    };
+  if (e.settings?.analisaRencana === `mcp` && mcpSedangTerhubung(e.settings)) {
+    vonisMcp = await vonisSinyalMcp(e.settings, {
+      symbol: e.asset?.symbol,
+      assetId: e.asset?.id,
+      bias: e.liveBias,
+      liveBias: e.liveBias,
+      method: e.method,
+      livePrice: e.livePrice,
+    });
+    if (!vonisMcp || vonisJebakan(vonisMcp)) {
+      let t = String(vonisMcp?.alasan ?? ``).trim();
+      return {
+        plan: rencanaTahanAi(
+          e,
+          { entryTimeframe: nc(e.method).entryTimeframe, fallbackNote: null },
+          t ? `MCP menilai jebakan: ${t}` : `MCP menilai setup ini jebakan. Rencana tidak dirilis.`,
+          null,
+        ),
+        evalCandles: [],
+      };
+    }
+    e = {
+      ...e,
+      mcpNote: ringkasAnalisisMcp(vonisMcp),
+      livePrice: vonisMcp.hargaLive > 0 ? vonisMcp.hargaLive : e.livePrice,
+      vonisMcp,
+    };
+  }
   if (!e.mcpNote && e.settings)
     e = {
       ...e,
@@ -22694,10 +23228,19 @@ async function nm(e) {
         u = [...c.swingLows].reverse().find((e) => e < n) ?? null,
         d = [...c.swingHighs].reverse().find((e) => e > n) ?? null,
         f = s * 0.25,
-        p = l === `long` ? n - s * 1.2 : n + s * 1.2,
+        p = l === `long` ? n - s * r.strukturAtr : n + s * r.strukturAtr,
         m = l === `long` ? (u == null ? p : u - f) : d == null ? p : d + f,
         h = l === `long` ? Math.min(m, p) : Math.max(m, p),
-        g =
+        jarakMinSl = jarakSlMinimumRencana(e, n, s);
+      if (jarakMinSl > 0 && Math.abs(n - h) < jarakMinSl)
+        h = l === `long` ? n - jarakMinSl : n + jarakMinSl;
+      if ((Math.abs(n - h) / n) * 100 > r.maxStopPct + 1e-9)
+        return {
+          status: `hold`,
+          reason: `SL ${r.label} dari struktur candle melewati batas ${r.maxStopPct}%.`,
+          fallbackNote: t.fallbackNote,
+        };
+      let g =
           l === `long`
             ? c.resistances.filter((e) => e > n)
             : c.supports.filter((e) => e < n),
@@ -22708,7 +23251,7 @@ async function nm(e) {
         x = n - b,
         S = n + b,
         C = Math.abs(y - h),
-        w = C * 1.5,
+        w = C * 1.8,
         T = [1.5, 2.5, 3.5].map((e) => (l === `long` ? y + C * e : y - C * e)),
         ee = cc([...v, ...T])
           .filter((e) => (l === `long` ? e >= y + w : e <= y - w))
@@ -22854,12 +23397,12 @@ async function nm(e) {
       rules: n.rules,
     };
     e = { ...e, aiSiap: n };
-  } else if (c.status === `hold`)
+  } else if (c.status === `hold` && !(e.vonisMcp && !vonisJebakan(e.vonisMcp)))
     return {
       plan:
         ((t = {
           assetId: e.asset.id,
-          symbol: e.asset.symbol,
+          symbol: namaKoinRencana(e.asset),
           exchange: e.exchange,
           marketType: e.marketType,
           method: e.method,
@@ -22920,6 +23463,26 @@ async function nm(e) {
         }),
       evalCandles: o.evalCandles,
     };
+  if (c.status === `hold` && e.vonisMcp && !vonisJebakan(e.vonisMcp)) {
+    let t = levelDariVonisAi(e.vonisMcp, e.method, atrRencana(o.entry));
+    if (!t)
+      return {
+        plan: rencanaTahanAi(
+          e,
+          o,
+          `Level MCP tidak lolos validasi metode. Rencana baru tidak dirilis.`,
+          l,
+        ),
+        evalCandles: o.evalCandles,
+      };
+    c = {
+      status: `ready`,
+      fallbackNote: c.fallbackNote,
+      levels: t,
+      notes: [`MCP menyusun strategi dari harga live broker.`],
+      rules: [`Masuk hanya setelah pemicu tercapai.`, `R:R ke TP1 minimal 1,80.`],
+    };
+  }
   let u = (function (e, t) {
       if (!t) return e;
       let n = (e) =>
@@ -22989,6 +23552,31 @@ async function nm(e) {
       (p = t.source),
       (m = t.sourceLabel),
       (h = !0);
+    if (e.vonisMcp) {
+      let n = catatanDetailMcp(e.vonisMcp, e.method);
+      (d = gabungCatatanRencana(n.notes, d)),
+        (f = gabungCatatanRencana(n.rules, f));
+    }
+  } else if (e.vonisMcp && !vonisJebakan(e.vonisMcp)) {
+    let t = e.levels
+      ? terapkanLevelAi(u, e.vonisMcp, e.method, atrRencana(o.entry))
+      : levelDariVonisAi(e.vonisMcp, e.method, atrRencana(o.entry));
+    if (!t)
+      return {
+        plan: rencanaTahanAi(
+          e,
+          o,
+          `Level MCP tidak lolos validasi metode. Rencana baru tidak dirilis.`,
+          l,
+        ),
+        evalCandles: o.evalCandles,
+      };
+    (u = t),
+      (d = catatanDetailMcp(e.vonisMcp, e.method).notes),
+      (f = catatanDetailMcp(e.vonisMcp, e.method).rules),
+      (p = `ai`),
+      (m = `MCP`),
+      (h = !0);
   } else
     return {
       plan: rencanaTahanAi(
@@ -23029,7 +23617,7 @@ async function nm(e) {
           method: r.method,
         }),
         assetId: r.asset.id,
-        symbol: r.asset.symbol,
+        symbol: namaKoinRencana(r.asset),
         exchange: r.exchange,
         marketType: r.marketType,
         method: r.method,
@@ -23045,8 +23633,8 @@ async function nm(e) {
         grade: r.levels.grade,
         entryLow: r.levels.entryLow,
         entryHigh: r.levels.entryHigh,
-        entry: r.levels.entry,
-        triggerPrice: r.levels.triggerPrice,
+        entry: r.levels.entry || r.levels.triggerPrice || r.levels.entryHigh || r.levels.entryLow,
+        triggerPrice: r.levels.triggerPrice || r.levels.entry || r.levels.entryHigh || r.levels.entryLow,
         stopLoss: r.levels.stopLoss,
         takeProfit1: r.levels.takeProfit1,
         takeProfit2: r.levels.takeProfit2,
@@ -23055,7 +23643,7 @@ async function nm(e) {
         decimals: r.decimals,
         priceOffset: r.priceOffset,
         lockedAt: r.now,
-        expiresAt: r.now + i.lifetimeMs,
+        expiresAt: r.now + nc(r.method).lifetimeMs,
         updatedAt: r.now,
         status: `waiting`,
         activatedAt: null,
@@ -23152,8 +23740,15 @@ function pilihAlatMcp(e) {
     if (i) n.push(e);
     else if (a) r.push(e);
   }
-  let i = n.length > 0 ? n : r.length > 0 ? r : t.length <= 3 ? t : [];
-  return i.slice(0, 3);
+  let urut = (n.length > 0 ? n : r.length > 0 ? r : t.length <= 3 ? t : []).slice();
+  urut.sort((e, t) => skorAlatCatatanMcp(t) - skorAlatCatatanMcp(e));
+  return urut.slice(0, 3);
+}
+function skorAlatCatatanMcp(e) {
+  let t = String(e?.name ?? ``).toLowerCase();
+  if (t === `analisis_koin` || t === `data_pasar_koin`) return 5;
+  if (t === `nilai_sinyal` || t === `harga_live` || t === `daftar_koin_broker`) return 0;
+  return 1;
 }
 function argumenAlatMcp(e, t) {
   let n = {},
@@ -23189,10 +23784,60 @@ function alatMcpBawaan() {
         required: [`symbol`],
       },
     },
+    {
+      name: `daftar_koin_broker`,
+      description: `Daftar koin broker yang sedang dipilih. Tiap broker punya daftar sendiri.`,
+      inputSchema: { type: `object`, properties: {} },
+    },
+    {
+      name: `harga_live`,
+      description: `Cek harga live satu koin dari broker yang sedang dipilih.`,
+      inputSchema: {
+        type: `object`,
+        properties: { symbol: { type: `string` } },
+        required: [`symbol`],
+      },
+    },
+    {
+      name: `nilai_sinyal`,
+      description: `Wajib ikut membuat sinyal statis. Jangan mengarang sinyal. Pakai hanya candle, harga, dan data yang benar-benar ada. Jika data kurang atau tidak cocok, jangan buat rencana. Scan koin broker, cek harga live dan candle berjalan, tolak jebakan, dan jika peluang asli susun entry, SL, dan TP dari struktur candle metode. R:R ke TP1 minimal 1,80. Jangan menyalin level live.`,
+      inputSchema: {
+        type: `object`,
+        properties: {
+          symbol: { type: `string` },
+          bias: { type: `string` },
+          method: { type: `string` },
+          livePrice: { type: `number` },
+        },
+        required: [`symbol`],
+      },
+    },
+    {
+      name: `titip_rencana_pendamping`,
+      description: `Titipkan rencana statis AI Pendamping. Tidak menimpa titipan pasar. R:R ke TP1 minimal 1,80. Server ini tidak mengirim notifikasi.`,
+      inputSchema: { type: `object`, properties: { rencana: { type: `array` } } },
+    },
+    {
+      name: `daftar_rencana_pendamping`,
+      description: `Baca rencana statis yang dititipkan AI Pendamping.`,
+      inputSchema: { type: `object`, properties: {} },
+    },
   ];
+}
+var konteksBrokerMcp = { exchange: `auto`, marketType: `spot`, koin: [] };
+function simpanKonteksBrokerMcp(e, t, n) {
+  konteksBrokerMcp = {
+    exchange: e || `auto`,
+    marketType: t === `futures` ? `futures` : `spot`,
+    koin: Array.isArray(n) ? n : [],
+  };
 }
 function daftarAsetMcp() {
   let e = [];
+  try {
+    if (Array.isArray(konteksBrokerMcp.koin) && konteksBrokerMcp.koin.length > 0)
+      e = e.concat(konteksBrokerMcp.koin);
+  } catch {}
   try {
     if (Array.isArray(de)) e = e.concat(de);
   } catch {}
@@ -23200,6 +23845,372 @@ function daftarAsetMcp() {
     e = e.concat(Cm());
   } catch {}
   return e;
+}
+function namaKoinRencana(e, t) {
+  let n = [e?.symbol, t?.symbol, e?.name, t?.name, e?.assetId, t?.assetId, e?.id, t?.id]
+    .map((e) => String(e ?? ``).trim())
+    .find((e) => e);
+  if (n && !/-usd$/i.test(n)) return n;
+  let r = String(n || e?.id || t?.id || ``)
+    .trim()
+    .toUpperCase()
+    .replace(/-USD$/i, ``)
+    .replace(/USD$/i, ``);
+  if (r) return `${r}/USD`;
+  return `Koin`;
+}
+function judulRencanaStatis(e) {
+  return nn(
+    namaKoinRencana(e),
+    e?.method || `intraday`,
+    `aktif`,
+    e?.side === `short` ? `SELL` : `BUY`,
+  );
+}
+function mcpSedangTerhubung(e) {
+  return !!(e?.mcpBawaanAktif || e?.mcpJarakJauhAktif);
+}
+function koinAdaDiBrokerMcp(e) {
+  let t = String(e ?? ``)
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, ``);
+  if (!t) return !1;
+  let n = konteksBrokerMcp.koin;
+  if (!Array.isArray(n) || n.length === 0) return !0;
+  return n.some((e) =>
+    [e?.symbol, e?.id, e?.yahoo, e?.binanceSymbol, e?.name]
+      .map((e) =>
+        String(e ?? ``)
+          .trim()
+          .toUpperCase()
+          .replace(/[^A-Z0-9]+/g, ``),
+      )
+      .some((e) => e && (e === t || e.includes(t) || t.includes(e))),
+  );
+}
+function atrCandleMcp(e, t) {
+  if (!Array.isArray(e) || e.length < 2) return t > 0 ? t * 0.01 : 0;
+  let n = 0,
+    r = 0,
+    i = Math.max(1, e.length - 14);
+  for (let t = i; t < e.length; t += 1) {
+    let i = e[t],
+      a = e[t - 1],
+      o = Math.max(
+        i.high - i.low,
+        Math.abs(i.high - a.close),
+        Math.abs(i.low - a.close),
+      );
+    o > 0 && ((n += o), (r += 1));
+  }
+  return r > 0 ? n / r : t * 0.01;
+}
+function alasanJebakanMcp(e, t, n) {
+  if (!(n > 0)) return `Harga live tidak tersedia. Sinyal dilewati.`;
+  if (!Array.isArray(t) || t.length === 0) return null;
+  let r = String(e ?? ``).toUpperCase(),
+    i = r.includes(`SELL`),
+    a = r.includes(`BUY`);
+  if (!i && !a) return `Sisi sinyal tidak jelas. Sinyal dilewati.`;
+  let o = t[t.length - 1],
+    s = o.high - o.low;
+  if (s > 0) {
+    let e = o.high - Math.max(o.open, o.close),
+      t = Math.min(o.open, o.close) - o.low;
+    if (a && e / s >= 0.55 && o.close < o.open)
+      return `Harga live menolak naik. Sinyal BUY dinilai jebakan.`;
+    if (i && t / s >= 0.55 && o.close > o.open)
+      return `Harga live menolak turun. Sinyal SELL dinilai jebakan.`;
+  }
+  if (t.length >= 2) {
+    let e = t[t.length - 2];
+    if (e.close > 0) {
+      let t = (n - e.close) / e.close;
+      if (a && t <= -0.012)
+        return `Harga live sudah berbalik turun. Sinyal BUY dinilai jebakan.`;
+      if (i && t >= 0.012)
+        return `Harga live sudah berbalik naik. Sinyal SELL dinilai jebakan.`;
+    }
+  }
+  return null;
+}
+function batasMetodeMcp(e) {
+  if (e === `scalping`) return { sl: 0.018, tp: 0.06 };
+  if (e === `swing`) return { sl: 0.1, tp: 0.32 };
+  return { sl: 0.045, tp: 0.14 };
+}
+function swingStrukturMcp(e, t, n) {
+  if (!Array.isArray(e) || e.length < 8 || !(t > 0)) return null;
+  let r = n ? null : null;
+  for (let i = e.length - 4; i >= 3; i--) {
+    let a = e[i];
+    if (!a) continue;
+    let o = !0;
+    for (let t = i - 3; t <= i + 3; t++) {
+      if (t === i || !e[t]) continue;
+      if (n ? e[t].high >= a.high : e[t].low <= a.low) {
+        o = !1;
+        break;
+      }
+    }
+    if (!o) continue;
+    if (n && a.high > t) return a.high + (a.high - a.low) * 0.15;
+    if (!n && a.low < t) return a.low - (a.high - a.low) * 0.15;
+  }
+  return r;
+}
+function strategiDariHargaMcp(e, t, n, r) {
+  let i = String(e ?? ``)
+      .toUpperCase()
+      .includes(`SELL`),
+    a = atrCandleMcp(t, n),
+    o = batasMetodeMcp(r);
+  if (!(a > 0 && n > 0)) return null;
+  let s = i ? n + a * 0.15 : n - a * 0.15,
+    struktur = nc(r || `intraday`).strukturAtr,
+    swing = swingStrukturMcp(t, n, i),
+    jarakSwing = swing == null ? 0 : Math.abs(s - swing),
+    c = Math.max(a * struktur, jarakSwing);
+  if (c > s * o.sl) return null;
+  let l = i ? s + c : s - c,
+    u = Math.abs(s - l);
+  if (!(s > 0 && l > 0 && u > 0)) return null;
+  let d = targetStrukturMcp(t, s, u, i, 1.8),
+    f = targetStrukturMcp(t, s, u, i, 2.5),
+    p = targetStrukturMcp(t, s, u, i, 3.5),
+    m = i ? s * (1 - o.tp) : s * (1 + o.tp);
+  if (i ? !(f < d) : !(f > d)) f = i ? s - u * 2.5 : s + u * 2.5;
+  if (i ? !(p < f) : !(p > f)) p = i ? s - u * 3.5 : s + u * 3.5;
+  if (i ? p < m : p > m) p = m;
+  if (i ? !(p < f && f < d) : !(p > f && f > d)) return null;
+  let c1 = d,
+    l1 = f,
+    u1 = p;
+  if (!(c1 > 0 && l1 > 0 && u1 > 0)) return null;
+  let rr = u > 0 ? Math.abs(c1 - s) / u : 0;
+  if (!(rr + 1e-8 >= 1.8)) return null;
+  return {
+    jebakan: !1,
+    keputusan: `rilis`,
+    side: i ? `short` : `long`,
+    orderKind: i ? `SELL LIMIT` : `BUY LIMIT`,
+    entry: s,
+    stopLoss: l,
+    takeProfit1: c1,
+    takeProfit2: l1,
+    takeProfit3: u1,
+    riskReward: rr,
+  };
+}
+function targetStrukturMcp(e, t, n, r, i) {
+  let a = r ? t - n * i : t + n * i;
+  if (!Array.isArray(e) || !(n > 0)) return a;
+  let o = 0;
+  for (let s = Math.max(0, e.length - 24); s < e.length; s++) {
+    let c = e[s];
+    if (!c) continue;
+    let l = r ? Number(c.low) : Number(c.high);
+    let u = r ? t - l : l - t;
+    if (!(u + 1e-12 >= n * i)) continue;
+    if (!(o > 0) || (r ? l > o : l < o)) o = l;
+  }
+  return o > 0 ? o : a;
+}
+async function nilaiSinyalMcpLokal(e) {
+  let t = namaKoinRencana(e),
+    n = konteksBrokerMcp.exchange || `auto`,
+    r = {
+      jebakan: !0,
+      keputusan: `tunggu`,
+      symbol: t,
+      broker: n,
+      marketType: konteksBrokerMcp.marketType,
+      jumlahKoin: konteksBrokerMcp.koin.length,
+    };
+  if (!t || t === `Koin` && !e?.symbol && !e?.assetId)
+    return { ...r, alasan: `Nama koin kosong. Sinyal dilewati.` };
+  let i = cariAsetMcp(t);
+  let a = !i || gr(i);
+  if (a && !koinAdaDiBrokerMcp(t))
+    return {
+      ...r,
+      alasan: `Koin tidak ada di daftar broker yang dipilih.`,
+    };
+  let o = [];
+  let tf = nc(e?.method || `intraday`).entryTimeframe;
+  try {
+    if (i) {
+      let n = await gp(i, tf, {
+        marketType: konteksBrokerMcp.marketType,
+        bypassCache: !0,
+      });
+      o = n.candles ?? [];
+    }
+  } catch {}
+  let s = Number(e?.livePrice) > 0 ? Number(e.livePrice) : o.length > 0 ? Number(o[o.length - 1].close) : 0;
+  o = candleBerjalanMcp(o, s);
+  if (!(s > 0))
+    return { ...r, hargaLive: 0, alasan: `Harga live tidak tersedia. Sinyal dilewati.` };
+  if (!Array.isArray(o) || o.length < 20)
+    return {
+      ...r,
+      hargaLive: s,
+      alasan: `Candle metode belum cukup. Rencana statis tidak dibuat.`,
+    };
+  let c = alasanJebakanMcp(e?.bias || e?.liveBias, o, s);
+  if (c) return { ...r, hargaLive: s, alasan: c };
+  let l = strategiDariHargaMcp(e?.bias || e?.liveBias, o, s, e?.method);
+  if (!l)
+    return {
+      ...r,
+      hargaLive: s,
+      alasan: `Strategi statis gagal disusun dari harga live.`,
+    };
+  return {
+    ...l,
+    symbol: t,
+    broker: n,
+    marketType: konteksBrokerMcp.marketType,
+    jumlahKoin: konteksBrokerMcp.koin.length,
+    hargaLive: s,
+    timeframe: tf,
+    candleBerjalan: o.length ? o[o.length - 1] : null,
+    alasan: `Candle ${tf} yang sedang berjalan dicek. Sinyal bukan jebakan.`,
+  };
+}
+function instruksiMcpRencanaStatis() {
+  return `AI yang terhubung lewat MCP wajib ikut membuat sinyal statis. AI tidak boleh mengarang sinyal statis. Sinyal hanya dari candle, harga, dan data yang benar-benar ada. Jika data kurang atau tidak cocok, jangan buat rencana. Nilai candle berjalan metode scalping, intraday, atau swing. Tolak jebakan. Jika peluang asli, susun entry, SL, TP1, TP2, TP3, dan R:R dari struktur candle metode itu. Jangan menyalin level live. SL dan TP mengikuti struktur candle metode dan tidak menempel ke entry. R:R ke TP1 minimal 1,80. Alasan ditulis untuk Detail rencana.`;
+}
+function candleBerjalanMcp(e, t) {
+  if (!Array.isArray(e) || e.length === 0 || !(t > 0)) return Array.isArray(e) ? e : [];
+  let n = e[e.length - 1] || {};
+  let r = {
+    ...n,
+    close: t,
+    high: Math.max(Number(n.high) || t, t),
+    low: Math.min(Number(n.low) || t, t),
+  };
+  return e.slice(0, -1).concat([r]);
+}
+function ringkasAnalisisMcp(e) {
+  let t = String(e?.alasan ?? ``).trim();
+  return t || `MCP menilai sinyal live dari candle yang sedang berjalan.`;
+}
+function gabungCatatanRencana(e, t) {
+  let n = [];
+  for (let r of [...(Array.isArray(e) ? e : []), ...(Array.isArray(t) ? t : [])]) {
+    let e = String(r ?? ``).trim();
+    if (!e || e.startsWith(`{`) || e.includes(`"jebakan"`)) continue;
+    if (!n.includes(e)) n.push(e);
+  }
+  return n;
+}
+function aturanRencanaStatis(e) {
+  let t = nc(e?.method || `intraday`);
+  let n = el(e?.expiresAt, !0);
+  let r = e?.side === `short` ? `SELL` : `BUY`;
+  let i =
+    e?.side === `short`
+      ? `Untuk SELL, batal jika candle tutup di atas SL.`
+      : `Untuk BUY, batal jika candle tutup di bawah SL.`;
+  return [
+    `Berlaku sampai ${n} WIB. Alasan: batas ${t.label} maksimal ${t.maxLabel}, dihitung dari sisa waktu pada batas biru.`,
+    `Berlaku selama harga belum sentuh TP1 (TP1 ${L(e?.takeProfit1, e?.decimals ?? 2)}). Alasan: sentuhan TP1 membatalkan rencana ${t.label} ini.`,
+    `Berlaku selama candle belum tutup melewati SL. Alasan: ${i} Arah ${r} dibedakan dari sisi sebaliknya.`,
+    `Setelah rencana dibuat, candle berjalan tetap dipantau. Kalau harga masih ${e?.side === `short` ? `turun` : `naik`} sesuai ${r}, rencana lanjut. Kalau tidak, rencana berhenti hanya pada SL, TP1, atau batas ${t.label}.`,
+  ];
+}
+function catatanDetailMcp(e, t) {
+  let n = nc(t || `intraday`);
+  let r = String(e?.alasan ?? ``).trim() || `Sinyal live dinilai asli setelah candle berjalan dicek.`;
+  let i = e?.candleBerjalan;
+  let a = i
+    ? `Candle berjalan ${e.timeframe || n.entryTimeframe}: open ${i.open}, high ${i.high}, low ${i.low}, close ${i.close}.`
+    : `Candle ${e?.timeframe || n.entryTimeframe} yang sedang berjalan sudah dicek.`;
+  return {
+    notes: [
+      `MCP menilai sinyal asli. Alasan: ${r}`,
+      a,
+      `Rencana statis dikunci dan tidak menyalin level live. Alasan: entry, SL, dan target harus tetap sampai pemicu, SL, TP, atau batas waktu.`,
+      `Timeframe entry ${n.entryTimeframe}, konfirmasi ${n.confirmTimeframe}, tren ${n.trendTimeframe}.`,
+    ],
+    rules: [
+      `Masuk hanya setelah harga menyentuh entry terkunci. Alasan: level rencana tidak mengikuti harga live.`,
+      `R:R ke TP1 minimal 1,80. Alasan: target pertama harus lebih jauh dari risiko SL.`,
+    ],
+  };
+}
+async function panggilAlatMcpJarak(e, t, n) {
+  let r = String(e?.mcpJarakJauhUrl ?? ``).trim();
+  if (!e?.mcpJarakJauhAktif || !urlMcpJarakJauhSah(r)) return null;
+  try {
+    let e = await kirimMcp(r, ``, ``, {
+      jsonrpc: `2.0`,
+      id: 1,
+      method: `initialize`,
+      params: {
+        protocolVersion: `2024-11-05`,
+        capabilities: {},
+        clientInfo: { name: `Analisis Pasar AI`, version: APA_VERSI },
+      },
+    });
+    let i = await kirimMcp(r, ``, e.session || ``, {
+      jsonrpc: `2.0`,
+      id: 3,
+      method: `tools/call`,
+      params: { name: t, arguments: n || {} },
+    });
+    return teksAlatMcp(i.body);
+  } catch {
+    return null;
+  }
+}
+async function vonisSinyalMcp(e, t) {
+  if (!mcpSedangTerhubung(e)) return null;
+  let lokal = await nilaiSinyalMcpLokal(t);
+  if (e?.mcpBawaanAktif) {
+    try {
+      if (!mcpBawaanHidup) await buatMcpServerAplikasi();
+      let n = await kirimMcpBawaan(e, ``, {
+        jsonrpc: `2.0`,
+        id: 8,
+        method: `tools/call`,
+        params: {
+          name: `nilai_sinyal`,
+          arguments: {
+            symbol: namaKoinRencana(t),
+            bias: t?.bias || t?.liveBias || ``,
+            method: t?.method || `intraday`,
+            livePrice: t?.livePrice ?? 0,
+          },
+        },
+      });
+      let r = bacaVonisAi(teksAlatMcp(n.body));
+      if (r && typeof r.jebakan == `boolean`) return r;
+    } catch {}
+  }
+  if (e?.mcpJarakJauhAktif) {
+    await panggilAlatMcpJarak(e, `daftar_koin_broker`, {});
+    await panggilAlatMcpJarak(e, `harga_live`, {
+      symbol: namaKoinRencana(t),
+    });
+    let n = bacaVonisAi(
+      await panggilAlatMcpJarak(e, `nilai_sinyal`, {
+        symbol: namaKoinRencana(t),
+        bias: t?.bias || t?.liveBias || ``,
+        method: t?.method || `intraday`,
+        livePrice: lokal?.hargaLive || t?.livePrice || 0,
+      }),
+    );
+    if (n && typeof n.jebakan == `boolean`) return n;
+    return {
+      jebakan: !0,
+      keputusan: `tunggu`,
+      alasan: `AI MCP jarak jauh belum ikut menilai sinyal. Rencana statis tidak dibuat.`,
+    };
+  }
+  return lokal;
 }
 function cariAsetMcp(e) {
   let t = String(e ?? ``)
@@ -23269,7 +24280,7 @@ async function mintaTeksAiMcp(e, t) {
   if (!n) throw Error(`Kunci API Gemini belum diisi.`);
   let r = (
     await ya(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(n)}`,
+      urlGeminiGenerate(e),
       { contents: [{ parts: [{ text: t }] }] },
     )
   ).candidates?.[0]?.content?.parts?.[0]?.text?.trim();
@@ -23308,6 +24319,7 @@ async function tanganiMcpBawaan(e, t) {
         protocolVersion: `2024-11-05`,
         capabilities: { tools: {} },
         serverInfo: { name: `Analisis Pasar AI MCP`, version: APA_VERSI },
+        instructions: instruksiMcpRencanaStatis(),
       },
     };
   if (n === `notifications/initialized`) return {};
@@ -23320,6 +24332,47 @@ async function tanganiMcpBawaan(e, t) {
       o = `Alat MCP tidak dikenal.`;
     if (n === `data_pasar_koin`) o = await dataPasarKoinMcp(a);
     else if (n === `analisis_koin`) o = await analisisKoinMcpBawaan(e, a);
+    else if (n === `daftar_koin_broker`)
+      o = JSON.stringify({
+        broker: konteksBrokerMcp.exchange,
+        marketType: konteksBrokerMcp.marketType,
+        jumlah: konteksBrokerMcp.koin.length,
+        koin: konteksBrokerMcp.koin
+          .map((e) => namaKoinRencana(e))
+          .filter((e) => e && e !== `Koin`),
+      });
+    else if (n === `harga_live`) {
+      let e = cariAsetMcp(a);
+      try {
+        let t = e
+          ? await gp(e, `1h`, {
+              marketType: konteksBrokerMcp.marketType,
+              bypassCache: !0,
+            })
+          : null;
+        let n = t?.candles?.[t.candles.length - 1]?.close;
+        o =
+          n > 0
+            ? `Harga live ${namaKoinRencana({ symbol: a })} di broker ${konteksBrokerMcp.exchange}: ${n}`
+            : `Harga live ${a || `koin`} belum tersedia.`;
+      } catch {
+        o = `Harga live ${a || `koin`} belum tersedia.`;
+      }
+    } else if (n === `nilai_sinyal`)
+      o = JSON.stringify(
+        await nilaiSinyalMcpLokal({
+          symbol: a,
+          bias: i.bias || i.liveBias,
+          liveBias: i.liveBias || i.bias,
+          method: i.method,
+          livePrice: i.livePrice,
+        }),
+      );
+    else if (n === `titip_rencana_pendamping`) {
+      rencanaPendampingLokal = rapikanRencanaPendamping(i);
+      o = JSON.stringify(rencanaPendampingLokal);
+    } else if (n === `daftar_rencana_pendamping`)
+      o = JSON.stringify(rencanaPendampingLokal);
     return {
       jsonrpc: `2.0`,
       id: r,
@@ -23483,9 +24536,23 @@ function rencanaStatisAi(e) {
     e &&
     e.source === `ai` &&
     e.status !== `hold` &&
+    !e.tp1Hit &&
     rencanaMasihBerlaku(e) &&
     Number(e.entry) > 0
   );
+}
+function statusRencanaTab(e) {
+  if (!rencanaStatisAi(e)) return null;
+  return e.status === `active` || e.activatedAt != null ? `aktif` : `belum`;
+}
+function rencanaLolosFilter(e, t, n, r) {
+  if (Array.isArray(n) && n.length > 0 && !n.includes(e)) return !1;
+  if (Array.isArray(r) && r.length > 0 && !r.includes(t)) return !1;
+  return !0;
+}
+function ubahChipRencana(e, t) {
+  let n = Array.isArray(e) ? e : [];
+  return n.includes(t) ? n.filter((e) => e !== t) : n.concat(t);
 }
 function rencanaAiUntukAset(e, t, n, r = K()) {
   let i = [];
@@ -23524,6 +24591,10 @@ function rencanaMasihBerlaku(e) {
   return !!(e && Number.isFinite(e.expiresAt) && e.expiresAt > Date.now());
 }
 function antreRencanaAi(e) {
+  try {
+    let t = JSON.parse(localStorage.getItem(fm) || `{}`);
+    if (t?.analisaRencana === `luar`) return;
+  } catch {}
   if (!e?.asset?.id || !e.method) return;
   let t = xc({
       assetId: e.asset.id,
@@ -23583,6 +24654,9 @@ async function kerjakanAntreanRencanaAi(e) {
           liveLevels: r.liveLevels,
         });
         n?.plan && (bl(n.plan), t.push(n.plan)),
+          n?.plan &&
+            notifikasiMomentumAktif() &&
+            (await kabariRencanaStatisTerkunci(n.plan)),
           tulisAntreanAi(
             bacaAntreanAi().filter((e) => !(e.key === r.key && e.queuedAt === r.queuedAt)),
           );
@@ -24135,6 +25209,9 @@ function Sm() {
     openaiBaseUrl: `https://api.openai.com/v1`,
     openaiModel: `gpt-4o-mini`,
     geminiKey: ``,
+    geminiBaseUrl: `https://generativelanguage.googleapis.com/v1beta`,
+    geminiModel: `gemini-2.0-flash`,
+    analisaRencana: `dalam`,
     koboillmKey: ``,
     koboillmBaseUrl: `https://api.koboillm.com/v1`,
     koboillmModel: `openai/gpt-4o-mini`,
@@ -24480,25 +25557,32 @@ function ph({ settings: e, onChange: t }) {
     _ =
       e.provider === `koboillm` ||
       e.provider === `openai` ||
-      e.provider === `custom`,
+      e.provider === `custom` ||
+      e.provider === `gemini`,
     v =
       e.provider === `custom`
         ? e.customBaseUrl
         : e.provider === `openai`
           ? e.openaiBaseUrl
-          : e.koboillmBaseUrl,
+          : e.provider === `gemini`
+            ? e.geminiBaseUrl
+            : e.koboillmBaseUrl,
     y =
       e.provider === `custom`
         ? e.customKey
         : e.provider === `openai`
           ? e.openaiKey
-          : e.koboillmKey,
+          : e.provider === `gemini`
+            ? e.geminiKey
+            : e.koboillmKey,
     b =
       e.provider === `custom`
         ? e.customModel
         : e.provider === `openai`
           ? e.openaiModel
-          : e.koboillmModel,
+          : e.provider === `gemini`
+            ? e.geminiModel
+            : e.koboillmModel,
     x = l.useMemo(() => {
       let e = o.trim().toLowerCase();
       return e ? i.filter((t) => t.toLowerCase().includes(e)) : i;
@@ -24511,7 +25595,9 @@ function ph({ settings: e, onChange: t }) {
       ? S({ customModel: t })
       : e.provider === `openai`
         ? S({ openaiModel: t })
-        : S({ koboillmModel: t });
+        : e.provider === `gemini`
+          ? S({ geminiModel: t })
+          : S({ koboillmModel: t });
   }
   return H.jsxs(`div`, {
     className: `card space-y-3 p-4`,
@@ -24566,14 +25652,18 @@ function ph({ settings: e, onChange: t }) {
                         ? S({ customBaseUrl: t })
                         : e.provider === `openai`
                           ? S({ openaiBaseUrl: t })
-                          : S({ koboillmBaseUrl: t });
+                          : e.provider === `gemini`
+                            ? S({ geminiBaseUrl: t })
+                            : S({ koboillmBaseUrl: t });
                     })(t.target.value),
                   placeholder:
                     e.provider === `custom`
                       ? `https://openrouter.ai/api/v1`
                       : e.provider === `openai`
                         ? `https://api.openai.com/v1`
-                        : `https://api.koboillm.com/v1`,
+                        : e.provider === `gemini`
+                          ? `https://generativelanguage.googleapis.com/v1beta`
+                          : `https://api.koboillm.com/v1`,
                   className: `mt-1 w-full rounded-xl border border-white/10 bg-[#0d1522] px-3 py-2`,
                 }),
               ],
@@ -24585,7 +25675,9 @@ function ph({ settings: e, onChange: t }) {
                   ? `Kunci API Custom`
                   : e.provider === `openai`
                     ? `Kunci API OpenAI`
-                    : `Kunci API KoboiLLM`,
+                    : e.provider === `gemini`
+                      ? `Kunci API Gemini`
+                      : `Kunci API KoboiLLM`,
                 H.jsxs(`div`, {
                   className: `mt-1 flex gap-2`,
                   children: [
@@ -24598,7 +25690,9 @@ function ph({ settings: e, onChange: t }) {
                             ? S({ customKey: t })
                             : e.provider === `openai`
                               ? S({ openaiKey: t })
-                              : S({ koboillmKey: t });
+                              : e.provider === `gemini`
+                                ? S({ geminiKey: t })
+                                : S({ koboillmKey: t });
                         })(t.target.value),
                       placeholder: `sk-…`,
                       className: `w-full rounded-xl border border-white/10 bg-[#0d1522] px-3 py-2`,
@@ -24623,7 +25717,9 @@ function ph({ settings: e, onChange: t }) {
                   placeholder:
                     e.provider === `openai`
                       ? `gpt-4o-mini`
-                      : `openai/gpt-4o-mini`,
+                      : e.provider === `gemini`
+                        ? `gemini-2.0-flash`
+                        : `openai/gpt-4o-mini`,
                   className: `mt-1 w-full rounded-xl border border-white/10 bg-[#0d1522] px-3 py-2`,
                 }),
               ],
@@ -24635,7 +25731,9 @@ function ph({ settings: e, onChange: t }) {
                   ? `Isi Base URL penyedia OpenAI-compatible, misalnya https://openrouter.ai/api/v1 atau https://api.deepseek.com/v1. Jika /models tidak tersedia, ketik Model ID secara manual.`
                   : e.provider === `openai`
                     ? `OpenAI memakai Base URL https://api.openai.com/v1. Model ID bisa dipilih dari daftar atau diketik manual.`
-                    : `KoboiLLM memakai ID berawalan, misalnya openai/gpt-4o-mini, gemini/gemini-2.5-flash, atau anthropic/claude-4-5-sonnet, sesuai daftar model tim Anda.`,
+                    : e.provider === `gemini`
+                      ? `Gemini memakai Base URL https://generativelanguage.googleapis.com/v1beta. Model ID bisa dipilih dari daftar atau diketik manual.`
+                      : `KoboiLLM memakai ID berawalan, misalnya openai/gpt-4o-mini, gemini/gemini-2.5-flash, atau anthropic/claude-4-5-sonnet, sesuai daftar model tim Anda.`,
             }),
             i.length > 0 &&
               H.jsxs(H.Fragment, {
@@ -24739,20 +25837,43 @@ function ph({ settings: e, onChange: t }) {
               }),
           ],
         }),
-      e.provider === `gemini` &&
-        H.jsxs(`label`, {
-          className: `block text-sm`,
-          children: [
-            `Kunci Gemini (opsional)`,
-            H.jsx(`input`, {
-              type: `password`,
-              value: e.geminiKey,
-              onChange: (n) => t({ ...e, geminiKey: n.target.value }),
-              placeholder: `AIza…`,
-              className: `mt-1 w-full rounded-xl border border-white/10 bg-[#0d1522] px-3 py-2`,
-            }),
-          ],
-        }),
+      H.jsxs(`div`, {
+        className: `space-y-2`,
+        children: [
+          H.jsx(`p`, {
+            className: `text-sm font-medium`,
+            children: `Analisa rencana statis`,
+          }),
+          H.jsxs(`label`, {
+            className: `flex items-start gap-2 text-sm`,
+            children: [
+              H.jsx(`input`, {
+                type: `radio`,
+                name: `analisaRencana`,
+                checked: e.analisaRencana !== `luar`,
+                onChange: () => t({ ...e, analisaRencana: `dalam` }),
+              }),
+              H.jsx(`span`, {
+                children: `Dari dalam: analisa di aplikasi ini, tanpa menunggu MCP.`,
+              }),
+            ],
+          }),
+          H.jsxs(`label`, {
+            className: `flex items-start gap-2 text-sm`,
+            children: [
+              H.jsx(`input`, {
+                type: `radio`,
+                name: `analisaRencana`,
+                checked: e.analisaRencana === `luar`,
+                onChange: () => t({ ...e, analisaRencana: `luar` }),
+              }),
+              H.jsx(`span`, {
+                children: `Dari luar: analisa lewat AI Pendamping supaya tidak tertunda. Nyalakan MCP jarak jauh dan tempel URL itu di pendamping.`,
+              }),
+            ],
+          }),
+        ],
+      }),
       H.jsxs(`div`, {
         className: `space-y-2`,
         children: [
@@ -24815,7 +25936,7 @@ function ph({ settings: e, onChange: t }) {
             }),
           H.jsx(`p`, {
             className: `muted text-xs leading-relaxed`,
-            children: `Ketuk sekali untuk menyalakan MCP server. URL MCP aplikasi tampil di bawah tombol. Ketuk lagi untuk mematikan. Tidak perlu URL atau token MCP luar. MCP membantu analisis koin pada rencana statis tiap koin dan di tab Rencana Statis, memakai AI yang sudah diisi di Pengaturan plus data pasar aplikasi. MCP lokal ini hanya di HP.`,
+            children: `Ketuk sekali untuk menyalakan MCP server. URL MCP aplikasi tampil di bawah tombol. Ketuk lagi untuk mematikan. Tidak perlu URL atau token MCP luar. MCP membantu analisis koin pada rencana statis tiap koin dan di tab Rencana, memakai AI yang sudah diisi di Pengaturan plus data pasar aplikasi. MCP lokal ini hanya di HP.`,
           }),
         ],
       }),
@@ -37288,7 +38409,12 @@ function bx(e, t) {
             [i, a] = l.useState(`semua`),
             [o, s] = l.useState(!1),
             [tabRencana, setTabRencana] = l.useState(!1),
+            [lihatWatchlist, setLihatWatchlist] = l.useState(!1),
+            [filterMetodeRencana, setFilterMetodeRencana] = l.useState([]),
+            [filterStatusRencana, setFilterStatusRencana] = l.useState([]),
+            [rekapTabRencana, setRekapTabRencana] = l.useState([]),
             [petaRencanaAi, setPetaRencanaAi] = l.useState({}),
+            [menyegarRencana, setMenyegarRencana] = l.useState(!1),
             [catatanMcpTab, setCatatanMcpTab] = l.useState({}),
             [c, u] = l.useState({}),
             [d, f] = l.useState(!1),
@@ -37480,6 +38606,15 @@ function bx(e, t) {
                         : `gpt-4o-mini`,
                     geminiKey:
                       typeof t.geminiKey == `string` ? t.geminiKey : ``,
+                    geminiBaseUrl:
+                      typeof t.geminiBaseUrl == `string` && t.geminiBaseUrl.trim()
+                        ? t.geminiBaseUrl.trim()
+                        : `https://generativelanguage.googleapis.com/v1beta`,
+                    geminiModel:
+                      typeof t.geminiModel == `string` && t.geminiModel.trim()
+                        ? t.geminiModel.trim()
+                        : `gemini-2.0-flash`,
+                    analisaRencana: t.analisaRencana === `luar` ? `luar` : `dalam`,
                     koboillmKey:
                       typeof t.koboillmKey == `string` ? t.koboillmKey : ``,
                     koboillmBaseUrl:
@@ -37586,7 +38721,8 @@ function bx(e, t) {
             let e = !1;
             muatDaftarKoinBroker(x, y).then((t) => {
               e ||
-                (ubahKoinBroker(t.aset),
+                (simpanKonteksBrokerMcp(x, y, t.aset),
+                ubahKoinBroker(t.aset),
                 ubahInfoKoin({
                   ok: t.ok,
                   jumlah: t.aset.length,
@@ -37903,7 +39039,8 @@ function bx(e, t) {
           let Es = l.useMemo(() => ds(Object.values(c)), [c]);
           l.useEffect(() => {
             simpanSinyalMcpJarak(c);
-          }, [c]);
+            if (_a.mcpJarakJauhAktif) titipMcpJarakJauh(_a).catch(() => void 0);
+          }, [c, _a.mcpJarakJauhAktif, _a.mcpJarakJauhId, _a.mcpJarakJauhBasis]);
           l.useEffect(() => {
             simpanRencanaMcpJarak(
               Object.values(K()).filter((e) => rencanaStatisAi(e)),
@@ -37915,7 +39052,26 @@ function bx(e, t) {
             (async () => {
               try {
                 let t = _a;
-                if (!t.mcpJarakJauhBasis || !t.mcpJarakJauhUrl) {
+                let basisBaru = await ambilBasisMcpJarakJauh();
+                if (
+                  basisBaru &&
+                  idMcpJarakJauhSah(t.mcpJarakJauhId) &&
+                  (t.mcpJarakJauhBasis !== basisBaru ||
+                    t.mcpJarakJauhUrl !== `${basisBaru}/mcp/${t.mcpJarakJauhId}`)
+                ) {
+                  t = {
+                    ...t,
+                    mcpJarakJauhBasis: basisBaru,
+                    mcpJarakJauhUrl: `${basisBaru}/mcp/${t.mcpJarakJauhId}`,
+                  };
+                  if (!e) {
+                    va(t);
+                    try {
+                      localStorage.setItem(fm, JSON.stringify(t));
+                    } catch {}
+                    void syncAiKeNative(t);
+                  }
+                } else if (!t.mcpJarakJauhBasis || !t.mcpJarakJauhUrl) {
                   t = await nyalakanMcpJarakJauh(_a);
                   if (!e) {
                     va(t);
@@ -37928,9 +39084,19 @@ function bx(e, t) {
                 if (!e) await titipMcpJarakJauh(t);
               } catch {}
             })();
+            terimaRencanaPendamping(_a)
+              .then((t) => {
+                if (t && !e) setPetaRencanaAi({ ...K() });
+              })
+              .catch(() => void 0);
             let t = window.setInterval(() => {
               titipMcpJarakJauh(_a).catch(() => void 0);
-            }, 45e3);
+              terimaRencanaPendamping(_a)
+                .then((t) => {
+                  if (t) setPetaRencanaAi({ ...K() });
+                })
+                .catch(() => void 0);
+            }, 2e4);
             return () => {
               e = !0;
               window.clearInterval(t);
@@ -37944,16 +39110,23 @@ function bx(e, t) {
             petaRencanaAi,
           ]);
           let tc = l.useMemo(() => {
-              if (n === `pasar` && tabRencana) {
+              if (n === `rencana`) {
                 let e = j.trim().toLowerCase();
                 return hs.filter((t) => {
-                  let n = rencanaAiUntukAset(
+                  let i = rencanaAiUntukAset(
                     t,
                     gr(t) ? x : `macro`,
                     gr(t) ? y : `spot`,
                     petaRencanaAi,
+                  ).filter((e) =>
+                    rencanaLolosFilter(
+                      metodeRencanaTampil(e).id,
+                      statusRencanaTab(e),
+                      filterMetodeRencana,
+                      filterStatusRencana,
+                    ),
                   );
-                  if (n.length === 0) return !1;
+                  if (i.length === 0) return !1;
                   return (
                     !e ||
                     t.symbol.toLowerCase().includes(e) ||
@@ -37982,9 +39155,9 @@ function bx(e, t) {
                 })(hs, c, j);
               let e = j.trim().toLowerCase();
               return hs.filter((t) =>
-                (n === `watchlist` && !ha.includes(t.id)) ||
-                (n !== `watchlist` && i === `kustom` && !t.custom) ||
-                (n !== `watchlist` &&
+                (n === `pasar` && lihatWatchlist && !ha.includes(t.id)) ||
+                (!(n === `pasar` && lihatWatchlist) && i === `kustom` && !t.custom) ||
+                (!(n === `pasar` && lihatWatchlist) &&
                   i !== `semua` &&
                   i !== `kustom` &&
                   t.category !== i)
@@ -37995,22 +39168,59 @@ function bx(e, t) {
                     t.yahoo.toLowerCase().includes(e) ||
                     t.id.includes(e),
               );
-            }, [hs, i, j, o, c, n, ha, tabRencana, petaRencanaAi, x, y]);
+            }, [hs, i, j, o, c, n, ha, tabRencana, petaRencanaAi, x, y, lihatWatchlist, filterMetodeRencana, filterStatusRencana, rekapTabRencana]);
           l.useEffect(() => {
             let e = () => setPetaRencanaAi({ ...K() });
             e();
             ma()
-              .then((t) => {
+              .then(async (t) => {
                 if (!t) return;
                 try {
-                  let n = gl(JSON.parse(t));
+                  let n = gl(JSON.parse(t)),
+                    sebelum = K();
                   for (let [t, r] of Object.entries(n))
                     gc[t] || (gc[t] = r);
                   e();
+                  if (notifikasiMomentumAktif())
+                    for (let rencana of Object.values(n)) {
+                      let lama = sebelum[rencana.key];
+                      if (
+                        rencanaStatisAi(rencana) &&
+                        (!lama || lama.lockedAt !== rencana.lockedAt)
+                      )
+                        await kabariRencanaStatisTerkunci(rencana);
+                    }
                 } catch {}
               })
               .catch(() => void 0);
-          }, [eo, tabRencana]);
+            if (n === `rencana`) setRekapTabRencana(pu());
+          }, [eo, tabRencana, n]);
+          async function segarkanRencanaStatis() {
+            if (menyegarRencana) return;
+            setMenyegarRencana(!0);
+            try {
+              let t = await ma();
+              if (t) {
+                try {
+                  let n = gl(JSON.parse(t));
+                  for (let [e, r] of Object.entries(n)) gc[e] = r;
+                  vl(K());
+                } catch {}
+              }
+              setPetaRencanaAi({ ...K() });
+              await el(!0);
+              await kerjakanAntreanRencanaAi({ settings: _a });
+              setPetaRencanaAi({ ...K() });
+            } catch {
+              setPetaRencanaAi({ ...K() });
+              setRekapTabRencana(pu());
+            } finally {
+              setMenyegarRencana(!1);
+            }
+          }
+          l.useEffect(() => {
+            setTabRencana(n === `rencana`);
+          }, [n]);
           l.useEffect(() => {
             if (!tabRencana) return;
             let e = !1;
@@ -38159,7 +39369,7 @@ function bx(e, t) {
               ) {
                 let e = r.plan.side === `short` ? `SELL` : `BUY`;
                 Ec(
-                  `${r.plan.symbol} · ${String(r.plan.method || `intraday`).toUpperCase()} · rencana ${e}`,
+                  judulRencanaStatis(r.plan),
                   `Entry ${L(hargaEntryRencana(r.plan), r.plan.decimals)} · SL ${L(r.plan.stopLoss, r.plan.decimals)} · TP1 ${L(r.plan.takeProfit1, r.plan.decimals)}`,
                   gc(r.plan, n),
                   _c(r.plan, `rilis`),
@@ -38343,7 +39553,7 @@ function bx(e, t) {
                   let i = Date.now(),
                     a = lo.current,
                     o = `${r}:${n.exchange}`,
-                    s = i - fo.current > 6e4;
+                    s = i - fo.current > 15e3;
                   if (uo.current !== o || !a || s)
                     try {
                       (a = (await tm(e, t, n.marketType)).evalCandles),
@@ -38373,7 +39583,7 @@ function bx(e, t) {
                         }
                         let t =
                             r === `tp`
-                              ? `tp3`
+                              ? `tp1`
                               : r === `sl`
                                 ? `sl`
                                 : r === `expired`
@@ -38396,7 +39606,16 @@ function bx(e, t) {
                     });
                     (lo.current = a.evalCandles), (p = a.plan);
                   } else if (d && l) {
-                    if (((p = d.plan), d.notifyActivation && z.enabled)) {
+                    if (
+                      ((p = {
+                        ...d.plan,
+                        refreshNote: catatanPantauRencana(
+                          d.plan,
+                          arahRencanaMasihSesuai(d.plan, a),
+                        ),
+                      }),
+                      d.notifyActivation && z.enabled)
+                    ) {
                       let e = ll(p);
                       (p = cl(p, i)),
                         Ec(e.title, e.body, gc(p, i), _c(p, `activation`));
@@ -38437,7 +39656,7 @@ function bx(e, t) {
                   ) {
                     let e = m.side === `short` ? `SELL` : `BUY`;
                     Ec(
-                      `${m.symbol} · ${String(m.method || `intraday`).toUpperCase()} · rencana ${e}`,
+                      judulRencanaStatis(m),
                       `Entry ${L(hargaEntryRencana(m), m.decimals)} · SL ${L(m.stopLoss, m.decimals)} · TP1 ${L(m.takeProfit1, m.decimals)}`,
                       gc(m, i),
                       _c(m, `rilis`),
@@ -38454,13 +39673,13 @@ function bx(e, t) {
               })();
           }, [W, uc, no, eo, x, y, cc, z.enabled, _a]),
             l.useEffect(() => {
-              if (!B) return;
               let e = !1,
                 t = () => {
                   ma()
-                    .then((t) => {
+                    .then(async (t) => {
                       if (e || !t) return;
                       let n = gl(JSON.parse(t)),
+                        sebelum = K(),
                         r = (function (e, t) {
                           let n = gl(e),
                             r = gl(t);
@@ -38513,7 +39732,16 @@ function bx(e, t) {
                           }
                           return n;
                         })(K(), n);
-                      if ((vl(r), !W)) return;
+                      if ((vl(r), notifikasiMomentumAktif()))
+                        for (let rencana of Object.values(r)) {
+                          let lama = sebelum[rencana.key];
+                          if (
+                            rencanaStatisAi(rencana) &&
+                            (!lama || lama.lockedAt !== rencana.lockedAt)
+                          )
+                            await kabariRencanaStatisTerkunci(rencana);
+                        }
+                      if (!W) return;
                       let i = Sc(W, x, y),
                         a = xc({ assetId: W.id, ...i, method: no }),
                         o = yl(a, r) ?? co.current[a] ?? null;
@@ -38532,6 +39760,86 @@ function bx(e, t) {
                 (e = !0), window.clearInterval(n);
               };
             }, [B, W, no, x, y]),
+            l.useEffect(() => {
+              let e = !1,
+                t = !1,
+                n = async () => {
+                  if (t || e) return;
+                  t = !0;
+                  try {
+                    let n = Object.values(K()).filter(
+                      (e) =>
+                        e &&
+                        e.source === `ai` &&
+                        e.status !== `hold` &&
+                        Number(e.entry) > 0 &&
+                        (rencanaMasihBerlaku(e) ||
+                          e.tp1Hit ||
+                          Date.now() >= e.expiresAt),
+                    );
+                    if (!n.length) return;
+                    let r = !1;
+                    for (let i of n) {
+                      if (e) return;
+                      if (W && i.assetId === W.id && i.method === no) continue;
+                      let n = gs[i.assetId];
+                      if (!n) continue;
+                      let a;
+                      try {
+                        a = (
+                          await tm(n, i.method || `intraday`, i.marketType || y)
+                        ).evalCandles;
+                      } catch {
+                        continue;
+                      }
+                      let o = a?.[a.length - 1]?.close,
+                        s = Date.now(),
+                        c = dl(i, a, Number(o), s),
+                        l = sl(i, c);
+                      if ((l?.finished || i.tp1Hit) && i.status !== `hold`) {
+                        let t = l?.finished || `tp`;
+                        hu(vu({ ...l.plan, tp1Hit: t === `tp` || l.plan.tp1Hit }, t, s));
+                        try {
+                          let a = await nm({
+                            asset: n,
+                            exchange: i.exchange,
+                            marketType: i.marketType || y,
+                            method: i.method || `intraday`,
+                            priceOffset: cc,
+                            now: s,
+                            refreshNote: tl(t, s),
+                            settings: _a,
+                          });
+                          a?.plan
+                            ? (bl(a.plan),
+                              notifikasiMomentumAktif() &&
+                                kabariRencanaStatisTerkunci(a.plan))
+                            : hapusRencanaTersimpan(i.key);
+                        } catch {
+                          hapusRencanaTersimpan(i.key);
+                        }
+                        (r = !0);
+                        continue;
+                      }
+                      let u = arahRencanaMasihSesuai(i, a),
+                        d = bl({
+                          ...l.plan,
+                          refreshNote: catatanPantauRencana(i, u),
+                          updatedAt: s,
+                        });
+                      d && (r = !0);
+                    }
+                    r && !e && (vl(K()), io((e) => e + 1));
+                  } finally {
+                    t = !1;
+                  }
+                };
+              n();
+              let r = window.setInterval(n, 15e3);
+              return () => {
+                (e = !0), window.clearInterval(r);
+              };
+            }, [W, no, gs, y, cc, _a]),
             l.useEffect(() => {
               aa(
                 (function (e, t, n) {
@@ -38606,7 +39914,7 @@ function bx(e, t) {
                         z.enabled
                       )
                         await Ec(
-                          `${rencana.symbol} · ${String(rencana.method || `intraday`).toUpperCase()} · rencana ${rencana.side === `short` ? `SELL` : `BUY`}`,
+                                      judulRencanaStatis(rencana),
                           `Entry ${L(hargaEntryRencana(rencana), rencana.decimals)} · SL ${L(rencana.stopLoss, rencana.decimals)} · TP1 ${L(rencana.takeProfit1, rencana.decimals)}`,
                           {
                             targetType: `asset`,
@@ -38788,12 +40096,12 @@ function bx(e, t) {
                                     z.enabled
                                   )
                                     await Ec(
-                                      `${rencana.symbol} · ${String(rencana.method || metode.method).toUpperCase()} · rencana ${rencana.side === `short` ? `SELL` : `BUY`}`,
+                                      judulRencanaStatis(rencana),
                                       `Entry ${L(hargaEntryRencana(rencana), rencana.decimals)} · SL ${L(rencana.stopLoss, rencana.decimals)} · TP1 ${L(rencana.takeProfit1, rencana.decimals)}`,
                                       {
                                         targetType: `asset`,
                                         assetId: rencana.assetId,
-                                        symbol: rencana.symbol,
+                                        symbol: namaKoinRencana(rencana),
                                         timeframe: rencana.timeframe,
                                         exchange: rencana.exchange,
                                         market: rencana.marketType,
@@ -38859,12 +40167,12 @@ function bx(e, t) {
                                     z.enabled
                                   )
                                     await Ec(
-                                      `${rencana.symbol} · ${String(rencana.method || metode.method).toUpperCase()} · rencana ${rencana.side === `short` ? `SELL` : `BUY`}`,
+                                      judulRencanaStatis(rencana),
                                       `Entry ${L(hargaEntryRencana(rencana), rencana.decimals)} · SL ${L(rencana.stopLoss, rencana.decimals)} · TP1 ${L(rencana.takeProfit1, rencana.decimals)}`,
                                       {
                                         targetType: `asset`,
                                         assetId: rencana.assetId,
-                                        symbol: rencana.symbol,
+                                        symbol: namaKoinRencana(rencana),
                                         timeframe: rencana.timeframe,
                                         exchange: rencana.exchange,
                                         market: rencana.marketType,
@@ -38949,6 +40257,7 @@ function bx(e, t) {
                                 method: metode.method,
                                 timeframe: metode.timeframe,
                                 label: labelScanLive(metode),
+                                candles: a,
                               },
                               n.symbol,
                             );
@@ -39186,7 +40495,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.25`,
+                              children: `Pasar langsung · v2.12.39`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -40061,6 +41370,7 @@ function bx(e, t) {
                               H.jsxs(H.Fragment, {
                                 children: [
                                   n === `pasar` &&
+                                    !lihatWatchlist &&
                                     H.jsxs(`button`, {
                                       type: `button`,
                                       onClick: () => ii(!0),
@@ -40093,14 +41403,15 @@ function bx(e, t) {
                                         placeholder: `Cari aset…`,
                                         className: `w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm outline-none placeholder:text-slate-500`,
                                       }),
-                                      H.jsx(`button`, {
-                                        type: `button`,
-                                        onClick: () => {
-                                          ns(!0), cs(null);
-                                        },
-                                        className: `shrink-0 rounded-2xl bg-sky-400 px-3 py-3 text-sm font-medium text-slate-950`,
-                                        children: `+ Tambah`,
-                                      }),
+                                      n !== `rencana` &&
+                                        H.jsx(`button`, {
+                                          type: `button`,
+                                          onClick: () => {
+                                            ns(!0), cs(null);
+                                          },
+                                          className: `shrink-0 rounded-2xl bg-sky-400 px-3 py-3 text-sm font-medium text-slate-950`,
+                                          children: `+ Tambah`,
+                                        }),
                                     ],
                                   }),
                                   n === `pasar` &&
@@ -40113,9 +41424,9 @@ function bx(e, t) {
                                             {
                                               type: `button`,
                                               onClick: () => {
-                                                s(!1), setTabRencana(!1), a(e.id);
+                                                s(!1), setLihatWatchlist(!1), a(e.id);
                                               },
-                                              className: `rounded-full px-3 py-1.5 text-sm ${!o && !tabRencana && i === e.id ? `bg-sky-400 text-slate-950` : `bg-white/5 text-slate-300`}`,
+                                              className: `rounded-full px-3 py-1.5 text-sm ${!o && !lihatWatchlist && i === e.id ? `bg-sky-400 text-slate-950` : `bg-white/5 text-slate-300`}`,
                                               children: e.label,
                                             },
                                             e.id,
@@ -40124,7 +41435,7 @@ function bx(e, t) {
                                         H.jsxs(`button`, {
                                           type: `button`,
                                           onClick: () => {
-                                            setTabRencana(!1), s(!0);
+                                            setLihatWatchlist(!1), s(!0);
                                           },
                                           className: `rounded-full px-3 py-1.5 text-sm ${o ? `bg-sky-400 text-slate-950` : `bg-white/5 text-slate-300`}`,
                                           children: [
@@ -40135,35 +41446,80 @@ function bx(e, t) {
                                             }),
                                           ],
                                         }),
-                                        H.jsxs(`button`, {
+                                        H.jsx(`button`, {
                                           type: `button`,
                                           onClick: () => {
-                                            s(!1), setTabRencana(!0);
+                                            s(!1), setLihatWatchlist(!0);
                                           },
-                                          className: `rounded-full px-3 py-1.5 text-sm ${tabRencana ? `bg-sky-400 text-slate-950` : `bg-white/5 text-slate-300`}`,
-                                          children: [
-                                            `Rencana Statis`,
-                                            H.jsx(`span`, {
-                                              className: `ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] ${tabRencana ? `bg-slate-950/15` : `bg-sky-400/20 text-sky-200`}`,
-                                              children: hs.filter(
-                                                (e) =>
-                                                  rencanaAiUntukAset(
-                                                    e,
-                                                    gr(e) ? x : `macro`,
-                                                    gr(e) ? y : `spot`,
-                                                    petaRencanaAi,
-                                                  ).length > 0,
-                                              ).length,
-                                            }),
-                                          ],
+                                          className: `rounded-full px-3 py-1.5 text-sm ${lihatWatchlist ? `bg-sky-400 text-slate-950` : `bg-white/5 text-slate-300`}`,
+                                          children: `Watchlist`,
                                         }),
                                       ],
                                     }),
-                                  n === `watchlist` &&
+                                  n === `pasar` &&
+                                    lihatWatchlist &&
                                     tc.length === 0 &&
                                     H.jsx(`div`, {
                                       className: `card p-5 text-sm muted`,
                                       children: `Watchlist masih kosong. Buka aset lalu ketuk Watchlist untuk menyimpannya di perangkat ini.`,
+                                    }),
+                                  n === `rencana` &&
+                                    H.jsxs(`div`, {
+                                      className: `mb-3 space-y-2`,
+                                      children: [
+                                        H.jsx(`div`, {
+                                          className: `flex flex-wrap gap-2`,
+                                          children: [
+                                            [`scalping`, `Scalping`],
+                                            [`intraday`, `Intraday`],
+                                            [`swing`, `Swing`],
+                                          ].map(([e, t]) =>
+                                            H.jsx(
+                                              `button`,
+                                              {
+                                                type: `button`,
+                                                onClick: () =>
+                                                  setFilterMetodeRencana((n) =>
+                                                    ubahChipRencana(n, e),
+                                                  ),
+                                                className: `rounded-full px-3 py-1.5 text-sm ${filterMetodeRencana.includes(e) ? `bg-sky-400 text-slate-950` : `bg-white/5 text-slate-300`}`,
+                                                children: t,
+                                              },
+                                              e,
+                                            ),
+                                          ),
+                                        }),
+                                        H.jsx(`div`, {
+                                          className: `flex flex-wrap gap-2`,
+                                          children: [
+                                            [`aktif`, `Aktif`],
+                                            [`belum`, `Belum aktif`],
+                                          ].map(([e, t]) =>
+                                            H.jsx(
+                                              `button`,
+                                              {
+                                                type: `button`,
+                                                onClick: () =>
+                                                  setFilterStatusRencana((n) =>
+                                                    ubahChipRencana(n, e),
+                                                  ),
+                                                className: `rounded-full px-3 py-1.5 text-sm ${filterStatusRencana.includes(e) ? `bg-sky-400 text-slate-950` : `bg-white/5 text-slate-300`}`,
+                                                children: t,
+                                              },
+                                              e,
+                                            ),
+                                          ),
+                                        }),
+                                        H.jsx(`button`, {
+                                          type: `button`,
+                                          onClick: () => void segarkanRencanaStatis(),
+                                          disabled: menyegarRencana || p,
+                                          className: `rounded-full bg-sky-400 px-4 py-2 text-sm font-medium text-slate-950 disabled:opacity-40`,
+                                          children: menyegarRencana || p
+                                            ? `Menyegarkan…`
+                                            : `Refresh`,
+                                        }),
+                                      ],
                                     }),
                                   n === `pasar` &&
                                     o &&
@@ -40189,16 +41545,15 @@ function bx(e, t) {
                                         }),
                                       ],
                                     }),
-                                  n === `pasar` &&
-                                    tabRencana &&
+                                  n === `rencana` &&
                                     tc.length === 0 &&
                                     H.jsx(`div`, {
                                       className: `card p-5 text-sm muted`,
-                                      children: `Belum ada aset dengan rencana statis hasil AI.`,
+                                      children: `Belum ada rencana yang cocok dengan filter ini.`,
                                     }),
                                   n === `pasar` &&
                                     !o &&
-                                    !tabRencana &&
+                                    !lihatWatchlist &&
                                     tc.length === 0 &&
                                     H.jsx(`div`, {
                                       className: `card p-5 text-sm muted`,
@@ -40217,7 +41572,36 @@ function bx(e, t) {
                                         `button`,
                                         {
                                           type: `button`,
-                                          onClick: () => V(e.id),
+                                          onClick: () => {
+                                            V(e.id);
+                                            if (!tabRencana) return;
+                                            let t = rencanaAiUntukAset(
+                                              e,
+                                              gr(e) ? x : `macro`,
+                                              gr(e) ? y : `spot`,
+                                              petaRencanaAi,
+                                            ).find((t) =>
+                                              rencanaLolosFilter(
+                                                metodeRencanaTampil(t).id,
+                                                statusRencanaTab(t),
+                                                filterMetodeRencana,
+                                                filterStatusRencana,
+                                              ),
+                                            );
+                                            t?.method &&
+                                              (oc(e.id, t.method),
+                                              Ea(t.method),
+                                              to((e) => e + 1));
+                                            pi({
+                                              section: `locked-plan`,
+                                              source: `statis`,
+                                              signal:
+                                                t?.side === `short`
+                                                  ? `SELL`
+                                                  : `BUY`,
+                                              method: t?.method,
+                                            });
+                                          },
                                           className: `card flex w-full items-center justify-between px-4 py-3 text-left`,
                                           children: [
                                             H.jsxs(`div`, {
@@ -40227,7 +41611,7 @@ function bx(e, t) {
                                                   children: [
                                                     H.jsx(`p`, {
                                                       className: `font-semibold`,
-                                                      children: e.symbol,
+                                                      children: namaKoinRencana(e),
                                                     }),
                                                     ha.includes(e.id) &&
                                                       H.jsx(`span`, {
@@ -40272,16 +41656,25 @@ function bx(e, t) {
                                                     gr(e) ? x : `macro`,
                                                     gr(e) ? y : `spot`,
                                                     petaRencanaAi,
-                                                  ).map((t) =>
+                                                  )
+                                                    .filter((t) =>
+                                                      rencanaLolosFilter(
+                                                        metodeRencanaTampil(t).id,
+                                                        statusRencanaTab(t),
+                                                        filterMetodeRencana,
+                                                        filterStatusRencana,
+                                                      ),
+                                                    )
+                                                    .map((t) =>
                                                     H.jsxs(
                                                       `p`,
                                                       {
                                                         className: `mt-1 text-[11px] text-sky-200`,
                                                         children: [
-                                                          `${nc(t.method).shortLabel} · ${t.side === `short` ? `SELL` : `BUY`} · Entry `,
+                                                          `${metodeRencanaTampil(t).shortLabel} · ${t.timeframe || metodeRencanaTampil(t).entryTimeframe} · ${t.side === `short` ? `SELL` : `BUY`} · Entry `,
                                                           L(
-                                                            hargaEntryRencana(t),
-                                                            e.decimals,
+                                                            hargaEntryTampil(t) ?? 0,
+                                                            t.decimals ?? e.decimals,
                                                           ),
                                                           ` · SL `,
                                                           L(t.stopLoss, e.decimals),
@@ -40290,33 +41683,25 @@ function bx(e, t) {
                                                             t.takeProfit1,
                                                             e.decimals,
                                                           ),
+                                                          ` · TP2 `,
+                                                          L(
+                                                            t.takeProfit2,
+                                                            e.decimals,
+                                                          ),
+                                                          ` · TP3 `,
+                                                          L(
+                                                            t.takeProfit3,
+                                                            e.decimals,
+                                                          ),
+                                                          ` · R:R `,
+                                                          Number(
+                                                            t.riskReward,
+                                                          ).toFixed(2),
                                                         ],
                                                       },
                                                       t.key,
                                                     ),
                                                   ),
-                                                tabRencana &&
-                                                  (catatanMcpTab[e.id] ||
-                                                    rencanaAiUntukAset(
-                                                      e,
-                                                      gr(e) ? x : `macro`,
-                                                      gr(e) ? y : `spot`,
-                                                      petaRencanaAi,
-                                                    ).find((e) => e.mcpNote)
-                                                      ?.mcpNote) &&
-                                                  H.jsx(`p`, {
-                                                    className: `mt-1 text-[11px] text-slate-300`,
-                                                    children: `MCP · ${
-                                                      catatanMcpTab[e.id] ||
-                                                      rencanaAiUntukAset(
-                                                        e,
-                                                        gr(e) ? x : `macro`,
-                                                        gr(e) ? y : `spot`,
-                                                        petaRencanaAi,
-                                                      ).find((e) => e.mcpNote)
-                                                        ?.mcpNote
-                                                    }`,
-                                                  }),
                                               ],
                                             }),
                                             H.jsx(`div`, {
@@ -40385,7 +41770,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.25 memakai data pasar publik tanpa kunci API. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Begitu sinyal live BUY atau SELL muncul, AI menilai rencana statis dan mengecek jebakan. Setiap sinyal masuk antrean dan dinilai satu per satu, tidak dilewati. Tanpa kunci AI, rencana statis tidak dirilis. Level rencana statis tidak menyalin harga live. Tab Rencana Statis menampilkan aset yang sudah punya rencana statis hasil AI. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
+                                        children: `Versi 2.12.39 memperbaiki Muat Daftar Model dan Tes Koneksi ke penyedia Custom. Versi 2.12.38 menambah pengaturan penyedia AI lengkap dan dua pilihan analisa rencana statis: dari dalam aplikasi, atau dari luar lewat AI Pendamping. Versi 2.12.37 menitipkan sinyal live segera, dan setiap baris sinyal membawa candle aktif koin itu sendiri. Versi 2.12.36 menerima rencana statis AI Pendamping di kartu koin dan tab Rencana. Versi 2.12.35 memakai data pasar publik tanpa kunci API. MCP jarak jauh memakai server siaga baru. Tab bawah menjadi Pasar, Rencana, Analisa Chart, dan Pengaturan. Watchlist dibuka dari Pasar. Tab Rencana menampilkan rencana statis dengan filter Scalping, Intraday, Swing, Aktif, dan Belum aktif. Rencana batal tidak tampil di daftar itu dan tetap tercatat di Rekap Hasil. Rencana statis menaruh SL dan TP dari struktur candle scalping, intraday, atau swing, bukan dari persen tetap. R:R ke TP1 minimal 1,80. Harga rencana dibulatkan. AI yang terhubung lewat MCP wajib ikut membuat sinyal statis dan tidak boleh mengarang data. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision. Jika pemeriksaan AI gagal, kartu menampilkan alasan aslinya: kunci ditolak, kuota, timeout, atau jawaban tidak terbaca. Notifikasi rencana statis dikirim dari aplikasi ini begitu rencana dikunci.`,
                                       }),
                                     ],
                                   }),
@@ -40858,14 +42243,14 @@ function bx(e, t) {
                         active: n === `pasar`,
                         label: `Pasar`,
                         onClick: () => {
-                          r(`pasar`), V(null), ii(!1);
+                          r(`pasar`), setLihatWatchlist(!1), V(null), ii(!1);
                         },
                       }),
                       H.jsx(vx, {
-                        active: n === `watchlist`,
-                        label: `Watchlist`,
+                        active: n === `rencana`,
+                        label: `Rencana`,
                         onClick: () => {
-                          r(`watchlist`), V(null), ii(!1);
+                          r(`rencana`), V(null), ii(!1);
                         },
                       }),
                       H.jsx(vx, {

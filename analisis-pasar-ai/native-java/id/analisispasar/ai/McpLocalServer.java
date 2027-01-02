@@ -139,6 +139,9 @@ public final class McpLocalServer {
         String headers = new String(headerBuf.toByteArray(), StandardCharsets.US_ASCII);
         String[] lines = headers.split("\r\n");
         String requestLine = lines.length == 0 ? "" : lines[0];
+        String path = "/";
+        String[] bagian = requestLine.split(" ");
+        if (bagian.length >= 2) path = bagian[1];
         int contentLength = 0;
         for (int i = 1; i < lines.length; i++) {
             String line = lines[i];
@@ -167,8 +170,19 @@ public final class McpLocalServer {
         boolean get = requestLine.startsWith("GET ");
         String responseBody;
         int code = 200;
-        if (get) {
+        if (get && path.startsWith("/titip-pendamping")) {
+            responseBody = PendampingRencana.bacaLokal(appContext).toString();
+        } else if (get) {
             responseBody = status().toString();
+        } else if (post && path.startsWith("/titip-pendamping")) {
+            try {
+                JSONObject payload = PendampingRencana.rapikan(new JSONObject(body == null || body.trim().isEmpty() ? "{}" : body));
+                PendampingRencana.simpanLokal(appContext, payload);
+                responseBody = payload.toString();
+            } catch (Exception unused) {
+                code = 400;
+                responseBody = "{\"error\":\"json\"}";
+            }
         } else if (post) {
             JSONObject rpc;
             try {

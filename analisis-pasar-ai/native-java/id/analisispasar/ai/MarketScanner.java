@@ -25,7 +25,6 @@ import org.json.JSONObject;
 
 /* loaded from: classes.dex */
 public final class MarketScanner {
-    private static final int SCAN_BATCH = 8;
     public static final String SIGNAL_CHANNEL = "market_signals_v3";
 
     private MarketScanner() {
@@ -44,11 +43,13 @@ public final class MarketScanner {
             MarketMonitorStore.setLastScanAt(context, System.currentTimeMillis());
             return;
         }
-        int i = MarketMonitorStore.prefs(context).getInt("scanCursor", 0);
-        int min = Math.min(8, scopedAssets.size());
-        for (int i2 = 0; i2 < min; i2++) {
+        for (int i2 = 0; i2 < scopedAssets.size(); i2++) {
             try {
-                evaluateAsset(context, scopedAssets.get((i + i2) % scopedAssets.size()));
+                MarketMonitorScanCycle.touchWakeLock();
+            } catch (Exception unused) {
+            }
+            try {
+                evaluateAsset(context, scopedAssets.get(i2));
             } catch (Exception unused) {
             }
             try {
@@ -57,7 +58,6 @@ public final class MarketScanner {
                 Thread.currentThread().interrupt();
             }
         }
-        MarketMonitorStore.prefs(context).edit().putInt("scanCursor", (i + min) % scopedAssets.size()).apply();
         LiveStaticPlan.drainQueue(context);
         MarketMonitorStore.setLastScanAt(context, System.currentTimeMillis());
     }
