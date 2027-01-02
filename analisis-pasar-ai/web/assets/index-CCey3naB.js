@@ -16268,8 +16268,8 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.34`,
-  APA_KODE = 59,
+var APA_VERSI = `2.12.35`,
+  APA_KODE = 60,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/versi.json`,
@@ -22554,6 +22554,114 @@ function terapkanLevelAi(e, t, n, iAtr) {
     riskReward: uc(r, l, u, a, o),
   };
 }
+
+function alasanGagalPemeriksaanAi(e) {
+  let t = ``,
+    n = 0;
+  if (e && typeof e == `object`) {
+    n = Number(e.status) || 0;
+    if (n) t = so(e, `AI`);
+    else if (typeof e.message == `string`) t = e.message;
+  } else if (typeof e == `string`) t = e;
+  t = String(t || ``).trim();
+  let r = `${t} ${e && typeof e.body == `string` ? e.body : ``}`.toLowerCase();
+  if (
+    n === 401 ||
+    n === 403 ||
+    r.includes(`tidak valid`) ||
+    r.includes(`invalid api`) ||
+    r.includes(`incorrect api`) ||
+    r.includes(`unauthorized`) ||
+    r.includes(`api_key`) ||
+    r.includes(`api key`) ||
+    r.includes(`kunci api`) ||
+    r.includes(`permission denied`)
+  )
+    return t
+      ? `Kunci AI ditolak: ${t}. Rencana baru tidak dirilis.`
+      : `Kunci AI ditolak. Rencana baru tidak dirilis.`;
+  if (
+    n === 429 ||
+    r.includes(`kuota`) ||
+    r.includes(`quota`) ||
+    r.includes(`rate limit`) ||
+    r.includes(`anggaran`) ||
+    r.includes(`billing`) ||
+    r.includes(`insufficient_quota`)
+  )
+    return t
+      ? `Kuota AI habis: ${t}. Rencana baru tidak dirilis.`
+      : `Kuota AI habis. Rencana baru tidak dirilis.`;
+  if (
+    r.includes(`timeout`) ||
+    r.includes(`timed out`) ||
+    r.includes(`etimedout`) ||
+    (e && e.name === `AbortError`)
+  )
+    return `Pemeriksaan AI timeout. Rencana baru tidak dirilis.`;
+  if (r.includes(`tidak terbaca`) || r.includes(`tidak mengembalikan`) || r.includes(`json`))
+    return t
+      ? `Jawaban AI tidak terbaca: ${t}. Rencana baru tidak dirilis.`
+      : `Jawaban AI tidak terbaca. Rencana baru tidak dirilis.`;
+  if (t) return `Pemeriksaan AI gagal: ${t}. Rencana baru tidak dirilis.`;
+  return `Pemeriksaan AI gagal. Rencana baru tidak dirilis.`;
+}
+function isiNotifikasiRencanaStatis(e) {
+  return `Entry ${L(hargaEntryRencana(e), e.decimals)} · SL ${L(e.stopLoss, e.decimals)} · TP1 ${L(e.takeProfit1, e.decimals)}`;
+}
+function extraNotifikasiRencanaStatis(e, t) {
+  return {
+    targetType: `asset`,
+    assetId: e.assetId,
+    symbol: namaKoinRencana(e),
+    timeframe: e.timeframe,
+    exchange: e.exchange,
+    market: e.marketType,
+    source: `statis`,
+    section: `locked-plan`,
+    signal: e.side === `short` ? `SELL` : `BUY`,
+    notifiedAt: t,
+    method: e.method,
+  };
+}
+function kunciNotifikasiRencanaStatis(e) {
+  return xi({
+    assetId: e.assetId,
+    exchange: e.exchange,
+    market: e.marketType,
+    timeframe: e.method,
+    planId: `${e.key}:${e.lockedAt}`,
+    event: `rilis`,
+  });
+}
+async function notifikasiMomentumAktif() {
+  try {
+    let e = JSON.parse(localStorage.getItem(`apa.momentum`) || `{}`);
+    return !!e?.enabled;
+  } catch {
+    return !1;
+  }
+}
+async function kabariRencanaStatisTerkunci(e, t = Date.now()) {
+  if (!e || e.status === `hold` || e.source !== `ai` || !(Number(e.entry) > 0))
+    return !1;
+  let n = kunciNotifikasiRencanaStatis(e);
+  if (!(Ei(n) && (await da(n)))) return !1;
+  try {
+    if (
+      await _i(
+        judulRencanaStatis(e),
+        isiNotifikasiRencanaStatis(e),
+        extraNotifikasiRencanaStatis(e, t),
+        Si(n),
+      )
+    )
+      return !0;
+  } catch {
+    ea(n);
+  }
+  return !1;
+}
 async function gerbangRencanaAi(e) {
   if (!es(e.settings))
     return {
@@ -22562,7 +22670,7 @@ async function gerbangRencanaAi(e) {
     };
   try {
     let t = bacaVonisAi(await Sp(mintaVonisAi(e.settings, promptJebakanAi(e)), 12e3));
-    if (!t) return { lepas: !1, alasan: `Pemeriksaan AI gagal. Rencana baru tidak dirilis.` };
+    if (!t) return { lepas: !1, alasan: `Jawaban AI tidak terbaca. Rencana baru tidak dirilis.` };
     if (vonisJebakan(t)) {
       let e = String(t.alasan ?? ``).trim();
       return {
@@ -22613,8 +22721,8 @@ async function gerbangRencanaAi(e) {
       sourceLabel: `AI · ${vp(e.settings)}`,
       alasan: String(t.alasan ?? ``).trim() || null,
     };
-  } catch {
-    return { lepas: !1, alasan: `Pemeriksaan AI gagal. Rencana baru tidak dirilis.` };
+  } catch (gagalAi) {
+    return { lepas: !1, alasan: alasanGagalPemeriksaanAi(gagalAi) };
   }
 }
 function rencanaTahanAi(e, t, n, r) {
@@ -24259,6 +24367,9 @@ async function kerjakanAntreanRencanaAi(e) {
           liveLevels: r.liveLevels,
         });
         n?.plan && (bl(n.plan), t.push(n.plan)),
+          n?.plan &&
+            notifikasiMomentumAktif() &&
+            (await kabariRencanaStatisTerkunci(n.plan)),
           tulisAntreanAi(
             bacaAntreanAi().filter((e) => !(e.key === r.key && e.queuedAt === r.queuedAt)),
           );
@@ -38708,13 +38819,23 @@ function bx(e, t) {
             let e = () => setPetaRencanaAi({ ...K() });
             e();
             ma()
-              .then((t) => {
+              .then(async (t) => {
                 if (!t) return;
                 try {
-                  let n = gl(JSON.parse(t));
+                  let n = gl(JSON.parse(t)),
+                    sebelum = K();
                   for (let [t, r] of Object.entries(n))
                     gc[t] || (gc[t] = r);
                   e();
+                  if (notifikasiMomentumAktif())
+                    for (let rencana of Object.values(n)) {
+                      let lama = sebelum[rencana.key];
+                      if (
+                        rencanaStatisAi(rencana) &&
+                        (!lama || lama.lockedAt !== rencana.lockedAt)
+                      )
+                        await kabariRencanaStatisTerkunci(rencana);
+                    }
                 } catch {}
               })
               .catch(() => void 0);
@@ -39198,13 +39319,13 @@ function bx(e, t) {
               })();
           }, [W, uc, no, eo, x, y, cc, z.enabled, _a]),
             l.useEffect(() => {
-              if (!B) return;
               let e = !1,
                 t = () => {
                   ma()
-                    .then((t) => {
+                    .then(async (t) => {
                       if (e || !t) return;
                       let n = gl(JSON.parse(t)),
+                        sebelum = K(),
                         r = (function (e, t) {
                           let n = gl(e),
                             r = gl(t);
@@ -39257,7 +39378,16 @@ function bx(e, t) {
                           }
                           return n;
                         })(K(), n);
-                      if ((vl(r), !W)) return;
+                      if ((vl(r), notifikasiMomentumAktif()))
+                        for (let rencana of Object.values(r)) {
+                          let lama = sebelum[rencana.key];
+                          if (
+                            rencanaStatisAi(rencana) &&
+                            (!lama || lama.lockedAt !== rencana.lockedAt)
+                          )
+                            await kabariRencanaStatisTerkunci(rencana);
+                        }
+                      if (!W) return;
                       let i = Sc(W, x, y),
                         a = xc({ assetId: W.id, ...i, method: no }),
                         o = yl(a, r) ?? co.current[a] ?? null;
@@ -39326,7 +39456,11 @@ function bx(e, t) {
                             refreshNote: tl(t, s),
                             settings: _a,
                           });
-                          a?.plan ? bl(a.plan) : hapusRencanaTersimpan(i.key);
+                          a?.plan
+                            ? (bl(a.plan),
+                              notifikasiMomentumAktif() &&
+                                kabariRencanaStatisTerkunci(a.plan))
+                            : hapusRencanaTersimpan(i.key);
                         } catch {
                           hapusRencanaTersimpan(i.key);
                         }
@@ -40006,7 +40140,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.34`,
+                              children: `Pasar langsung · v2.12.35`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -41281,7 +41415,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.34 memakai data pasar publik tanpa kunci API. MCP jarak jauh memakai server siaga baru. Tab bawah menjadi Pasar, Rencana, Analisa Chart, dan Pengaturan. Watchlist dibuka dari Pasar. Tab Rencana menampilkan rencana statis dengan filter Scalping, Intraday, Swing, Aktif, dan Belum aktif. Rencana batal tidak tampil di daftar itu dan tetap tercatat di Rekap Hasil. Rencana statis menaruh SL dan TP dari struktur candle scalping, intraday, atau swing, bukan dari persen tetap. R:R ke TP1 minimal 1,80. Harga rencana dibulatkan. AI yang terhubung lewat MCP wajib ikut membuat sinyal statis dan tidak boleh mengarang data. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
+                                        children: `Versi 2.12.35 memakai data pasar publik tanpa kunci API. MCP jarak jauh memakai server siaga baru. Tab bawah menjadi Pasar, Rencana, Analisa Chart, dan Pengaturan. Watchlist dibuka dari Pasar. Tab Rencana menampilkan rencana statis dengan filter Scalping, Intraday, Swing, Aktif, dan Belum aktif. Rencana batal tidak tampil di daftar itu dan tetap tercatat di Rekap Hasil. Rencana statis menaruh SL dan TP dari struktur candle scalping, intraday, atau swing, bukan dari persen tetap. R:R ke TP1 minimal 1,80. Harga rencana dibulatkan. AI yang terhubung lewat MCP wajib ikut membuat sinyal statis dan tidak boleh mengarang data. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision. Jika pemeriksaan AI gagal, kartu menampilkan alasan aslinya: kunci ditolak, kuota, timeout, atau jawaban tidak terbaca. Notifikasi rencana statis dikirim dari aplikasi ini begitu rencana dikunci.`,
                                       }),
                                     ],
                                   }),

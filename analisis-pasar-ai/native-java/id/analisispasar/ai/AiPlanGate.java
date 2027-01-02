@@ -1,6 +1,5 @@
 package id.analisispasar.ai;
 
-import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -8,10 +7,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
+import androidx.core.app.NotificationCompat;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -108,7 +109,7 @@ public final class AiPlanGate {
             }
             JSONObject verdict = askAi(settings, plan, candles);
             if (verdict == null) {
-                return hold(plan, "Pemeriksaan AI gagal. Rencana baru tidak dirilis.");
+                return hold(plan, "Jawaban AI tidak terbaca. Rencana baru tidak dirilis.");
             }
             if (isTrap(verdict)) {
                 String reason = verdict.optString("alasan", "").trim();
@@ -124,9 +125,57 @@ public final class AiPlanGate {
             if (vonisMcp != null) isiDetailMcp(released, vonisMcp);
             if (notificationsEnabled(context)) notifyReleased(context, released);
             return released;
-        } catch (Exception unused) {
-            return hold(plan, "Pemeriksaan AI gagal. Rencana baru tidak dirilis.");
+        } catch (Exception error) {
+            return hold(plan, alasanGagalAi(error));
         }
+    }
+
+    static String alasanGagalAi(Exception error) {
+        if (error == null) return "Pemeriksaan AI gagal. Rencana baru tidak dirilis.";
+        if (error instanceof SocketTimeoutException) {
+            return "Pemeriksaan AI timeout. Rencana baru tidak dirilis.";
+        }
+        String message = error.getMessage() == null ? "" : error.getMessage().trim();
+        String lower = message.toLowerCase(Locale.US);
+        Throwable cause = error.getCause();
+        if (cause instanceof SocketTimeoutException
+                || lower.contains("timeout")
+                || lower.contains("timed out")
+                || lower.contains("etimedout")) {
+            return "Pemeriksaan AI timeout. Rencana baru tidak dirilis.";
+        }
+        if (lower.contains("http 401")
+                || lower.contains("http 403")
+                || lower.contains("unauthorized")
+                || lower.contains("invalid api")
+                || lower.contains("incorrect api")
+                || lower.contains("api_key")
+                || lower.contains("api key")
+                || lower.contains("permission denied")
+                || (lower.contains("kunci") && lower.contains("tidak valid"))) {
+            return message.isEmpty()
+                    ? "Kunci AI ditolak. Rencana baru tidak dirilis."
+                    : "Kunci AI ditolak: " + message + ". Rencana baru tidak dirilis.";
+        }
+        if (lower.contains("http 429")
+                || lower.contains("quota")
+                || lower.contains("kuota")
+                || lower.contains("rate limit")
+                || lower.contains("insufficient_quota")
+                || lower.contains("billing")) {
+            return message.isEmpty()
+                    ? "Kuota AI habis. Rencana baru tidak dirilis."
+                    : "Kuota AI habis: " + message + ". Rencana baru tidak dirilis.";
+        }
+        if (lower.contains("tidak terbaca")
+                || lower.contains("tidak mengembalikan")
+                || lower.contains("json")) {
+            return message.isEmpty()
+                    ? "Jawaban AI tidak terbaca. Rencana baru tidak dirilis."
+                    : "Jawaban AI tidak terbaca: " + message + ". Rencana baru tidak dirilis.";
+        }
+        if (message.isEmpty()) return "Pemeriksaan AI gagal. Rencana baru tidak dirilis.";
+        return "Pemeriksaan AI gagal: " + message + ". Rencana baru tidak dirilis.";
     }
 
     static JSONObject loadSettings(Context context) {
@@ -182,7 +231,9 @@ public final class AiPlanGate {
         } else {
             text = callOpenAiCompatible(settings, prompt);
         }
-        return parseVerdict(text);
+        JSONObject verdict = parseVerdict(text);
+        if (verdict == null) throw new IllegalStateException("Jawaban AI tidak terbaca");
+        return verdict;
     }
 
     static String buildPrompt(JSONObject plan, List<SignalEngine.Candle> candles) {
@@ -307,7 +358,11 @@ public final class AiPlanGate {
         InputStream stream = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
         String raw = readAll(stream);
         conn.disconnect();
-        if (code < 200 || code >= 300) throw new IllegalStateException("HTTP " + code);
+        if (code < 200 || code >= 300) {
+            String detail = raw == null ? "" : raw.trim().replace('\n', ' ');
+            if (detail.length() > 180) detail = detail.substring(0, 180);
+            throw new IllegalStateException(detail.isEmpty() ? "HTTP " + code : "HTTP " + code + ": " + detail);
+        }
         return raw;
     }
 
@@ -465,8 +520,18 @@ public final class AiPlanGate {
 
     static void notifyReleased(Context context, JSONObject plan) {
         try {
-            String key = plan.optString("key") + ":" + plan.optLong("lockedAt") + ":rilis";
-            if (!AlertDedupe.claim(context, key, System.currentTimeMillis())) return;
+            String planKey = plan.optString("key");
+            long lockedAt = plan.optLong("lockedAt");
+            String key = planKey + ":" + lockedAt + ":rilis";
+            String jsKey = kosongJadiStrip(plan.optString("assetId", ""))
+                    + "|" + kosongJadiStrip(plan.optString("exchange", ""))
+                    + "|" + kosongJadiStrip(plan.optString("marketType", ""))
+                    + "|" + kosongJadiStrip(plan.optString("method", "intraday"))
+                    + "|" + planKey + ":" + lockedAt
+                    + "|rilis";
+            long now = System.currentTimeMillis();
+            if (!AlertDedupe.claim(context, jsKey, now)) return;
+            AlertDedupe.claim(context, key, now);
             isiNamaKoin(plan);
             String symbol = plan.optString("symbol", "");
             String method = plan.optString("method", "intraday");
@@ -498,13 +563,15 @@ public final class AiPlanGate {
             if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
             PendingIntent pending = PendingIntent.getActivity(
                     context, AlertDedupe.notificationId(key), intent, flags);
-            Notification.Builder builder = Build.VERSION.SDK_INT >= 26
-                    ? new Notification.Builder(context, "market_signals_v3")
-                    : new Notification.Builder(context);
-            builder.setSmallIcon(android.R.drawable.stat_notify_more)
+            NotificationCompat.Builder builder = new NotificationCompat.Builder(context, "market_signals_v3")
+                    .setSmallIcon(android.R.drawable.stat_notify_more)
                     .setContentTitle(title)
                     .setContentText(body)
-                    .setStyle(new Notification.BigTextStyle().bigText(body))
+                    .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setCategory(NotificationCompat.CATEGORY_ALARM)
+                    .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                    .setDefaults(-1)
                     .setAutoCancel(true)
                     .setContentIntent(pending);
             manager.notify(AlertDedupe.notificationId(key), builder.build());
@@ -595,6 +662,12 @@ public final class AiPlanGate {
         String note = McpCoinAssist.noteOf(plan);
         if (note.isEmpty()) return "";
         return "Catatan MCP untuk analisis koin: " + note + "\n";
+    }
+
+    static String kosongJadiStrip(String value) {
+        if (value == null) return "-";
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? "-" : trimmed;
     }
 
     static String trimSlash(String value) {

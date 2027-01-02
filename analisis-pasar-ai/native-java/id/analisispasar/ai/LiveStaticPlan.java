@@ -16,6 +16,8 @@ public final class LiveStaticPlan {
     private static final Object LOCK = new Object();
     private static long cycleStartedAt = 0L;
     private static boolean draining = false;
+    private static boolean drainLagi = false;
+    private static Context drainContext = null;
 
     private LiveStaticPlan() {}
 
@@ -42,24 +44,37 @@ public final class LiveStaticPlan {
     public static void drainQueue(Context context) {
         if (context == null) return;
         synchronized (LOCK) {
-            if (draining) return;
+            drainContext = context;
+            if (draining) {
+                drainLagi = true;
+                return;
+            }
             draining = true;
         }
         try {
             if (cycleStartedAt <= 0L) cycleStartedAt = System.currentTimeMillis();
-            while (true) {
-                if (System.currentTimeMillis() - cycleStartedAt > DRAIN_BUDGET_MS) return;
-                JSONObject item = peek(context);
-                if (item == null) return;
-                boolean finished = process(context, item);
-                if (!finished) return;
-                removeHead(context, item);
-            }
+            do {
+                drainLagi = false;
+                while (true) {
+                    if (System.currentTimeMillis() - cycleStartedAt > DRAIN_BUDGET_MS) return;
+                    JSONObject item = peek(context);
+                    if (item == null) break;
+                    boolean finished = process(context, item);
+                    if (!finished) return;
+                    removeHead(context, item);
+                }
+            } while (drainLagi);
         } catch (Exception unused) {
         } finally {
+            boolean ulang;
+            Context ulangContext;
             synchronized (LOCK) {
                 draining = false;
+                ulang = drainLagi;
+                drainLagi = false;
+                ulangContext = drainContext;
             }
+            if (ulang && ulangContext != null) drainQueue(ulangContext);
         }
     }
 

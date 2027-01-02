@@ -1,6 +1,6 @@
 {
-  "versionName": "2.12.34",
-  "versionCode": 59,
-  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/analisis-pasar-ai-v2.12.34.apk",
-  "catatan": "Tab Rencana tidak menampilkan rencana batal dan tidak punya filter Batal. Rencana batal tetap tercatat di Rekap Hasil. Tanda tangan sama dengan v2.12.26 sampai v2.12.33. Jika masih v2.12.25, copot dulu. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
+  "versionName": "2.12.35",
+  "versionCode": 60,
+  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/analisis-pasar-ai-v2.12.35.apk",
+  "catatan": "Jika pemeriksaan AI gagal, kartu menampilkan alasan asli: kunci ditolak, kuota, timeout, atau jawaban tidak terbaca. Notifikasi rencana statis dikirim dari aplikasi ini begitu rencana dikunci. Server MCP tidak mengirim notifikasi. Tanda tangan sama dengan v2.12.26 sampai v2.12.34. Jika masih v2.12.25, copot dulu. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
 }

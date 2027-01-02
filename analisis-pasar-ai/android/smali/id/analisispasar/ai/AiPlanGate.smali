@@ -23,7 +23,7 @@
 .method static constructor <clinit>()V
     .registers 1
 
-    .line 28
+    .line 29
     new-instance v0, Ljava/lang/ThreadLocal;
 
     invoke-direct {v0}, Ljava/lang/ThreadLocal;-><init>()V
@@ -36,10 +36,448 @@
 .method private constructor <init>()V
     .registers 1
 
-    .line 31
+    .line 32
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
+.end method
+
+.method static alasanGagalAi(Ljava/lang/Exception;)Ljava/lang/String;
+    .registers 5
+
+    .line 134
+    const-string v0, "Pemeriksaan AI gagal. Rencana baru tidak dirilis."
+
+    if-nez p0, :cond_5
+
+    return-object v0
+
+    .line 135
+    :cond_5
+    instance-of v1, p0, Ljava/net/SocketTimeoutException;
+
+    const-string v2, "Pemeriksaan AI timeout. Rencana baru tidak dirilis."
+
+    if-eqz v1, :cond_c
+
+    .line 136
+    return-object v2
+
+    .line 138
+    :cond_c
+    invoke-virtual {p0}, Ljava/lang/Exception;->getMessage()Ljava/lang/String;
+
+    move-result-object v1
+
+    if-nez v1, :cond_15
+
+    const-string v1, ""
+
+    goto :goto_1d
+
+    :cond_15
+    invoke-virtual {p0}, Ljava/lang/Exception;->getMessage()Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-virtual {v1}, Ljava/lang/String;->trim()Ljava/lang/String;
+
+    move-result-object v1
+
+    .line 139
+    :goto_1d
+    sget-object v3, Ljava/util/Locale;->US:Ljava/util/Locale;
+
+    invoke-virtual {v1, v3}, Ljava/lang/String;->toLowerCase(Ljava/util/Locale;)Ljava/lang/String;
+
+    move-result-object v3
+
+    .line 140
+    invoke-virtual {p0}, Ljava/lang/Exception;->getCause()Ljava/lang/Throwable;
+
+    move-result-object p0
+
+    .line 141
+    instance-of p0, p0, Ljava/net/SocketTimeoutException;
+
+    if-nez p0, :cond_165
+
+    .line 142
+    const-string p0, "timeout"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-nez p0, :cond_165
+
+    .line 143
+    const-string p0, "timed out"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-nez p0, :cond_165
+
+    .line 144
+    const-string p0, "etimedout"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-eqz p0, :cond_45
+
+    goto/16 :goto_165
+
+    .line 147
+    :cond_45
+    const-string p0, "http 401"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    const-string v2, ". Rencana baru tidak dirilis."
+
+    if-nez p0, :cond_144
+
+    .line 148
+    const-string p0, "http 403"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-nez p0, :cond_144
+
+    .line 149
+    const-string p0, "unauthorized"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-nez p0, :cond_144
+
+    .line 150
+    const-string p0, "invalid api"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-nez p0, :cond_144
+
+    .line 151
+    const-string p0, "incorrect api"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-nez p0, :cond_144
+
+    .line 152
+    const-string p0, "api_key"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-nez p0, :cond_144
+
+    .line 153
+    const-string p0, "api key"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-nez p0, :cond_144
+
+    .line 154
+    const-string p0, "permission denied"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-nez p0, :cond_144
+
+    .line 155
+    const-string p0, "kunci"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-eqz p0, :cond_99
+
+    const-string p0, "tidak valid"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-eqz p0, :cond_99
+
+    goto/16 :goto_144
+
+    .line 160
+    :cond_99
+    const-string p0, "http 429"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-nez p0, :cond_123
+
+    .line 161
+    const-string p0, "quota"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-nez p0, :cond_123
+
+    .line 162
+    const-string p0, "kuota"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-nez p0, :cond_123
+
+    .line 163
+    const-string p0, "rate limit"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-nez p0, :cond_123
+
+    .line 164
+    const-string p0, "insufficient_quota"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-nez p0, :cond_123
+
+    .line 165
+    const-string p0, "billing"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-eqz p0, :cond_ca
+
+    goto :goto_123
+
+    .line 170
+    :cond_ca
+    const-string p0, "tidak terbaca"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-nez p0, :cond_102
+
+    .line 171
+    const-string p0, "tidak mengembalikan"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-nez p0, :cond_102
+
+    .line 172
+    const-string p0, "json"
+
+    invoke-virtual {v3, p0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result p0
+
+    if-eqz p0, :cond_e3
+
+    goto :goto_102
+
+    .line 177
+    :cond_e3
+    invoke-virtual {v1}, Ljava/lang/String;->isEmpty()Z
+
+    move-result p0
+
+    if-eqz p0, :cond_ea
+
+    return-object v0
+
+    .line 178
+    :cond_ea
+    new-instance p0, Ljava/lang/StringBuilder;
+
+    invoke-direct {p0}, Ljava/lang/StringBuilder;-><init>()V
+
+    const-string v0, "Pemeriksaan AI gagal: "
+
+    invoke-virtual {p0, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    invoke-virtual {p0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    return-object p0
+
+    .line 173
+    :cond_102
+    :goto_102
+    invoke-virtual {v1}, Ljava/lang/String;->isEmpty()Z
+
+    move-result p0
+
+    if-eqz p0, :cond_10b
+
+    .line 174
+    const-string p0, "Jawaban AI tidak terbaca. Rencana baru tidak dirilis."
+
+    goto :goto_122
+
+    .line 175
+    :cond_10b
+    new-instance p0, Ljava/lang/StringBuilder;
+
+    invoke-direct {p0}, Ljava/lang/StringBuilder;-><init>()V
+
+    const-string v0, "Jawaban AI tidak terbaca: "
+
+    invoke-virtual {p0, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    invoke-virtual {p0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    .line 173
+    :goto_122
+    return-object p0
+
+    .line 166
+    :cond_123
+    :goto_123
+    invoke-virtual {v1}, Ljava/lang/String;->isEmpty()Z
+
+    move-result p0
+
+    if-eqz p0, :cond_12c
+
+    .line 167
+    const-string p0, "Kuota AI habis. Rencana baru tidak dirilis."
+
+    goto :goto_143
+
+    .line 168
+    :cond_12c
+    new-instance p0, Ljava/lang/StringBuilder;
+
+    invoke-direct {p0}, Ljava/lang/StringBuilder;-><init>()V
+
+    const-string v0, "Kuota AI habis: "
+
+    invoke-virtual {p0, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    invoke-virtual {p0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    .line 166
+    :goto_143
+    return-object p0
+
+    .line 156
+    :cond_144
+    :goto_144
+    invoke-virtual {v1}, Ljava/lang/String;->isEmpty()Z
+
+    move-result p0
+
+    if-eqz p0, :cond_14d
+
+    .line 157
+    const-string p0, "Kunci AI ditolak. Rencana baru tidak dirilis."
+
+    goto :goto_164
+
+    .line 158
+    :cond_14d
+    new-instance p0, Ljava/lang/StringBuilder;
+
+    invoke-direct {p0}, Ljava/lang/StringBuilder;-><init>()V
+
+    const-string v0, "Kunci AI ditolak: "
+
+    invoke-virtual {p0, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    invoke-virtual {p0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    .line 156
+    :goto_164
+    return-object p0
+
+    .line 145
+    :cond_165
+    :goto_165
+    return-object v2
 .end method
 
 .method static applyLevels(Lorg/json/JSONObject;Lorg/json/JSONObject;)Lorg/json/JSONObject;
@@ -50,7 +488,7 @@
         }
     .end annotation
 
-    .line 338
+    .line 393
     const/4 v0, 0x0
 
     invoke-static {p0, p1, v0}, Lid/analisispasar/ai/AiPlanGate;->applyLevels(Lorg/json/JSONObject;Lorg/json/JSONObject;Ljava/util/List;)Lorg/json/JSONObject;
@@ -80,7 +518,7 @@
         }
     .end annotation
 
-    .line 342
+    .line 397
     move-object/from16 v0, p0
 
     move-object/from16 v1, p1
@@ -107,7 +545,7 @@
 
     move-result-object v4
 
-    .line 343
+    .line 398
     const-string v5, "short"
 
     invoke-virtual {v5, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -118,7 +556,7 @@
 
     move-object v4, v3
 
-    .line 344
+    .line 399
     :cond_23
     const-string v5, "entry"
 
@@ -130,7 +568,7 @@
 
     move-result-wide v6
 
-    .line 345
+    .line 400
     const-string v8, "sl"
 
     const-string v9, "stopLoss"
@@ -147,7 +585,7 @@
 
     move-result-wide v10
 
-    .line 346
+    .line 401
     const-string v8, "tp1"
 
     const-string v12, "takeProfit1"
@@ -164,7 +602,7 @@
 
     move-result-wide v13
 
-    .line 347
+    .line 402
     const-string v8, "tp2"
 
     const-string v15, "takeProfit2"
@@ -185,7 +623,7 @@
 
     move-result-wide v2
 
-    .line 348
+    .line 403
     const-string v8, "tp3"
 
     move-object/from16 v18, v15
@@ -208,7 +646,7 @@
 
     move-result-wide v4
 
-    .line 349
+    .line 404
     move-object/from16 v21, v9
 
     const-wide/16 v8, 0x0
@@ -237,7 +675,7 @@
 
     goto/16 :goto_286
 
-    .line 350
+    .line 405
     :cond_93
     const-string v8, "entryLow"
 
@@ -245,14 +683,14 @@
 
     move-result-wide v26
 
-    .line 351
+    .line 406
     const-string v9, "entryHigh"
 
     invoke-virtual {v0, v9, v6, v7}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;D)D
 
     move-result-wide v28
 
-    .line 352
+    .line 407
     const-wide/16 v24, 0x0
 
     cmpl-double v22, v26, v24
@@ -274,7 +712,7 @@
 
     move-wide/from16 v8, v26
 
-    .line 353
+    .line 408
     :goto_b1
     cmpl-double v26, v28, v24
 
@@ -287,18 +725,18 @@
     :cond_b7
     move-wide/from16 v0, v28
 
-    .line 354
+    .line 409
     :goto_b9
     invoke-static {v8, v9, v6, v7}, Ljava/lang/Math;->min(DD)D
 
     move-result-wide v8
 
-    .line 355
+    .line 410
     invoke-static {v0, v1, v6, v7}, Ljava/lang/Math;->max(DD)D
 
     move-result-wide v0
 
-    .line 356
+    .line 411
     move-object/from16 v26, v15
 
     move-object/from16 v15, v19
@@ -315,7 +753,7 @@
 
     if-eqz v19, :cond_e2
 
-    .line 357
+    .line 412
     cmpg-double v19, v10, v8
 
     if-gez v19, :cond_e1
@@ -335,7 +773,7 @@
     :cond_e1
     return-object v23
 
-    .line 359
+    .line 414
     :cond_e2
     cmpl-double v19, v10, v0
 
@@ -355,7 +793,7 @@
 
     goto/16 :goto_285
 
-    .line 361
+    .line 416
     :cond_f4
     move-wide/from16 v27, v2
 
@@ -371,7 +809,7 @@
 
     move-result-object v1
 
-    .line 362
+    .line 417
     sub-double v2, v10, v6
 
     invoke-static {v2, v3}, Ljava/lang/Math;->abs(D)D
@@ -384,7 +822,7 @@
 
     mul-double v33, v33, v35
 
-    .line 363
+    .line 418
     sub-double v37, v4, v6
 
     invoke-static/range {v37 .. v38}, Ljava/lang/Math;->abs(D)D
@@ -395,7 +833,7 @@
 
     mul-double v37, v37, v35
 
-    .line 364
+    .line 419
     invoke-static {v1}, Lid/analisispasar/ai/AiPlanGate;->maxStopPct(Ljava/lang/String;)D
 
     move-result-wide v35
@@ -410,13 +848,13 @@
 
     return-object v23
 
-    .line 365
+    .line 420
     :cond_128
     invoke-static/range {p2 .. p2}, Lid/analisispasar/ai/AiPlanGate;->atrCandle(Ljava/util/List;)D
 
     move-result-wide v33
 
-    .line 366
+    .line 421
     const-wide/16 v24, 0x0
 
     cmpl-double v19, v33, v24
@@ -443,7 +881,7 @@
 
     return-object v23
 
-    .line 367
+    .line 422
     :cond_148
     invoke-static {v1}, Lid/analisispasar/ai/AiPlanGate;->maxTargetPct(Ljava/lang/String;)D
 
@@ -457,7 +895,7 @@
 
     return-object v23
 
-    .line 368
+    .line 423
     :cond_153
     sub-double v1, v6, v10
 
@@ -465,14 +903,14 @@
 
     move-result-wide v1
 
-    .line 369
+    .line 424
     sub-double v33, v13, v6
 
     invoke-static/range {v33 .. v34}, Ljava/lang/Math;->abs(D)D
 
     move-result-wide v33
 
-    .line 370
+    .line 425
     const-wide/16 v24, 0x0
 
     cmpl-double v3, v1, v24
@@ -486,7 +924,7 @@
     :cond_168
     const-wide/16 v1, 0x0
 
-    .line 371
+    .line 426
     :goto_16a
     move-wide/from16 v33, v4
 
@@ -502,7 +940,7 @@
 
     return-object v23
 
-    .line 372
+    .line 427
     :cond_17d
     const-string v5, "livePrice"
 
@@ -512,21 +950,21 @@
 
     move-result-wide v24
 
-    .line 373
+    .line 428
     const-string v5, "liveStop"
 
     invoke-virtual {v0, v5, v3, v4}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;D)D
 
     move-result-wide v37
 
-    .line 374
+    .line 429
     const-string v5, "liveTakeProfit1"
 
     invoke-virtual {v0, v5, v3, v4}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;D)D
 
     move-result-wide v39
 
-    .line 375
+    .line 430
     cmpl-double v5, v24, v3
 
     if-lez v5, :cond_1d2
@@ -539,7 +977,7 @@
 
     if-lez v3, :cond_1d2
 
-    .line 376
+    .line 431
     invoke-static/range {v24 .. v25}, Ljava/lang/Math;->abs(D)D
 
     move-result-wide v3
@@ -556,7 +994,7 @@
 
     move-result-wide v1
 
-    .line 377
+    .line 432
     sub-double v3, v6, v24
 
     invoke-static {v3, v4}, Ljava/lang/Math;->abs(D)D
@@ -569,7 +1007,7 @@
 
     sub-double v3, v10, v37
 
-    .line 378
+    .line 433
     invoke-static {v3, v4}, Ljava/lang/Math;->abs(D)D
 
     move-result-wide v3
@@ -580,7 +1018,7 @@
 
     sub-double v3, v13, v39
 
-    .line 379
+    .line 434
     invoke-static {v3, v4}, Ljava/lang/Math;->abs(D)D
 
     move-result-wide v3
@@ -589,14 +1027,14 @@
 
     if-gtz v1, :cond_1d4
 
-    .line 380
+    .line 435
     return-object v23
 
-    .line 375
+    .line 430
     :cond_1d2
     move-wide/from16 v41, v1
 
-    .line 383
+    .line 438
     :cond_1d4
     const-string v1, "orderKind"
 
@@ -618,7 +1056,7 @@
 
     move-result-object v4
 
-    .line 384
+    .line 439
     invoke-static {v4}, Lid/analisispasar/ai/AiPlanGate;->validOrder(Ljava/lang/String;)Z
 
     move-result v5
@@ -638,98 +1076,98 @@
     :cond_1f7
     const-string v4, "SELL"
 
-    .line 385
+    .line 440
     :cond_1f9
     :goto_1f9
     move-object/from16 v5, v16
 
     invoke-virtual {v0, v5, v15}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 386
+    .line 441
     invoke-virtual {v0, v1, v4}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 387
+    .line 442
     move-object/from16 v1, v20
 
     invoke-virtual {v0, v1, v6, v7}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 388
+    .line 443
     const-string v1, "triggerPrice"
 
     invoke-virtual {v0, v1, v6, v7}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 389
+    .line 444
     move-object/from16 v1, v22
 
     invoke-virtual {v0, v1, v8, v9}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 390
+    .line 445
     move-object/from16 v1, v30
 
     move-wide/from16 v4, v31
 
     invoke-virtual {v0, v1, v4, v5}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 391
+    .line 446
     move-object/from16 v1, v21
 
     invoke-virtual {v0, v1, v10, v11}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 392
+    .line 447
     move-object/from16 v1, v17
 
     invoke-virtual {v0, v1, v13, v14}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 393
+    .line 448
     move-object/from16 v1, v18
 
     move-wide/from16 v4, v27
 
     invoke-virtual {v0, v1, v4, v5}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 394
+    .line 449
     move-object/from16 v1, v26
 
     move-wide/from16 v4, v33
 
     invoke-virtual {v0, v1, v4, v5}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 395
+    .line 450
     const-string v1, "riskReward"
 
     move-wide/from16 v4, v41
 
     invoke-virtual {v0, v1, v4, v5}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 396
+    .line 451
     const-string v1, "source"
 
     const-string v4, "ai"
 
     invoke-virtual {v0, v1, v4}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 397
+    .line 452
     const-string v1, "sourceLabel"
 
     const-string v4, "AI"
 
     invoke-virtual {v0, v1, v4}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 398
+    .line 453
     const-string v1, "summaryLocked"
 
     const/4 v4, 0x1
 
     invoke-virtual {v0, v1, v4}, Lorg/json/JSONObject;->put(Ljava/lang/String;Z)Lorg/json/JSONObject;
 
-    .line 399
+    .line 454
     const-string v1, "notes"
 
     invoke-virtual {v3, v1}, Lorg/json/JSONObject;->optJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
 
     move-result-object v4
 
-    .line 400
+    .line 455
     if-eqz v4, :cond_25b
 
     invoke-virtual {v4}, Lorg/json/JSONArray;->length()I
@@ -740,7 +1178,7 @@
 
     invoke-virtual {v0, v1, v4}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 401
+    .line 456
     :cond_25b
     const-string v1, "rules"
 
@@ -748,7 +1186,7 @@
 
     move-result-object v4
 
-    .line 402
+    .line 457
     if-eqz v4, :cond_26c
 
     invoke-virtual {v4}, Lorg/json/JSONArray;->length()I
@@ -759,7 +1197,7 @@
 
     invoke-virtual {v0, v1, v4}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 403
+    .line 458
     :cond_26c
     const-string v1, "alasan"
 
@@ -771,7 +1209,7 @@
 
     move-result-object v1
 
-    .line 404
+    .line 459
     invoke-virtual {v1}, Ljava/lang/String;->isEmpty()Z
 
     move-result v2
@@ -782,26 +1220,26 @@
 
     invoke-virtual {v0, v2, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 405
+    .line 460
     :cond_281
     invoke-static/range {p0 .. p1}, Lid/analisispasar/ai/AiPlanGate;->isiDetailMcp(Lorg/json/JSONObject;Lorg/json/JSONObject;)V
 
-    .line 406
+    .line 461
     return-object v0
 
-    .line 359
+    .line 414
     :cond_285
     :goto_285
     return-object v23
 
-    .line 349
+    .line 404
     :cond_286
     :goto_286
     return-object v23
 .end method
 
 .method public static applyRenewed(Lorg/json/JSONObject;Ljava/util/List;)Lorg/json/JSONObject;
-    .registers 14
+    .registers 13
     .annotation system Ldalvik/annotation/Signature;
         value = {
             "(",
@@ -813,187 +1251,185 @@
         }
     .end annotation
 
-    .line 71
+    .line 72
     const-string v0, "hargaLive"
 
-    const-string v1, "Pemeriksaan AI gagal. Rencana baru tidak dirilis."
+    const-string v1, ""
 
-    const-string v2, ""
+    const/4 v2, 0x0
 
-    const/4 v3, 0x0
+    if-nez p0, :cond_8
 
-    if-nez p0, :cond_a
-
-    return-object v3
-
-    .line 72
-    :cond_a
-    sget-object v4, Lid/analisispasar/ai/AiPlanGate;->BOUND:Ljava/lang/ThreadLocal;
-
-    invoke-virtual {v4}, Ljava/lang/ThreadLocal;->get()Ljava/lang/Object;
-
-    move-result-object v4
-
-    check-cast v4, Landroid/content/Context;
+    return-object v2
 
     .line 73
-    if-nez v4, :cond_15
+    :cond_8
+    sget-object v3, Lid/analisispasar/ai/AiPlanGate;->BOUND:Ljava/lang/ThreadLocal;
 
-    return-object p0
-
-    .line 75
-    :cond_15
-    :try_start_15
-    const-string v5, "status"
-
-    invoke-virtual {p0, v5, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-
-    move-result-object v5
-
-    .line 76
-    const-string v6, "hold"
-
-    invoke-virtual {v6, v5}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result v5
-
-    if-eqz v5, :cond_24
-
-    return-object p0
-
-    .line 77
-    :cond_24
-    invoke-static {v4}, Lid/analisispasar/ai/AiPlanGate;->loadSettings(Landroid/content/Context;)Lorg/json/JSONObject;
-
-    move-result-object v5
-
-    .line 78
-    invoke-static {p0}, Lid/analisispasar/ai/AiPlanGate;->isiNamaKoin(Lorg/json/JSONObject;)V
-
-    .line 79
-    invoke-static {v4, p0}, Lid/analisispasar/ai/McpCoinAssist;->attach(Landroid/content/Context;Lorg/json/JSONObject;)V
-
-    .line 80
-    nop
-
-    .line 81
-    invoke-static {v4, v5}, Lid/analisispasar/ai/McpCoinAssist;->mcpTerhubung(Landroid/content/Context;Lorg/json/JSONObject;)Z
-
-    move-result v6
-    :try_end_33
-    .catch Ljava/lang/Exception; {:try_start_15 .. :try_end_33} :catch_12b
-
-    const-string v7, "alasan"
-
-    if-eqz v6, :cond_9b
-
-    .line 82
-    :try_start_37
-    invoke-static {v4, v5, p0}, Lid/analisispasar/ai/McpCoinAssist;->nilaiSinyal(Landroid/content/Context;Lorg/json/JSONObject;Lorg/json/JSONObject;)Lorg/json/JSONObject;
+    invoke-virtual {v3}, Ljava/lang/ThreadLocal;->get()Ljava/lang/Object;
 
     move-result-object v3
 
+    check-cast v3, Landroid/content/Context;
+
+    .line 74
+    if-nez v3, :cond_13
+
+    return-object p0
+
+    .line 76
+    :cond_13
+    :try_start_13
+    const-string v4, "status"
+
+    invoke-virtual {p0, v4, v1}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v4
+
+    .line 77
+    const-string v5, "hold"
+
+    invoke-virtual {v5, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v4
+
+    if-eqz v4, :cond_22
+
+    return-object p0
+
+    .line 78
+    :cond_22
+    invoke-static {v3}, Lid/analisispasar/ai/AiPlanGate;->loadSettings(Landroid/content/Context;)Lorg/json/JSONObject;
+
+    move-result-object v4
+
+    .line 79
+    invoke-static {p0}, Lid/analisispasar/ai/AiPlanGate;->isiNamaKoin(Lorg/json/JSONObject;)V
+
+    .line 80
+    invoke-static {v3, p0}, Lid/analisispasar/ai/McpCoinAssist;->attach(Landroid/content/Context;Lorg/json/JSONObject;)V
+
+    .line 81
+    nop
+
+    .line 82
+    invoke-static {v3, v4}, Lid/analisispasar/ai/McpCoinAssist;->mcpTerhubung(Landroid/content/Context;Lorg/json/JSONObject;)Z
+
+    move-result v5
+    :try_end_31
+    .catch Ljava/lang/Exception; {:try_start_13 .. :try_end_31} :catch_12b
+
+    const-string v6, "alasan"
+
+    if-eqz v5, :cond_99
+
     .line 83
-    if-eqz v3, :cond_6e
+    :try_start_35
+    invoke-static {v3, v4, p0}, Lid/analisispasar/ai/McpCoinAssist;->nilaiSinyal(Landroid/content/Context;Lorg/json/JSONObject;Lorg/json/JSONObject;)Lorg/json/JSONObject;
 
-    const-string v6, "jebakan"
-
-    const/4 v8, 0x1
-
-    invoke-virtual {v3, v6, v8}, Lorg/json/JSONObject;->optBoolean(Ljava/lang/String;Z)Z
-
-    move-result v6
-
-    if-nez v6, :cond_6e
-
-    invoke-static {v3}, Lid/analisispasar/ai/AiPlanGate;->isTrap(Lorg/json/JSONObject;)Z
-
-    move-result v6
-    :try_end_4a
-    .catch Ljava/lang/Exception; {:try_start_37 .. :try_end_4a} :catch_12b
-
-    if-eqz v6, :cond_4d
-
-    goto :goto_6e
-
-    .line 90
-    :cond_4d
-    :try_start_4d
-    const-string v6, "mcpNote"
-
-    const-string v8, "MCP menilai sinyal live."
-
-    invoke-virtual {v3, v7, v8}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-
-    move-result-object v8
-
-    invoke-virtual {p0, v6, v8}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
-
-    .line 91
-    const-wide/16 v8, 0x0
-
-    invoke-virtual {v3, v0, v8, v9}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;D)D
-
-    move-result-wide v10
-
-    cmpl-double v6, v10, v8
-
-    if-lez v6, :cond_6b
-
-    const-string v6, "livePrice"
-
-    invoke-virtual {v3, v0}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;)D
-
-    move-result-wide v8
-
-    invoke-virtual {p0, v6, v8, v9}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
-    :try_end_6b
-    .catch Ljava/lang/Exception; {:try_start_4d .. :try_end_6b} :catch_6c
-
-    .line 93
-    :cond_6b
-    goto :goto_9b
-
-    .line 92
-    :catch_6c
-    move-exception v0
-
-    goto :goto_9b
+    move-result-object v2
 
     .line 84
-    :cond_6e
+    if-eqz v2, :cond_6c
+
+    const-string v5, "jebakan"
+
+    const/4 v7, 0x1
+
+    invoke-virtual {v2, v5, v7}, Lorg/json/JSONObject;->optBoolean(Ljava/lang/String;Z)Z
+
+    move-result v5
+
+    if-nez v5, :cond_6c
+
+    invoke-static {v2}, Lid/analisispasar/ai/AiPlanGate;->isTrap(Lorg/json/JSONObject;)Z
+
+    move-result v5
+    :try_end_48
+    .catch Ljava/lang/Exception; {:try_start_35 .. :try_end_48} :catch_12b
+
+    if-eqz v5, :cond_4b
+
+    goto :goto_6c
+
+    .line 91
+    :cond_4b
+    :try_start_4b
+    const-string v5, "mcpNote"
+
+    const-string v7, "MCP menilai sinyal live."
+
+    invoke-virtual {v2, v6, v7}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v7
+
+    invoke-virtual {p0, v5, v7}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+
+    .line 92
+    const-wide/16 v7, 0x0
+
+    invoke-virtual {v2, v0, v7, v8}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;D)D
+
+    move-result-wide v9
+
+    cmpl-double v5, v9, v7
+
+    if-lez v5, :cond_69
+
+    const-string v5, "livePrice"
+
+    invoke-virtual {v2, v0}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;)D
+
+    move-result-wide v7
+
+    invoke-virtual {p0, v5, v7, v8}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
+    :try_end_69
+    .catch Ljava/lang/Exception; {:try_start_4b .. :try_end_69} :catch_6a
+
+    .line 94
+    :cond_69
+    goto :goto_99
+
+    .line 93
+    :catch_6a
+    move-exception v0
+
+    goto :goto_99
+
+    .line 85
+    :cond_6c
+    :goto_6c
+    if-nez v2, :cond_6f
+
     :goto_6e
-    if-nez v3, :cond_71
+    goto :goto_78
 
-    :goto_70
-    goto :goto_7a
-
-    :cond_71
-    :try_start_71
-    invoke-virtual {v3, v7, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    :cond_6f
+    :try_start_6f
+    invoke-virtual {v2, v6, v1}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object p1
 
     invoke-virtual {p1}, Ljava/lang/String;->trim()Ljava/lang/String;
 
-    move-result-object v2
+    move-result-object v1
 
-    goto :goto_70
+    goto :goto_6e
 
-    .line 85
-    :goto_7a
-    invoke-virtual {v2}, Ljava/lang/String;->isEmpty()Z
+    .line 86
+    :goto_78
+    invoke-virtual {v1}, Ljava/lang/String;->isEmpty()Z
 
     move-result p1
 
-    if-eqz p1, :cond_83
+    if-eqz p1, :cond_81
 
     const-string p1, "MCP menilai setup ini jebakan. Rencana tidak dirilis."
 
-    goto :goto_96
+    goto :goto_94
 
-    .line 86
-    :cond_83
+    .line 87
+    :cond_81
     new-instance p1, Ljava/lang/StringBuilder;
 
     invoke-direct {p1}, Ljava/lang/StringBuilder;-><init>()V
@@ -1004,7 +1440,7 @@
 
     move-result-object p1
 
-    invoke-virtual {p1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {p1, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object p1
 
@@ -1012,35 +1448,35 @@
 
     move-result-object p1
 
-    .line 87
-    :goto_96
+    .line 88
+    :goto_94
     invoke-static {p0, p1}, Lid/analisispasar/ai/AiPlanGate;->hold(Lorg/json/JSONObject;Ljava/lang/String;)Lorg/json/JSONObject;
 
     move-result-object p0
 
     return-object p0
 
-    .line 95
-    :cond_9b
-    :goto_9b
-    invoke-static {v5}, Lid/analisispasar/ai/AiPlanGate;->hasKey(Lorg/json/JSONObject;)Z
+    .line 96
+    :cond_99
+    :goto_99
+    invoke-static {v4}, Lid/analisispasar/ai/AiPlanGate;->hasKey(Lorg/json/JSONObject;)Z
 
     move-result v0
 
-    if-nez v0, :cond_d2
-
-    .line 96
-    if-eqz v3, :cond_cb
+    if-nez v0, :cond_d0
 
     .line 97
-    invoke-static {p0, v3, p1}, Lid/analisispasar/ai/AiPlanGate;->applyLevels(Lorg/json/JSONObject;Lorg/json/JSONObject;Ljava/util/List;)Lorg/json/JSONObject;
+    if-eqz v2, :cond_c9
+
+    .line 98
+    invoke-static {p0, v2, p1}, Lid/analisispasar/ai/AiPlanGate;->applyLevels(Lorg/json/JSONObject;Lorg/json/JSONObject;Ljava/util/List;)Lorg/json/JSONObject;
 
     move-result-object p1
 
-    .line 98
-    if-nez p1, :cond_b0
-
     .line 99
+    if-nez p1, :cond_ae
+
+    .line 100
     const-string p1, "Level MCP tidak lolos validasi. Rencana baru tidak dirilis."
 
     invoke-static {p0, p1}, Lid/analisispasar/ai/AiPlanGate;->hold(Lorg/json/JSONObject;Ljava/lang/String;)Lorg/json/JSONObject;
@@ -1049,39 +1485,39 @@
 
     return-object p0
 
-    .line 101
-    :cond_b0
+    .line 102
+    :cond_ae
     invoke-static {p1}, Lid/analisispasar/ai/AiPlanGate;->isiNamaKoin(Lorg/json/JSONObject;)V
 
-    .line 102
+    .line 103
     const-string v0, "source"
 
-    const-string v2, "ai"
+    const-string v1, "ai"
 
-    invoke-virtual {p1, v0, v2}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
-
-    .line 103
-    const-string v0, "sourceLabel"
-
-    const-string v2, "MCP"
-
-    invoke-virtual {p1, v0, v2}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+    invoke-virtual {p1, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
     .line 104
-    invoke-static {v4}, Lid/analisispasar/ai/AiPlanGate;->notificationsEnabled(Landroid/content/Context;)Z
+    const-string v0, "sourceLabel"
+
+    const-string v1, "MCP"
+
+    invoke-virtual {p1, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+
+    .line 105
+    invoke-static {v3}, Lid/analisispasar/ai/AiPlanGate;->notificationsEnabled(Landroid/content/Context;)Z
 
     move-result v0
 
-    if-eqz v0, :cond_ca
+    if-eqz v0, :cond_c8
 
-    invoke-static {v4, p1}, Lid/analisispasar/ai/AiPlanGate;->notifyReleased(Landroid/content/Context;Lorg/json/JSONObject;)V
+    invoke-static {v3, p1}, Lid/analisispasar/ai/AiPlanGate;->notifyReleased(Landroid/content/Context;Lorg/json/JSONObject;)V
 
-    .line 105
-    :cond_ca
+    .line 106
+    :cond_c8
     return-object p1
 
-    .line 107
-    :cond_cb
+    .line 108
+    :cond_c9
     const-string p1, "Isi kunci AI di Pengaturan sebelum rencana statis dirilis."
 
     invoke-static {p0, p1}, Lid/analisispasar/ai/AiPlanGate;->hold(Lorg/json/JSONObject;Ljava/lang/String;)Lorg/json/JSONObject;
@@ -1090,32 +1526,34 @@
 
     return-object p0
 
-    .line 109
-    :cond_d2
-    invoke-static {v5, p0, p1}, Lid/analisispasar/ai/AiPlanGate;->askAi(Lorg/json/JSONObject;Lorg/json/JSONObject;Ljava/util/List;)Lorg/json/JSONObject;
+    .line 110
+    :cond_d0
+    invoke-static {v4, p0, p1}, Lid/analisispasar/ai/AiPlanGate;->askAi(Lorg/json/JSONObject;Lorg/json/JSONObject;Ljava/util/List;)Lorg/json/JSONObject;
 
     move-result-object v0
 
-    .line 110
+    .line 111
     if-nez v0, :cond_dd
 
-    .line 111
-    invoke-static {p0, v1}, Lid/analisispasar/ai/AiPlanGate;->hold(Lorg/json/JSONObject;Ljava/lang/String;)Lorg/json/JSONObject;
+    .line 112
+    const-string p1, "Jawaban AI tidak terbaca. Rencana baru tidak dirilis."
+
+    invoke-static {p0, p1}, Lid/analisispasar/ai/AiPlanGate;->hold(Lorg/json/JSONObject;Ljava/lang/String;)Lorg/json/JSONObject;
 
     move-result-object p0
 
     return-object p0
 
-    .line 113
+    .line 114
     :cond_dd
     invoke-static {v0}, Lid/analisispasar/ai/AiPlanGate;->isTrap(Lorg/json/JSONObject;)Z
 
-    move-result v5
+    move-result v4
 
-    if-eqz v5, :cond_10c
+    if-eqz v4, :cond_10c
 
-    .line 114
-    invoke-virtual {v0, v7, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    .line 115
+    invoke-virtual {v0, v6, v1}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object p1
 
@@ -1123,7 +1561,7 @@
 
     move-result-object p1
 
-    .line 115
+    .line 116
     invoke-virtual {p1}, Ljava/lang/String;->isEmpty()Z
 
     move-result v0
@@ -1134,15 +1572,15 @@
 
     goto :goto_107
 
-    .line 116
+    .line 117
     :cond_f4
     new-instance v0, Ljava/lang/StringBuilder;
 
     invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
 
-    const-string v2, "AI menilai jebakan: "
+    const-string v1, "AI menilai jebakan: "
 
-    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object v0
 
@@ -1154,7 +1592,7 @@
 
     move-result-object p1
 
-    .line 117
+    .line 118
     :goto_107
     invoke-static {p0, p1}, Lid/analisispasar/ai/AiPlanGate;->hold(Lorg/json/JSONObject;Ljava/lang/String;)Lorg/json/JSONObject;
 
@@ -1162,16 +1600,16 @@
 
     return-object p0
 
-    .line 119
+    .line 120
     :cond_10c
     invoke-static {p0, v0, p1}, Lid/analisispasar/ai/AiPlanGate;->applyLevels(Lorg/json/JSONObject;Lorg/json/JSONObject;Ljava/util/List;)Lorg/json/JSONObject;
 
     move-result-object p1
 
-    .line 120
+    .line 121
     if-nez p1, :cond_119
 
-    .line 121
+    .line 122
     const-string p1, "Level dari AI tidak lolos validasi. Rencana baru tidak dirilis."
 
     invoke-static {p0, p1}, Lid/analisispasar/ai/AiPlanGate;->hold(Lorg/json/JSONObject;Ljava/lang/String;)Lorg/json/JSONObject;
@@ -1180,37 +1618,41 @@
 
     return-object p0
 
-    .line 123
+    .line 124
     :cond_119
     invoke-static {p1}, Lid/analisispasar/ai/AiPlanGate;->isiNamaKoin(Lorg/json/JSONObject;)V
 
-    .line 124
-    if-eqz v3, :cond_121
-
-    invoke-static {p1, v3}, Lid/analisispasar/ai/AiPlanGate;->isiDetailMcp(Lorg/json/JSONObject;Lorg/json/JSONObject;)V
-
     .line 125
+    if-eqz v2, :cond_121
+
+    invoke-static {p1, v2}, Lid/analisispasar/ai/AiPlanGate;->isiDetailMcp(Lorg/json/JSONObject;Lorg/json/JSONObject;)V
+
+    .line 126
     :cond_121
-    invoke-static {v4}, Lid/analisispasar/ai/AiPlanGate;->notificationsEnabled(Landroid/content/Context;)Z
+    invoke-static {v3}, Lid/analisispasar/ai/AiPlanGate;->notificationsEnabled(Landroid/content/Context;)Z
 
     move-result v0
 
     if-eqz v0, :cond_12a
 
-    invoke-static {v4, p1}, Lid/analisispasar/ai/AiPlanGate;->notifyReleased(Landroid/content/Context;Lorg/json/JSONObject;)V
+    invoke-static {v3, p1}, Lid/analisispasar/ai/AiPlanGate;->notifyReleased(Landroid/content/Context;Lorg/json/JSONObject;)V
     :try_end_12a
-    .catch Ljava/lang/Exception; {:try_start_71 .. :try_end_12a} :catch_12b
+    .catch Ljava/lang/Exception; {:try_start_6f .. :try_end_12a} :catch_12b
 
-    .line 126
+    .line 127
     :cond_12a
     return-object p1
 
-    .line 127
+    .line 128
     :catch_12b
     move-exception p1
 
-    .line 128
-    invoke-static {p0, v1}, Lid/analisispasar/ai/AiPlanGate;->hold(Lorg/json/JSONObject;Ljava/lang/String;)Lorg/json/JSONObject;
+    .line 129
+    invoke-static {p1}, Lid/analisispasar/ai/AiPlanGate;->alasanGagalAi(Ljava/lang/Exception;)Ljava/lang/String;
+
+    move-result-object p1
+
+    invoke-static {p0, p1}, Lid/analisispasar/ai/AiPlanGate;->hold(Lorg/json/JSONObject;Ljava/lang/String;)Lorg/json/JSONObject;
 
     move-result-object p0
 
@@ -1237,12 +1679,12 @@
         }
     .end annotation
 
-    .line 177
+    .line 226
     invoke-static {p1, p2}, Lid/analisispasar/ai/AiPlanGate;->buildPrompt(Lorg/json/JSONObject;Ljava/util/List;)Ljava/lang/String;
 
     move-result-object p1
 
-    .line 178
+    .line 227
     const-string p2, "provider"
 
     const-string v0, "openai"
@@ -1251,7 +1693,7 @@
 
     move-result-object p2
 
-    .line 180
+    .line 229
     const-string v0, "gemini"
 
     invoke-virtual {v0, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -1260,7 +1702,7 @@
 
     if-eqz p2, :cond_25
 
-    .line 181
+    .line 230
     const-string p2, "geminiKey"
 
     const-string v0, ""
@@ -1279,19 +1721,33 @@
 
     goto :goto_29
 
-    .line 183
+    .line 232
     :cond_25
     invoke-static {p0, p1}, Lid/analisispasar/ai/AiPlanGate;->callOpenAiCompatible(Lorg/json/JSONObject;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object p0
 
-    .line 185
+    .line 234
     :goto_29
     invoke-static {p0}, Lid/analisispasar/ai/AiPlanGate;->parseVerdict(Ljava/lang/String;)Lorg/json/JSONObject;
 
     move-result-object p0
 
+    .line 235
+    if-eqz p0, :cond_30
+
+    .line 236
     return-object p0
+
+    .line 235
+    :cond_30
+    new-instance p0, Ljava/lang/IllegalStateException;
+
+    const-string p1, "Jawaban AI tidak terbaca"
+
+    invoke-direct {p0, p1}, Ljava/lang/IllegalStateException;-><init>(Ljava/lang/String;)V
+
+    throw p0
 .end method
 
 .method static atrCandle(Ljava/util/List;)D
@@ -1305,7 +1761,7 @@
         }
     .end annotation
 
-    .line 539
+    .line 606
     const-wide/16 v0, 0x0
 
     if-eqz p0, :cond_63
@@ -1320,7 +1776,7 @@
 
     goto :goto_63
 
-    .line 540
+    .line 607
     :cond_c
     invoke-interface {p0}, Ljava/util/List;->size()I
 
@@ -1334,13 +1790,13 @@
 
     move-result v2
 
-    .line 541
+    .line 608
     nop
 
-    .line 542
+    .line 609
     nop
 
-    .line 543
+    .line 610
     const/4 v3, 0x0
 
     move-wide v4, v0
@@ -1352,14 +1808,14 @@
 
     if-ge v2, v6, :cond_5d
 
-    .line 544
+    .line 611
     invoke-interface {p0, v2}, Ljava/util/List;->get(I)Ljava/lang/Object;
 
     move-result-object v6
 
     check-cast v6, Lid/analisispasar/ai/SignalEngine$Candle;
 
-    .line 545
+    .line 612
     add-int/lit8 v7, v2, -0x1
 
     invoke-interface {p0, v7}, Ljava/util/List;->get(I)Ljava/lang/Object;
@@ -1368,14 +1824,14 @@
 
     check-cast v7, Lid/analisispasar/ai/SignalEngine$Candle;
 
-    .line 546
+    .line 613
     if-eqz v6, :cond_5a
 
     if-nez v7, :cond_34
 
     goto :goto_5a
 
-    .line 547
+    .line 614
     :cond_34
     iget-wide v8, v6, Lid/analisispasar/ai/SignalEngine$Candle;->high:D
 
@@ -1411,25 +1867,25 @@
 
     move-result-wide v6
 
-    .line 548
+    .line 615
     cmpl-double v8, v6, v0
 
     if-lez v8, :cond_5a
 
-    .line 549
+    .line 616
     add-double/2addr v4, v6
 
-    .line 550
+    .line 617
     add-int/lit8 v3, v3, 0x1
 
-    .line 543
+    .line 610
     :cond_5a
     :goto_5a
     add-int/lit8 v2, v2, 0x1
 
     goto :goto_1b
 
-    .line 553
+    .line 620
     :cond_5d
     if-lez v3, :cond_62
 
@@ -1440,7 +1896,7 @@
     :cond_62
     return-wide v0
 
-    .line 539
+    .line 606
     :cond_63
     :goto_63
     return-wide v0
@@ -1449,12 +1905,12 @@
 .method public static bind(Landroid/content/Context;)V
     .registers 2
 
-    .line 34
+    .line 35
     sget-object v0, Lid/analisispasar/ai/AiPlanGate;->BOUND:Ljava/lang/ThreadLocal;
 
     invoke-virtual {v0, p0}, Ljava/lang/ThreadLocal;->set(Ljava/lang/Object;)V
 
-    .line 35
+    .line 36
     return-void
 .end method
 
@@ -1471,15 +1927,15 @@
         }
     .end annotation
 
-    .line 189
+    .line 240
     new-instance v0, Ljava/lang/StringBuilder;
 
     invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
 
-    .line 190
+    .line 241
     if-eqz p1, :cond_61
 
-    .line 191
+    .line 242
     invoke-interface {p1}, Ljava/util/List;->size()I
 
     move-result v1
@@ -1492,7 +1948,7 @@
 
     move-result v1
 
-    .line 192
+    .line 243
     nop
 
     :goto_13
@@ -1502,19 +1958,19 @@
 
     if-ge v1, v2, :cond_61
 
-    .line 193
+    .line 244
     invoke-interface {p1, v1}, Ljava/util/List;->get(I)Ljava/lang/Object;
 
     move-result-object v2
 
     check-cast v2, Lid/analisispasar/ai/SignalEngine$Candle;
 
-    .line 194
+    .line 245
     if-nez v2, :cond_22
 
     goto :goto_5e
 
-    .line 195
+    .line 246
     :cond_22
     invoke-virtual {v0}, Ljava/lang/StringBuilder;->length()I
 
@@ -1526,7 +1982,7 @@
 
     invoke-virtual {v0, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    .line 196
+    .line 247
     :cond_2d
     iget-wide v3, v2, Lid/analisispasar/ai/SignalEngine$Candle;->time:J
 
@@ -1542,7 +1998,7 @@
 
     iget-wide v4, v2, Lid/analisispasar/ai/SignalEngine$Candle;->open:D
 
-    .line 197
+    .line 248
     invoke-virtual {v3, v4, v5}, Ljava/lang/StringBuilder;->append(D)Ljava/lang/StringBuilder;
 
     move-result-object v3
@@ -1555,7 +2011,7 @@
 
     iget-wide v5, v2, Lid/analisispasar/ai/SignalEngine$Candle;->high:D
 
-    .line 198
+    .line 249
     invoke-virtual {v3, v5, v6}, Ljava/lang/StringBuilder;->append(D)Ljava/lang/StringBuilder;
 
     move-result-object v3
@@ -1566,7 +2022,7 @@
 
     iget-wide v5, v2, Lid/analisispasar/ai/SignalEngine$Candle;->low:D
 
-    .line 199
+    .line 250
     invoke-virtual {v3, v5, v6}, Ljava/lang/StringBuilder;->append(D)Ljava/lang/StringBuilder;
 
     move-result-object v3
@@ -1577,16 +2033,16 @@
 
     iget-wide v4, v2, Lid/analisispasar/ai/SignalEngine$Candle;->close:D
 
-    .line 200
+    .line 251
     invoke-virtual {v3, v4, v5}, Ljava/lang/StringBuilder;->append(D)Ljava/lang/StringBuilder;
 
-    .line 192
+    .line 243
     :goto_5e
     add-int/lit8 v1, v1, 0x1
 
     goto :goto_13
 
-    .line 203
+    .line 254
     :cond_61
     const-string p1, "method"
 
@@ -1596,7 +2052,7 @@
 
     move-result-object p1
 
-    .line 204
+    .line 255
     new-instance v1, Ljava/lang/StringBuilder;
 
     invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
@@ -1617,7 +2073,7 @@
 
     move-result-object v1
 
-    .line 212
+    .line 263
     const-string v2, "symbol"
 
     invoke-virtual {p0, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
@@ -1644,7 +2100,7 @@
 
     move-result-object v1
 
-    .line 214
+    .line 265
     const-string v2, "timeframe"
 
     invoke-virtual {p0, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
@@ -1661,7 +2117,7 @@
 
     move-result-object v1
 
-    .line 215
+    .line 266
     const-string v2, "trendTimeframe"
 
     invoke-virtual {p0, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
@@ -1678,7 +2134,7 @@
 
     move-result-object v1
 
-    .line 216
+    .line 267
     invoke-static {p1}, Lid/analisispasar/ai/AiPlanGate;->maxStopPct(Ljava/lang/String;)D
 
     move-result-wide v2
@@ -1693,7 +2149,7 @@
 
     move-result-object v1
 
-    .line 217
+    .line 268
     invoke-static {p1}, Lid/analisispasar/ai/AiPlanGate;->maxTargetPct(Ljava/lang/String;)D
 
     move-result-wide v2
@@ -1708,7 +2164,7 @@
 
     move-result-object p1
 
-    .line 218
+    .line 269
     const-string v1, "livePrice"
 
     invoke-virtual {p0, v1}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;)D
@@ -1725,7 +2181,7 @@
 
     move-result-object p1
 
-    .line 219
+    .line 270
     const-string v1, "liveBias"
 
     invoke-virtual {p0, v1}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
@@ -1742,7 +2198,7 @@
 
     move-result-object p1
 
-    .line 220
+    .line 271
     const-string v1, "side"
 
     invoke-virtual {p0, v1}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
@@ -1759,7 +2215,7 @@
 
     move-result-object p1
 
-    .line 221
+    .line 272
     const-string v1, "orderKind"
 
     invoke-virtual {p0, v1}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
@@ -1776,7 +2232,7 @@
 
     move-result-object p1
 
-    .line 222
+    .line 273
     const-string v1, "entryLow"
 
     invoke-virtual {p0, v1}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;)D
@@ -1809,7 +2265,7 @@
 
     move-result-object p1
 
-    .line 223
+    .line 274
     const-string v1, "entry"
 
     invoke-virtual {p0, v1}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;)D
@@ -1826,7 +2282,7 @@
 
     move-result-object p1
 
-    .line 224
+    .line 275
     const-string v1, "stopLoss"
 
     invoke-virtual {p0, v1}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;)D
@@ -1843,7 +2299,7 @@
 
     move-result-object p1
 
-    .line 225
+    .line 276
     const-string v1, "takeProfit1"
 
     invoke-virtual {p0, v1}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;)D
@@ -1900,7 +2356,7 @@
 
     move-result-object p1
 
-    .line 227
+    .line 278
     invoke-static {p0}, Lid/analisispasar/ai/AiPlanGate;->mcpLine(Lorg/json/JSONObject;)Ljava/lang/String;
 
     move-result-object p0
@@ -1919,7 +2375,7 @@
 
     move-result-object p0
 
-    .line 204
+    .line 255
     return-object p0
 .end method
 
@@ -1931,34 +2387,34 @@
         }
     .end annotation
 
-    .line 270
+    .line 321
     invoke-virtual {p0}, Ljava/lang/String;->isEmpty()Z
 
     move-result v0
 
     if-nez v0, :cond_a7
 
-    .line 271
+    .line 322
     new-instance v0, Lorg/json/JSONObject;
 
     invoke-direct {v0}, Lorg/json/JSONObject;-><init>()V
 
-    .line 272
+    .line 323
     new-instance v1, Lorg/json/JSONArray;
 
     invoke-direct {v1}, Lorg/json/JSONArray;-><init>()V
 
-    .line 273
+    .line 324
     new-instance v2, Lorg/json/JSONObject;
 
     invoke-direct {v2}, Lorg/json/JSONObject;-><init>()V
 
-    .line 274
+    .line 325
     new-instance v3, Lorg/json/JSONArray;
 
     invoke-direct {v3}, Lorg/json/JSONArray;-><init>()V
 
-    .line 275
+    .line 326
     new-instance v4, Lorg/json/JSONObject;
 
     invoke-direct {v4}, Lorg/json/JSONObject;-><init>()V
@@ -1971,20 +2427,20 @@
 
     invoke-virtual {v3, p1}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
 
-    .line 276
+    .line 327
     const-string p1, "parts"
 
     invoke-virtual {v2, p1, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 277
+    .line 328
     invoke-virtual {v1, v2}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
 
-    .line 278
+    .line 329
     const-string v2, "contents"
 
     invoke-virtual {v0, v2, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 279
+    .line 330
     new-instance v1, Ljava/lang/StringBuilder;
 
     invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
@@ -2003,7 +2459,7 @@
 
     move-result-object p0
 
-    .line 280
+    .line 331
     invoke-virtual {v0}, Lorg/json/JSONObject;->toString()Ljava/lang/String;
 
     move-result-object v0
@@ -2014,19 +2470,19 @@
 
     move-result-object p0
 
-    .line 281
+    .line 332
     new-instance v0, Lorg/json/JSONObject;
 
     invoke-direct {v0, p0}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
 
-    .line 282
+    .line 333
     const-string p0, "candidates"
 
     invoke-virtual {v0, p0}, Lorg/json/JSONObject;->optJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
 
     move-result-object p0
 
-    .line 283
+    .line 334
     const-string v0, "Gemini tidak mengembalikan jawaban"
 
     if-eqz p0, :cond_a1
@@ -2037,7 +2493,7 @@
 
     if-eqz v2, :cond_a1
 
-    .line 284
+    .line 335
     const/4 v2, 0x0
 
     invoke-virtual {p0, v2}, Lorg/json/JSONArray;->getJSONObject(I)Lorg/json/JSONObject;
@@ -2050,7 +2506,7 @@
 
     move-result-object p0
 
-    .line 285
+    .line 336
     if-nez p0, :cond_74
 
     goto :goto_78
@@ -2060,7 +2516,7 @@
 
     move-result-object v1
 
-    .line 286
+    .line 337
     :goto_78
     if-eqz v1, :cond_9b
 
@@ -2070,7 +2526,7 @@
 
     if-eqz p0, :cond_9b
 
-    .line 287
+    .line 338
     invoke-virtual {v1, v2}, Lorg/json/JSONArray;->getJSONObject(I)Lorg/json/JSONObject;
 
     move-result-object p0
@@ -2081,7 +2537,7 @@
 
     move-result-object p0
 
-    .line 288
+    .line 339
     invoke-virtual {p0}, Ljava/lang/String;->trim()Ljava/lang/String;
 
     move-result-object p1
@@ -2092,10 +2548,10 @@
 
     if-nez p1, :cond_95
 
-    .line 289
+    .line 340
     return-object p0
 
-    .line 288
+    .line 339
     :cond_95
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -2103,7 +2559,7 @@
 
     throw p0
 
-    .line 286
+    .line 337
     :cond_9b
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -2111,7 +2567,7 @@
 
     throw p0
 
-    .line 283
+    .line 334
     :cond_a1
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -2119,7 +2575,7 @@
 
     throw p0
 
-    .line 270
+    .line 321
     :cond_a7
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -2138,7 +2594,7 @@
         }
     .end annotation
 
-    .line 234
+    .line 285
     const-string v0, "provider"
 
     const-string v1, "openai"
@@ -2147,7 +2603,7 @@
 
     move-result-object v0
 
-    .line 238
+    .line 289
     const-string v1, "koboillm"
 
     invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -2158,7 +2614,7 @@
 
     if-eqz v1, :cond_35
 
-    .line 239
+    .line 290
     const-string v0, "koboillmBaseUrl"
 
     const-string v1, "https://api.koboillm.com/v1"
@@ -2171,7 +2627,7 @@
 
     move-result-object v0
 
-    .line 240
+    .line 291
     const-string v1, "koboillmKey"
 
     invoke-virtual {p0, v1, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
@@ -2182,7 +2638,7 @@
 
     move-result-object v1
 
-    .line 241
+    .line 292
     const-string v3, "koboillmModel"
 
     const-string v4, "openai/gpt-4o-mini"
@@ -2197,7 +2653,7 @@
 
     goto :goto_7e
 
-    .line 242
+    .line 293
     :cond_35
     const-string v1, "custom"
 
@@ -2207,7 +2663,7 @@
 
     if-eqz v0, :cond_5c
 
-    .line 243
+    .line 294
     const-string v0, "customBaseUrl"
 
     invoke-virtual {p0, v0, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
@@ -2218,7 +2674,7 @@
 
     move-result-object v0
 
-    .line 244
+    .line 295
     const-string v1, "customKey"
 
     invoke-virtual {p0, v1, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
@@ -2229,7 +2685,7 @@
 
     move-result-object v1
 
-    .line 245
+    .line 296
     const-string v3, "customModel"
 
     invoke-virtual {p0, v3, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
@@ -2242,7 +2698,7 @@
 
     goto :goto_7e
 
-    .line 247
+    .line 298
     :cond_5c
     const-string v0, "openaiBaseUrl"
 
@@ -2256,7 +2712,7 @@
 
     move-result-object v0
 
-    .line 248
+    .line 299
     const-string v1, "openaiKey"
 
     invoke-virtual {p0, v1, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
@@ -2267,7 +2723,7 @@
 
     move-result-object v1
 
-    .line 249
+    .line 300
     const-string v3, "openaiModel"
 
     const-string v4, "gpt-4o-mini"
@@ -2280,7 +2736,7 @@
 
     move-result-object p0
 
-    .line 251
+    .line 302
     :goto_7e
     invoke-virtual {v0}, Ljava/lang/String;->isEmpty()Z
 
@@ -2300,29 +2756,29 @@
 
     if-nez v3, :cond_144
 
-    .line 252
+    .line 303
     new-instance v3, Lorg/json/JSONObject;
 
     invoke-direct {v3}, Lorg/json/JSONObject;-><init>()V
 
-    .line 253
+    .line 304
     const-string v4, "model"
 
     invoke-virtual {v3, v4, p0}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 254
+    .line 305
     const-string p0, "temperature"
 
     const-wide v4, 0x3fb999999999999aL    # 0.1
 
     invoke-virtual {v3, p0, v4, v5}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 255
+    .line 306
     new-instance p0, Lorg/json/JSONArray;
 
     invoke-direct {p0}, Lorg/json/JSONArray;-><init>()V
 
-    .line 256
+    .line 307
     new-instance v4, Lorg/json/JSONObject;
 
     invoke-direct {v4}, Lorg/json/JSONObject;-><init>()V
@@ -2345,7 +2801,7 @@
 
     invoke-virtual {p0, v4}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
 
-    .line 257
+    .line 308
     new-instance v4, Lorg/json/JSONObject;
 
     invoke-direct {v4}, Lorg/json/JSONObject;-><init>()V
@@ -2362,12 +2818,12 @@
 
     invoke-virtual {p0, p1}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
 
-    .line 258
+    .line 309
     const-string p1, "messages"
 
     invoke-virtual {v3, p1, p0}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 259
+    .line 310
     new-instance p0, Ljava/lang/StringBuilder;
 
     invoke-direct {p0}, Ljava/lang/StringBuilder;-><init>()V
@@ -2412,19 +2868,19 @@
 
     move-result-object p0
 
-    .line 260
+    .line 311
     new-instance p1, Lorg/json/JSONObject;
 
     invoke-direct {p1, p0}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
 
-    .line 261
+    .line 312
     const-string p0, "choices"
 
     invoke-virtual {p1, p0}, Lorg/json/JSONObject;->optJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
 
     move-result-object p0
 
-    .line 262
+    .line 313
     const-string p1, "AI tidak mengembalikan jawaban"
 
     if-eqz p0, :cond_13e
@@ -2435,7 +2891,7 @@
 
     if-eqz v0, :cond_13e
 
-    .line 263
+    .line 314
     const/4 v0, 0x0
 
     invoke-virtual {p0, v0}, Lorg/json/JSONArray;->getJSONObject(I)Lorg/json/JSONObject;
@@ -2448,7 +2904,7 @@
 
     move-result-object p0
 
-    .line 264
+    .line 315
     if-nez p0, :cond_129
 
     goto :goto_12d
@@ -2458,7 +2914,7 @@
 
     move-result-object v2
 
-    .line 265
+    .line 316
     :goto_12d
     invoke-virtual {v2}, Ljava/lang/String;->trim()Ljava/lang/String;
 
@@ -2470,10 +2926,10 @@
 
     if-nez p0, :cond_138
 
-    .line 266
+    .line 317
     return-object v2
 
-    .line 265
+    .line 316
     :cond_138
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -2481,7 +2937,7 @@
 
     throw p0
 
-    .line 262
+    .line 313
     :cond_13e
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -2489,7 +2945,7 @@
 
     throw p0
 
-    .line 251
+    .line 302
     :cond_144
     new-instance p0, Ljava/lang/IllegalStateException;
 
@@ -2503,7 +2959,7 @@
 .method static desimalTampil(Lorg/json/JSONObject;)I
     .registers 3
 
-    .line 528
+    .line 595
     const/4 v0, 0x2
 
     if-nez p0, :cond_5
@@ -2519,13 +2975,13 @@
 
     move-result p0
 
-    .line 529
+    .line 596
     :goto_b
     if-gtz p0, :cond_e
 
     return v0
 
-    .line 530
+    .line 597
     :cond_e
     const/16 v0, 0x8
 
@@ -2539,7 +2995,7 @@
 .method static hargaTampil(DI)Ljava/lang/String;
     .registers 6
 
-    .line 534
+    .line 601
     if-gtz p2, :cond_4
 
     const/4 p2, 0x2
@@ -2553,7 +3009,7 @@
 
     move-result p2
 
-    .line 535
+    .line 602
     :goto_a
     sget-object v0, Ljava/util/Locale;->US:Ljava/util/Locale;
 
@@ -2599,14 +3055,14 @@
 .method static hasKey(Lorg/json/JSONObject;)Z
     .registers 6
 
-    .line 153
+    .line 202
     const/4 v0, 0x0
 
     if-nez p0, :cond_4
 
     return v0
 
-    .line 154
+    .line 203
     :cond_4
     const-string v1, "provider"
 
@@ -2616,7 +3072,7 @@
 
     move-result-object v1
 
-    .line 155
+    .line 204
     const-string v2, "gemini"
 
     invoke-virtual {v2, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -2650,7 +3106,7 @@
     :cond_28
     return v0
 
-    .line 156
+    .line 205
     :cond_29
     const-string v2, "koboillm"
 
@@ -2681,7 +3137,7 @@
     :cond_42
     return v0
 
-    .line 157
+    .line 206
     :cond_43
     const-string v2, "custom"
 
@@ -2691,7 +3147,7 @@
 
     if-eqz v1, :cond_7f
 
-    .line 158
+    .line 207
     const-string v1, "customKey"
 
     invoke-virtual {p0, v1, v4}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
@@ -2708,7 +3164,7 @@
 
     if-lez v1, :cond_7d
 
-    .line 159
+    .line 208
     const-string v1, "customBaseUrl"
 
     invoke-virtual {p0, v1, v4}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
@@ -2725,7 +3181,7 @@
 
     if-lez v1, :cond_7d
 
-    .line 160
+    .line 209
     const-string v1, "customModel"
 
     invoke-virtual {p0, v1, v4}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
@@ -2749,11 +3205,11 @@
     :cond_7d
     nop
 
-    .line 158
+    .line 207
     :goto_7e
     return v0
 
-    .line 162
+    .line 211
     :cond_7f
     const-string v1, "openaiKey"
 
@@ -2780,7 +3236,7 @@
 .method static hold(Lorg/json/JSONObject;Ljava/lang/String;)Lorg/json/JSONObject;
     .registers 7
 
-    .line 435
+    .line 490
     :try_start_0
     const-string v0, "lockedAt"
 
@@ -2792,19 +3248,19 @@
 
     move-result-wide v0
 
-    .line 436
+    .line 491
     const-string v2, "status"
 
     const-string v3, "hold"
 
     invoke-virtual {p0, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 437
+    .line 492
     const-string v2, "holdReason"
 
     invoke-virtual {p0, v2, p1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 438
+    .line 493
     const-string v2, "expiresAt"
 
     const-wide/32 v3, 0x1d4c0
@@ -2813,133 +3269,133 @@
 
     invoke-virtual {p0, v2, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;J)Lorg/json/JSONObject;
 
-    .line 439
+    .line 494
     const-string v0, "orderKind"
 
     const-string v1, "BUY STOP"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 440
+    .line 495
     const-string v0, "side"
 
     const-string v1, "long"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 441
+    .line 496
     const-string v0, "grade"
 
     const-string v1, "D"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 442
+    .line 497
     const-string v0, "entryLow"
 
     const/4 v1, 0x0
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
-    .line 443
+    .line 498
     const-string v0, "entryHigh"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
-    .line 444
+    .line 499
     const-string v0, "entry"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
-    .line 445
+    .line 500
     const-string v0, "triggerPrice"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
-    .line 446
+    .line 501
     const-string v0, "stopLoss"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
-    .line 447
+    .line 502
     const-string v0, "takeProfit1"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
-    .line 448
+    .line 503
     const-string v0, "takeProfit2"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
-    .line 449
+    .line 504
     const-string v0, "takeProfit3"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
-    .line 450
+    .line 505
     const-string v0, "riskReward"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
-    .line 451
+    .line 506
     const-string v0, "source"
 
     const-string v1, "ai"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 452
+    .line 507
     const-string v0, "sourceLabel"
 
     const-string v1, "AI"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 453
+    .line 508
     const-string v0, "summaryLocked"
 
     const/4 v1, 0x1
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Z)Lorg/json/JSONObject;
 
-    .line 454
+    .line 509
     new-instance v0, Lorg/json/JSONArray;
 
     invoke-direct {v0}, Lorg/json/JSONArray;-><init>()V
 
-    .line 455
+    .line 510
     invoke-virtual {v0, p1}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
 
-    .line 456
+    .line 511
     const-string p1, "notes"
 
     invoke-virtual {p0, p1, v0}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 457
+    .line 512
     new-instance p1, Lorg/json/JSONArray;
 
     invoke-direct {p1}, Lorg/json/JSONArray;-><init>()V
 
-    .line 458
+    .line 513
     const-string v0, "Jangan merilis rencana sebelum AI menyatakan peluang asli."
 
     invoke-virtual {p1, v0}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
 
-    .line 459
+    .line 514
     const-string v0, "rules"
 
     invoke-virtual {p0, v0, p1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
     :try_end_92
     .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_92} :catch_93
 
-    .line 460
+    .line 515
     return-object p0
 
-    .line 461
+    .line 516
     :catch_93
     move-exception p1
 
-    .line 462
+    .line 517
     return-object p0
 .end method
 
@@ -2951,7 +3407,7 @@
         }
     .end annotation
 
-    .line 293
+    .line 344
     new-instance v0, Ljava/net/URL;
 
     invoke-direct {v0, p0}, Ljava/net/URL;-><init>(Ljava/lang/String;)V
@@ -2962,44 +3418,44 @@
 
     check-cast p0, Ljava/net/HttpURLConnection;
 
-    .line 294
+    .line 345
     const/16 v0, 0x2ee0
 
     invoke-virtual {p0, v0}, Ljava/net/HttpURLConnection;->setConnectTimeout(I)V
 
-    .line 295
+    .line 346
     invoke-virtual {p0, v0}, Ljava/net/HttpURLConnection;->setReadTimeout(I)V
 
-    .line 296
+    .line 347
     const-string v0, "POST"
 
     invoke-virtual {p0, v0}, Ljava/net/HttpURLConnection;->setRequestMethod(Ljava/lang/String;)V
 
-    .line 297
+    .line 348
     const/4 v0, 0x1
 
     invoke-virtual {p0, v0}, Ljava/net/HttpURLConnection;->setDoOutput(Z)V
 
-    .line 298
+    .line 349
     const-string v0, "Content-Type"
 
     const-string v1, "application/json"
 
     invoke-virtual {p0, v0, v1}, Ljava/net/HttpURLConnection;->setRequestProperty(Ljava/lang/String;Ljava/lang/String;)V
 
-    .line 299
+    .line 350
     const-string v0, "Accept"
 
     invoke-virtual {p0, v0, v1}, Ljava/net/HttpURLConnection;->setRequestProperty(Ljava/lang/String;Ljava/lang/String;)V
 
-    .line 300
+    .line 351
     if-eqz p2, :cond_2f
 
     const-string v0, "Authorization"
 
     invoke-virtual {p0, v0, p2}, Ljava/net/HttpURLConnection;->setRequestProperty(Ljava/lang/String;Ljava/lang/String;)V
 
-    .line 301
+    .line 352
     :cond_2f
     sget-object p2, Ljava/nio/charset/StandardCharsets;->UTF_8:Ljava/nio/charset/Charset;
 
@@ -3007,28 +3463,28 @@
 
     move-result-object p1
 
-    .line 302
+    .line 353
     array-length p2, p1
 
     invoke-virtual {p0, p2}, Ljava/net/HttpURLConnection;->setFixedLengthStreamingMode(I)V
 
-    .line 303
+    .line 354
     invoke-virtual {p0}, Ljava/net/HttpURLConnection;->getOutputStream()Ljava/io/OutputStream;
 
     move-result-object p2
 
-    .line 304
+    .line 355
     invoke-virtual {p2, p1}, Ljava/io/OutputStream;->write([B)V
 
-    .line 305
+    .line 356
     invoke-virtual {p2}, Ljava/io/OutputStream;->close()V
 
-    .line 306
+    .line 357
     invoke-virtual {p0}, Ljava/net/HttpURLConnection;->getResponseCode()I
 
     move-result p1
 
-    .line 307
+    .line 358
     const/16 p2, 0x190
 
     if-lt p1, p2, :cond_50
@@ -3044,58 +3500,131 @@
 
     move-result-object p2
 
-    .line 308
+    .line 359
     :goto_54
     invoke-static {p2}, Lid/analisispasar/ai/AiPlanGate;->readAll(Ljava/io/InputStream;)Ljava/lang/String;
 
     move-result-object p2
 
-    .line 309
+    .line 360
     invoke-virtual {p0}, Ljava/net/HttpURLConnection;->disconnect()V
 
-    .line 310
+    .line 361
     const/16 p0, 0xc8
 
-    if-lt p1, p0, :cond_64
+    if-lt p1, p0, :cond_65
 
     const/16 p0, 0x12c
 
-    if-ge p1, p0, :cond_64
+    if-lt p1, p0, :cond_64
 
-    .line 311
+    goto :goto_65
+
+    .line 366
+    :cond_64
     return-object p2
 
-    .line 310
-    :cond_64
-    new-instance p0, Ljava/lang/IllegalStateException;
+    .line 362
+    :cond_65
+    :goto_65
+    if-nez p2, :cond_6a
 
-    new-instance p2, Ljava/lang/StringBuilder;
+    const-string p0, ""
 
-    invoke-direct {p2}, Ljava/lang/StringBuilder;-><init>()V
+    goto :goto_76
 
-    const-string v0, "HTTP "
+    :cond_6a
+    invoke-virtual {p2}, Ljava/lang/String;->trim()Ljava/lang/String;
 
-    invoke-virtual {p2, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object p0
 
-    move-result-object p2
+    const/16 p2, 0xa
 
-    invoke-virtual {p2, p1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    const/16 v0, 0x20
+
+    invoke-virtual {p0, p2, v0}, Ljava/lang/String;->replace(CC)Ljava/lang/String;
+
+    move-result-object p0
+
+    .line 363
+    :goto_76
+    invoke-virtual {p0}, Ljava/lang/String;->length()I
+
+    move-result p2
+
+    const/16 v0, 0xb4
+
+    if-le p2, v0, :cond_83
+
+    const/4 p2, 0x0
+
+    invoke-virtual {p0, p2, v0}, Ljava/lang/String;->substring(II)Ljava/lang/String;
+
+    move-result-object p0
+
+    .line 364
+    :cond_83
+    new-instance p2, Ljava/lang/IllegalStateException;
+
+    invoke-virtual {p0}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v0
+
+    const-string v1, "HTTP "
+
+    if-eqz v0, :cond_9b
+
+    new-instance p0, Ljava/lang/StringBuilder;
+
+    invoke-direct {p0}, Ljava/lang/StringBuilder;-><init>()V
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    invoke-virtual {p0, p1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    goto :goto_b2
+
+    :cond_9b
+    new-instance v0, Ljava/lang/StringBuilder;
+
+    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
+
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
 
     move-result-object p1
 
-    invoke-virtual {p1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    const-string v0, ": "
+
+    invoke-virtual {p1, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object p1
 
-    invoke-direct {p0, p1}, Ljava/lang/IllegalStateException;-><init>(Ljava/lang/String;)V
+    invoke-virtual {p1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    throw p0
+    move-result-object p0
+
+    :goto_b2
+    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    invoke-direct {p2, p0}, Ljava/lang/IllegalStateException;-><init>(Ljava/lang/String;)V
+
+    throw p2
 .end method
 
 .method static instruksiMcpRencanaStatis()Ljava/lang/String;
     .registers 1
 
-    .line 557
+    .line 624
     invoke-static {}, Lid/analisispasar/ai/McpCoinAssist;->instruksiMcpRencanaStatis()Ljava/lang/String;
 
     move-result-object v0
@@ -3106,7 +3635,7 @@
 .method static isTrap(Lorg/json/JSONObject;)Z
     .registers 7
 
-    .line 166
+    .line 215
     const-string v0, "jebakan"
 
     const/4 v1, 0x0
@@ -3121,7 +3650,7 @@
 
     return v3
 
-    .line 167
+    .line 216
     :cond_b
     const-string v2, ""
 
@@ -3139,7 +3668,7 @@
 
     move-result-object v4
 
-    .line 168
+    .line 217
     const-string v5, "true"
 
     invoke-virtual {v5, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -3174,7 +3703,7 @@
 
     goto :goto_6c
 
-    .line 169
+    .line 218
     :cond_3c
     const-string v4, "keputusan"
 
@@ -3192,14 +3721,14 @@
 
     move-result-object p0
 
-    .line 170
+    .line 219
     invoke-virtual {p0, v0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
 
     move-result v0
 
     if-nez v0, :cond_6a
 
-    .line 171
+    .line 220
     const-string v0, "tunggu"
 
     invoke-virtual {p0, v0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
@@ -3208,7 +3737,7 @@
 
     if-nez v0, :cond_6a
 
-    .line 172
+    .line 221
     const-string v0, "tolak"
 
     invoke-virtual {p0, v0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
@@ -3217,7 +3746,7 @@
 
     if-nez v0, :cond_6a
 
-    .line 173
+    .line 222
     const-string v0, "trap"
 
     invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -3229,11 +3758,11 @@
     :cond_6a
     move v1, v3
 
-    .line 170
+    .line 219
     :cond_6b
     return v1
 
-    .line 168
+    .line 217
     :cond_6c
     :goto_6c
     return v3
@@ -3247,14 +3776,14 @@
         }
     .end annotation
 
-    .line 410
+    .line 465
     if-eqz p0, :cond_d1
 
     if-nez p1, :cond_6
 
     goto/16 :goto_d1
 
-    .line 411
+    .line 466
     :cond_6
     const-string v0, "alasan"
 
@@ -3268,7 +3797,7 @@
 
     move-result-object v0
 
-    .line 412
+    .line 467
     invoke-virtual {v0}, Ljava/lang/String;->isEmpty()Z
 
     move-result v2
@@ -3277,7 +3806,7 @@
 
     const-string v0, "Sinyal live dinilai asli setelah candle berjalan dicek."
 
-    .line 413
+    .line 468
     :cond_1a
     const-string v2, "timeframe"
 
@@ -3289,21 +3818,21 @@
 
     move-result-object v1
 
-    .line 414
+    .line 469
     const-string v2, "notes"
 
     invoke-virtual {p0, v2}, Lorg/json/JSONObject;->optJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
 
     move-result-object v3
 
-    .line 415
+    .line 470
     if-nez v3, :cond_31
 
     new-instance v3, Lorg/json/JSONArray;
 
     invoke-direct {v3}, Lorg/json/JSONArray;-><init>()V
 
-    .line 416
+    .line 471
     :cond_31
     new-instance v4, Ljava/lang/StringBuilder;
 
@@ -3325,7 +3854,7 @@
 
     invoke-virtual {v3, v4}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
 
-    .line 417
+    .line 472
     const-string v4, "candleClose"
 
     invoke-virtual {p1, v4}, Lorg/json/JSONObject;->has(Ljava/lang/String;)Z
@@ -3334,7 +3863,7 @@
 
     if-eqz v5, :cond_a9
 
-    .line 418
+    .line 473
     new-instance v5, Ljava/lang/StringBuilder;
 
     invoke-direct {v5}, Ljava/lang/StringBuilder;-><init>()V
@@ -3371,7 +3900,7 @@
 
     move-result-object v1
 
-    .line 419
+    .line 474
     const-string v5, "candleHigh"
 
     invoke-virtual {p1, v5}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;)D
@@ -3388,7 +3917,7 @@
 
     move-result-object v1
 
-    .line 420
+    .line 475
     const-string v5, "candleLow"
 
     invoke-virtual {p1, v5}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;)D
@@ -3405,7 +3934,7 @@
 
     move-result-object v1
 
-    .line 421
+    .line 476
     invoke-virtual {p1, v4}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;)D
 
     move-result-wide v4
@@ -3424,55 +3953,55 @@
 
     move-result-object p1
 
-    .line 418
+    .line 473
     invoke-virtual {v3, p1}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
 
-    .line 423
+    .line 478
     :cond_a9
     const-string p1, "Rencana statis dikunci dan tidak menyalin level live. Alasan: entry, SL, dan target harus tetap sampai pemicu, SL, TP, atau batas waktu."
 
     invoke-virtual {v3, p1}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
 
-    .line 424
+    .line 479
     invoke-virtual {p0, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 425
+    .line 480
     const-string p1, "rules"
 
     invoke-virtual {p0, p1}, Lorg/json/JSONObject;->optJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
 
     move-result-object v1
 
-    .line 426
+    .line 481
     if-nez v1, :cond_be
 
     new-instance v1, Lorg/json/JSONArray;
 
     invoke-direct {v1}, Lorg/json/JSONArray;-><init>()V
 
-    .line 427
+    .line 482
     :cond_be
     const-string v2, "Masuk hanya setelah harga menyentuh entry terkunci. Alasan: level rencana tidak mengikuti harga live."
 
     invoke-virtual {v1, v2}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
 
-    .line 428
+    .line 483
     const-string v2, "Keluar di SL, TP1, TP2, TP3, atau batas waktu. Alasan: strategi dikunci saat rencana dibuat."
 
     invoke-virtual {v1, v2}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
 
-    .line 429
+    .line 484
     invoke-virtual {p0, p1, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 430
+    .line 485
     const-string p1, "mcpNote"
 
     invoke-virtual {p0, p1, v0}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 431
+    .line 486
     return-void
 
-    .line 410
+    .line 465
     :cond_d1
     :goto_d1
     return-void
@@ -3481,7 +4010,7 @@
 .method static isiNamaKoin(Lorg/json/JSONObject;)V
     .registers 5
 
-    .line 585
+    .line 652
     const-string v0, ""
 
     const-string v1, "symbol"
@@ -3490,7 +4019,7 @@
 
     return-void
 
-    .line 587
+    .line 654
     :cond_7
     :try_start_7
     invoke-virtual {p0, v1, v0}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
@@ -3507,7 +4036,7 @@
 
     move-result-object v0
 
-    .line 588
+    .line 655
     invoke-virtual {v0}, Ljava/lang/String;->isEmpty()Z
 
     move-result v2
@@ -3516,28 +4045,60 @@
 
     const-string v0, "Koin"
 
-    .line 589
+    .line 656
     :cond_1d
     invoke-virtual {p0, v1, v0}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
     :try_end_20
     .catch Ljava/lang/Exception; {:try_start_7 .. :try_end_20} :catch_21
 
-    .line 591
+    .line 658
     goto :goto_22
 
-    .line 590
+    .line 657
     :catch_21
     move-exception p0
 
-    .line 592
+    .line 659
     :goto_22
     return-void
+.end method
+
+.method static kosongJadiStrip(Ljava/lang/String;)Ljava/lang/String;
+    .registers 3
+
+    .line 668
+    const-string v0, "-"
+
+    if-nez p0, :cond_5
+
+    return-object v0
+
+    .line 669
+    :cond_5
+    invoke-virtual {p0}, Ljava/lang/String;->trim()Ljava/lang/String;
+
+    move-result-object p0
+
+    .line 670
+    invoke-virtual {p0}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v1
+
+    if-eqz v1, :cond_10
+
+    goto :goto_11
+
+    :cond_10
+    move-object v0, p0
+
+    :goto_11
+    return-object v0
 .end method
 
 .method static loadSettings(Landroid/content/Context;)Lorg/json/JSONObject;
     .registers 3
 
-    .line 134
+    .line 183
     :try_start_0
     invoke-static {p0}, Lid/analisispasar/ai/MarketMonitorStore;->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
 
@@ -3551,7 +4112,7 @@
 
     move-result-object p0
 
-    .line 135
+    .line 184
     if-eqz p0, :cond_1f
 
     invoke-virtual {p0}, Ljava/lang/String;->trim()Ljava/lang/String;
@@ -3566,7 +4127,7 @@
 
     goto :goto_1f
 
-    .line 136
+    .line 185
     :cond_19
     new-instance v0, Lorg/json/JSONObject;
 
@@ -3574,7 +4135,7 @@
 
     return-object v0
 
-    .line 135
+    .line 184
     :cond_1f
     :goto_1f
     new-instance p0, Lorg/json/JSONObject;
@@ -3585,11 +4146,11 @@
 
     return-object p0
 
-    .line 137
+    .line 186
     :catch_25
     move-exception p0
 
-    .line 138
+    .line 187
     new-instance p0, Lorg/json/JSONObject;
 
     invoke-direct {p0}, Lorg/json/JSONObject;-><init>()V
@@ -3600,7 +4161,7 @@
 .method static maxStopPct(Ljava/lang/String;)D
     .registers 3
 
-    .line 573
+    .line 640
     const-string v0, "scalping"
 
     invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -3613,7 +4174,7 @@
 
     return-wide v0
 
-    .line 574
+    .line 641
     :cond_b
     const-string v0, "swing"
 
@@ -3627,7 +4188,7 @@
 
     return-wide v0
 
-    .line 575
+    .line 642
     :cond_16
     const-wide/high16 v0, 0x4014000000000000L    # 5.0
 
@@ -3637,7 +4198,7 @@
 .method static maxTargetPct(Ljava/lang/String;)D
     .registers 3
 
-    .line 579
+    .line 646
     const-string v0, "scalping"
 
     invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -3650,7 +4211,7 @@
 
     return-wide v0
 
-    .line 580
+    .line 647
     :cond_b
     const-string v0, "swing"
 
@@ -3664,7 +4225,7 @@
 
     return-wide v0
 
-    .line 581
+    .line 648
     :cond_16
     const-wide/high16 v0, 0x4030000000000000L    # 16.0
 
@@ -3674,12 +4235,12 @@
 .method static mcpLine(Lorg/json/JSONObject;)Ljava/lang/String;
     .registers 3
 
-    .line 595
+    .line 662
     invoke-static {p0}, Lid/analisispasar/ai/McpCoinAssist;->noteOf(Lorg/json/JSONObject;)Ljava/lang/String;
 
     move-result-object p0
 
-    .line 596
+    .line 663
     invoke-virtual {p0}, Ljava/lang/String;->isEmpty()Z
 
     move-result v0
@@ -3690,7 +4251,7 @@
 
     return-object p0
 
-    .line 597
+    .line 664
     :cond_d
     new-instance v0, Ljava/lang/StringBuilder;
 
@@ -3722,7 +4283,7 @@
 .method static minStopAtr(Ljava/lang/String;)D
     .registers 3
 
-    .line 567
+    .line 634
     const-string v0, "scalping"
 
     invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -3735,7 +4296,7 @@
 
     return-wide v0
 
-    .line 568
+    .line 635
     :cond_e
     const-string v0, "swing"
 
@@ -3749,7 +4310,7 @@
 
     return-wide v0
 
-    .line 569
+    .line 636
     :cond_19
     const-wide/high16 v0, 0x3ff8000000000000L    # 1.5
 
@@ -3759,7 +4320,7 @@
 .method static minStopPct(Ljava/lang/String;)D
     .registers 3
 
-    .line 561
+    .line 628
     const-string v0, "scalping"
 
     invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -3772,7 +4333,7 @@
 
     return-wide v0
 
-    .line 562
+    .line 629
     :cond_e
     const-string v0, "swing"
 
@@ -3786,7 +4347,7 @@
 
     return-wide v0
 
-    .line 563
+    .line 630
     :cond_1c
     const-wide v0, 0x3feccccccccccccdL    # 0.9
 
@@ -3796,7 +4357,7 @@
 .method static notificationsEnabled(Landroid/content/Context;)Z
     .registers 5
 
-    .line 144
+    .line 193
     const-string v0, "{}"
 
     const/4 v1, 0x0
@@ -3812,7 +4373,7 @@
 
     move-result-object p0
 
-    .line 145
+    .line 194
     new-instance v2, Lorg/json/JSONObject;
 
     if-eqz p0, :cond_1d
@@ -3836,7 +4397,7 @@
     :goto_1d
     invoke-direct {v2, v0}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
 
-    .line 146
+    .line 195
     const-string p0, "enabled"
 
     invoke-virtual {v2, p0, v1}, Lorg/json/JSONObject;->optBoolean(Ljava/lang/String;Z)Z
@@ -3847,424 +4408,540 @@
 
     return p0
 
-    .line 147
+    .line 196
     :catch_27
     move-exception p0
 
-    .line 148
+    .line 197
     return v1
 .end method
 
 .method static notifyReleased(Landroid/content/Context;Lorg/json/JSONObject;)V
-    .registers 21
+    .registers 26
 
-    .line 468
+    .line 523
     move-object/from16 v0, p0
 
     move-object/from16 v1, p1
 
-    const-string v2, ""
+    const-string v2, "intraday"
 
-    :try_start_6
-    new-instance v3, Ljava/lang/StringBuilder;
+    const-string v3, "method"
 
-    invoke-direct {v3}, Ljava/lang/StringBuilder;-><init>()V
+    const-string v4, "marketType"
 
-    const-string v4, "key"
+    const-string v5, "exchange"
 
-    invoke-virtual {v1, v4}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
+    const-string v6, "assetId"
 
-    move-result-object v4
+    const-string v7, ":"
 
-    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    const-string v8, "|"
 
-    move-result-object v3
+    const-string v9, ""
 
-    const-string v4, ":"
+    :try_start_14
+    const-string v10, "key"
 
-    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v1, v10}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
 
-    move-result-object v3
+    move-result-object v10
 
-    const-string v4, "lockedAt"
+    .line 524
+    const-string v11, "lockedAt"
 
-    invoke-virtual {v1, v4}, Lorg/json/JSONObject;->optLong(Ljava/lang/String;)J
+    invoke-virtual {v1, v11}, Lorg/json/JSONObject;->optLong(Ljava/lang/String;)J
 
-    move-result-wide v4
+    move-result-wide v11
 
-    invoke-virtual {v3, v4, v5}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
+    .line 525
+    new-instance v13, Ljava/lang/StringBuilder;
 
-    move-result-object v3
+    invoke-direct {v13}, Ljava/lang/StringBuilder;-><init>()V
 
-    const-string v4, ":rilis"
-
-    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v3
-
-    invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v3
-
-    .line 469
-    invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
-
-    move-result-wide v4
-
-    invoke-static {v0, v3, v4, v5}, Lid/analisispasar/ai/AlertDedupe;->claim(Landroid/content/Context;Ljava/lang/String;J)Z
-
-    move-result v4
-
-    if-nez v4, :cond_3a
-
-    return-void
-
-    .line 470
-    :cond_3a
-    invoke-static/range {p1 .. p1}, Lid/analisispasar/ai/AiPlanGate;->isiNamaKoin(Lorg/json/JSONObject;)V
-
-    .line 471
-    const-string v4, "symbol"
-
-    invoke-virtual {v1, v4, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-
-    move-result-object v6
-
-    .line 472
-    const-string v4, "method"
-
-    const-string v5, "intraday"
-
-    invoke-virtual {v1, v4, v5}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    invoke-virtual {v13, v10}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object v13
 
-    .line 473
-    const-string v4, "short"
+    invoke-virtual {v13, v7}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    const-string v5, "side"
+    move-result-object v13
 
-    invoke-virtual {v1, v5}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
+    invoke-virtual {v13, v11, v12}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
 
-    move-result-object v5
+    move-result-object v13
 
-    invoke-virtual {v4, v5}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    const-string v14, ":rilis"
 
-    move-result v4
+    invoke-virtual {v13, v14}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    if-eqz v4, :cond_5c
+    move-result-object v13
 
-    const-string v4, "SELL"
+    invoke-virtual {v13}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
-    goto :goto_5e
+    move-result-object v13
 
-    :cond_5c
-    const-string v4, "BUY"
+    .line 526
+    new-instance v14, Ljava/lang/StringBuilder;
 
-    :goto_5e
-    move-object v10, v4
+    invoke-direct {v14}, Ljava/lang/StringBuilder;-><init>()V
 
-    .line 474
-    const-string v4, "aktif"
+    invoke-virtual {v1, v6, v9}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
-    invoke-static {v6, v13, v4, v10}, Lid/analisispasar/ai/NotificationCopy;->statisMethodTitle(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v15
 
-    move-result-object v4
+    invoke-static {v15}, Lid/analisispasar/ai/AiPlanGate;->kosongJadiStrip(Ljava/lang/String;)Ljava/lang/String;
 
-    .line 475
-    invoke-static/range {p1 .. p1}, Lid/analisispasar/ai/AiPlanGate;->desimalTampil(Lorg/json/JSONObject;)I
+    move-result-object v15
 
-    move-result v5
-
-    .line 476
-    new-instance v7, Ljava/lang/StringBuilder;
-
-    invoke-direct {v7}, Ljava/lang/StringBuilder;-><init>()V
-
-    const-string v8, "Entry "
-
-    invoke-virtual {v7, v8}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v7
-
-    const-string v8, "entry"
-
-    invoke-virtual {v1, v8}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;)D
-
-    move-result-wide v8
-
-    invoke-static {v8, v9, v5}, Lid/analisispasar/ai/AiPlanGate;->hargaTampil(DI)Ljava/lang/String;
-
-    move-result-object v8
-
-    invoke-virtual {v7, v8}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v7
-
-    const-string v8, " \u00b7 SL "
-
-    invoke-virtual {v7, v8}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v7
-
-    const-string v8, "stopLoss"
-
-    .line 477
-    invoke-virtual {v1, v8}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;)D
-
-    move-result-wide v8
-
-    invoke-static {v8, v9, v5}, Lid/analisispasar/ai/AiPlanGate;->hargaTampil(DI)Ljava/lang/String;
-
-    move-result-object v8
-
-    invoke-virtual {v7, v8}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v7
-
-    const-string v8, " \u00b7 TP1 "
-
-    invoke-virtual {v7, v8}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v7
-
-    const-string v8, "takeProfit1"
-
-    .line 478
-    invoke-virtual {v1, v8}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;)D
-
-    move-result-wide v8
-
-    invoke-static {v8, v9, v5}, Lid/analisispasar/ai/AiPlanGate;->hargaTampil(DI)Ljava/lang/String;
-
-    move-result-object v5
-
-    invoke-virtual {v7, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v5
-
-    invoke-virtual {v5}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    invoke-virtual {v14, v15}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object v14
 
-    .line 479
-    const-string v5, "notification"
+    invoke-virtual {v14, v8}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    invoke-virtual {v0, v5}, Landroid/content/Context;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
+    move-result-object v14
 
-    move-result-object v5
+    .line 527
+    invoke-virtual {v1, v5, v9}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
-    move-object v15, v5
+    move-result-object v15
 
-    check-cast v15, Landroid/app/NotificationManager;
+    invoke-static {v15}, Lid/analisispasar/ai/AiPlanGate;->kosongJadiStrip(Ljava/lang/String;)Ljava/lang/String;
 
-    .line 480
-    if-nez v15, :cond_ba
+    move-result-object v15
 
-    return-void
+    invoke-virtual {v14, v15}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    .line 481
-    :cond_ba
-    sget v5, Landroid/os/Build$VERSION;->SDK_INT:I
-    :try_end_bc
-    .catch Ljava/lang/Exception; {:try_start_6 .. :try_end_bc} :catch_153
+    move-result-object v14
 
-    const-string v11, "market_signals_v3"
+    invoke-virtual {v14, v8}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    const/16 v12, 0x1a
+    move-result-object v14
 
-    if-lt v5, v12, :cond_cd
+    .line 528
+    invoke-virtual {v1, v4, v9}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
-    .line 482
-    :try_start_c2
-    new-instance v5, Landroid/app/NotificationChannel;
+    move-result-object v15
 
-    const-string v7, "Sinyal Trading"
+    invoke-static {v15}, Lid/analisispasar/ai/AiPlanGate;->kosongJadiStrip(Ljava/lang/String;)Ljava/lang/String;
 
-    const/4 v8, 0x4
+    move-result-object v15
 
-    invoke-direct {v5, v11, v7, v8}, Landroid/app/NotificationChannel;-><init>(Ljava/lang/String;Ljava/lang/CharSequence;I)V
+    invoke-virtual {v14, v15}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    .line 484
-    invoke-virtual {v15, v5}, Landroid/app/NotificationManager;->createNotificationChannel(Landroid/app/NotificationChannel;)V
+    move-result-object v14
 
-    .line 486
-    :cond_cd
-    new-instance v9, Landroid/content/Intent;
+    invoke-virtual {v14, v8}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    const-class v5, Lid/analisispasar/ai/MainActivity;
+    move-result-object v14
 
-    invoke-direct {v9, v0, v5}, Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
+    .line 529
+    invoke-virtual {v1, v3, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
-    .line 487
-    const/high16 v5, 0x14000000
+    move-result-object v15
 
-    invoke-virtual {v9, v5}, Landroid/content/Intent;->setFlags(I)Landroid/content/Intent;
+    invoke-static {v15}, Lid/analisispasar/ai/AiPlanGate;->kosongJadiStrip(Ljava/lang/String;)Ljava/lang/String;
 
-    .line 488
-    const-string v5, "assetId"
+    move-result-object v15
 
-    .line 489
-    invoke-virtual {v1, v5, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    invoke-virtual {v14, v15}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    move-result-object v5
+    move-result-object v14
 
-    const-string v7, "exchange"
-
-    .line 491
-    invoke-virtual {v1, v7, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-
-    move-result-object v7
-
-    const-string v8, "marketType"
-
-    .line 492
-    invoke-virtual {v1, v8, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    invoke-virtual {v14, v8}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object v8
 
-    const-string v12, "timeframe"
+    invoke-virtual {v8, v10}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    .line 493
-    invoke-virtual {v1, v12, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v8
 
-    move-result-object v1
+    invoke-virtual {v8, v7}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    .line 495
+    move-result-object v7
+
+    invoke-virtual {v7, v11, v12}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
+
+    move-result-object v7
+
+    const-string v8, "|rilis"
+
+    invoke-virtual {v7, v8}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v7
+
+    invoke-virtual {v7}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v7
+
+    .line 532
     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
 
-    move-result-wide v17
+    move-result-wide v10
 
-    .line 488
-    move-object v2, v9
+    .line 533
+    invoke-static {v0, v7, v10, v11}, Lid/analisispasar/ai/AlertDedupe;->claim(Landroid/content/Context;Ljava/lang/String;J)Z
 
-    move-object v9, v1
+    move-result v7
 
-    move-object v1, v11
+    if-nez v7, :cond_a1
 
-    move-object/from16 v16, v15
+    return-void
 
-    const/16 v15, 0x1a
+    .line 534
+    :cond_a1
+    invoke-static {v0, v13, v10, v11}, Lid/analisispasar/ai/AlertDedupe;->claim(Landroid/content/Context;Ljava/lang/String;J)Z
 
-    move-wide/from16 v11, v17
+    .line 535
+    invoke-static/range {p1 .. p1}, Lid/analisispasar/ai/AiPlanGate;->isiNamaKoin(Lorg/json/JSONObject;)V
 
-    invoke-static/range {v5 .. v13}, Lid/analisispasar/ai/NotificationTarget;->statisExtras(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;)Ljava/util/Map;
+    .line 536
+    const-string v7, "symbol"
 
-    move-result-object v5
+    invoke-virtual {v1, v7, v9}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
-    invoke-static {v2, v5}, Lid/analisispasar/ai/NotificationTarget;->apply(Landroid/content/Intent;Ljava/util/Map;)V
+    move-result-object v15
 
-    .line 497
-    nop
-
-    .line 498
-    nop
-
-    .line 499
-    nop
-
-    .line 500
-    invoke-static {v3}, Lid/analisispasar/ai/AlertDedupe;->notificationId(Ljava/lang/String;)I
-
-    move-result v5
-
-    .line 499
-    const/high16 v6, 0xc000000
-
-    invoke-static {v0, v5, v2, v6}, Landroid/app/PendingIntent;->getActivity(Landroid/content/Context;ILandroid/content/Intent;I)Landroid/app/PendingIntent;
+    .line 537
+    invoke-virtual {v1, v3, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v2
 
-    .line 501
-    sget v5, Landroid/os/Build$VERSION;->SDK_INT:I
+    .line 538
+    const-string v3, "short"
 
-    if-lt v5, v15, :cond_11c
+    const-string v7, "side"
 
-    .line 502
-    new-instance v5, Landroid/app/Notification$Builder;
+    invoke-virtual {v1, v7}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
 
-    invoke-direct {v5, v0, v1}, Landroid/app/Notification$Builder;-><init>(Landroid/content/Context;Ljava/lang/String;)V
+    move-result-object v7
 
-    goto :goto_121
+    invoke-virtual {v3, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
-    .line 503
-    :cond_11c
-    new-instance v5, Landroid/app/Notification$Builder;
+    move-result v3
 
-    invoke-direct {v5, v0}, Landroid/app/Notification$Builder;-><init>(Landroid/content/Context;)V
+    if-eqz v3, :cond_c2
 
-    .line 504
-    :goto_121
+    const-string v3, "SELL"
+
+    goto :goto_c4
+
+    :cond_c2
+    const-string v3, "BUY"
+
+    .line 539
+    :goto_c4
+    const-string v7, "aktif"
+
+    invoke-static {v15, v2, v7, v3}, Lid/analisispasar/ai/NotificationCopy;->statisMethodTitle(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v7
+
+    .line 540
+    invoke-static/range {p1 .. p1}, Lid/analisispasar/ai/AiPlanGate;->desimalTampil(Lorg/json/JSONObject;)I
+
+    move-result v8
+
+    .line 541
+    new-instance v10, Ljava/lang/StringBuilder;
+
+    invoke-direct {v10}, Ljava/lang/StringBuilder;-><init>()V
+
+    const-string v11, "Entry "
+
+    invoke-virtual {v10, v11}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v10
+
+    const-string v11, "entry"
+
+    invoke-virtual {v1, v11}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;)D
+
+    move-result-wide v11
+
+    invoke-static {v11, v12, v8}, Lid/analisispasar/ai/AiPlanGate;->hargaTampil(DI)Ljava/lang/String;
+
+    move-result-object v11
+
+    invoke-virtual {v10, v11}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v10
+
+    const-string v11, " \u00b7 SL "
+
+    invoke-virtual {v10, v11}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v10
+
+    const-string v11, "stopLoss"
+
+    .line 542
+    invoke-virtual {v1, v11}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;)D
+
+    move-result-wide v11
+
+    invoke-static {v11, v12, v8}, Lid/analisispasar/ai/AiPlanGate;->hargaTampil(DI)Ljava/lang/String;
+
+    move-result-object v11
+
+    invoke-virtual {v10, v11}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v10
+
+    const-string v11, " \u00b7 TP1 "
+
+    invoke-virtual {v10, v11}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v10
+
+    const-string v11, "takeProfit1"
+
+    .line 543
+    invoke-virtual {v1, v11}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;)D
+
+    move-result-wide v11
+
+    invoke-static {v11, v12, v8}, Lid/analisispasar/ai/AiPlanGate;->hargaTampil(DI)Ljava/lang/String;
+
+    move-result-object v8
+
+    invoke-virtual {v10, v8}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v8
+
+    invoke-virtual {v8}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v8
+
+    .line 544
+    const-string v10, "notification"
+
+    invoke-virtual {v0, v10}, Landroid/content/Context;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
+
+    move-result-object v10
+
+    check-cast v10, Landroid/app/NotificationManager;
+
+    .line 545
+    if-nez v10, :cond_11e
+
+    return-void
+
+    .line 546
+    :cond_11e
+    sget v11, Landroid/os/Build$VERSION;->SDK_INT:I
+    :try_end_120
+    .catch Ljava/lang/Exception; {:try_start_14 .. :try_end_120} :catch_1be
+
+    const/16 v12, 0x1a
+
+    const-string v14, "market_signals_v3"
+
+    if-lt v11, v12, :cond_134
+
+    .line 547
+    :try_start_126
+    new-instance v11, Landroid/app/NotificationChannel;
+
+    const-string v12, "Sinyal Trading"
+
+    move-object/from16 v23, v8
+
+    const/4 v8, 0x4
+
+    invoke-direct {v11, v14, v12, v8}, Landroid/app/NotificationChannel;-><init>(Ljava/lang/String;Ljava/lang/CharSequence;I)V
+
+    .line 549
+    invoke-virtual {v10, v11}, Landroid/app/NotificationManager;->createNotificationChannel(Landroid/app/NotificationChannel;)V
+
+    goto :goto_136
+
+    .line 546
+    :cond_134
+    move-object/from16 v23, v8
+
+    .line 551
+    :goto_136
+    new-instance v8, Landroid/content/Intent;
+
+    const-class v11, Lid/analisispasar/ai/MainActivity;
+
+    invoke-direct {v8, v0, v11}, Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
+
+    .line 552
+    const/high16 v11, 0x14000000
+
+    invoke-virtual {v8, v11}, Landroid/content/Intent;->setFlags(I)Landroid/content/Intent;
+
+    .line 553
+    nop
+
+    .line 554
+    invoke-virtual {v1, v6, v9}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v6
+
+    .line 556
+    invoke-virtual {v1, v5, v9}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v16
+
+    .line 557
+    invoke-virtual {v1, v4, v9}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v17
+
+    const-string v4, "timeframe"
+
+    .line 558
+    invoke-virtual {v1, v4, v9}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v18
+
+    .line 560
+    invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+
+    move-result-wide v20
+
+    .line 553
+    move-object v1, v14
+
+    move-object v14, v6
+
+    move-object/from16 v19, v3
+
+    move-object/from16 v22, v2
+
+    invoke-static/range {v14 .. v22}, Lid/analisispasar/ai/NotificationTarget;->statisExtras(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;)Ljava/util/Map;
+
+    move-result-object v2
+
+    invoke-static {v8, v2}, Lid/analisispasar/ai/NotificationTarget;->apply(Landroid/content/Intent;Ljava/util/Map;)V
+
+    .line 562
+    nop
+
+    .line 563
+    nop
+
+    .line 564
+    nop
+
+    .line 565
+    invoke-static {v13}, Lid/analisispasar/ai/AlertDedupe;->notificationId(Ljava/lang/String;)I
+
+    move-result v2
+
+    .line 564
+    const/high16 v3, 0xc000000
+
+    invoke-static {v0, v2, v8, v3}, Landroid/app/PendingIntent;->getActivity(Landroid/content/Context;ILandroid/content/Intent;I)Landroid/app/PendingIntent;
+
+    move-result-object v2
+
+    .line 566
+    new-instance v3, Landroidx/core/app/NotificationCompat$Builder;
+
+    invoke-direct {v3, v0, v1}, Landroidx/core/app/NotificationCompat$Builder;-><init>(Landroid/content/Context;Ljava/lang/String;)V
+
+    .line 567
     const v0, 0x1080079
 
-    invoke-virtual {v5, v0}, Landroid/app/Notification$Builder;->setSmallIcon(I)Landroid/app/Notification$Builder;
+    invoke-virtual {v3, v0}, Landroidx/core/app/NotificationCompat$Builder;->setSmallIcon(I)Landroidx/core/app/NotificationCompat$Builder;
 
     move-result-object v0
 
-    .line 505
-    invoke-virtual {v0, v4}, Landroid/app/Notification$Builder;->setContentTitle(Ljava/lang/CharSequence;)Landroid/app/Notification$Builder;
+    .line 568
+    invoke-virtual {v0, v7}, Landroidx/core/app/NotificationCompat$Builder;->setContentTitle(Ljava/lang/CharSequence;)Landroidx/core/app/NotificationCompat$Builder;
 
     move-result-object v0
 
-    .line 506
-    invoke-virtual {v0, v14}, Landroid/app/Notification$Builder;->setContentText(Ljava/lang/CharSequence;)Landroid/app/Notification$Builder;
+    .line 569
+    move-object/from16 v1, v23
+
+    invoke-virtual {v0, v1}, Landroidx/core/app/NotificationCompat$Builder;->setContentText(Ljava/lang/CharSequence;)Landroidx/core/app/NotificationCompat$Builder;
 
     move-result-object v0
 
-    new-instance v1, Landroid/app/Notification$BigTextStyle;
+    new-instance v3, Landroidx/core/app/NotificationCompat$BigTextStyle;
 
-    invoke-direct {v1}, Landroid/app/Notification$BigTextStyle;-><init>()V
+    invoke-direct {v3}, Landroidx/core/app/NotificationCompat$BigTextStyle;-><init>()V
 
-    .line 507
-    invoke-virtual {v1, v14}, Landroid/app/Notification$BigTextStyle;->bigText(Ljava/lang/CharSequence;)Landroid/app/Notification$BigTextStyle;
+    .line 570
+    invoke-virtual {v3, v1}, Landroidx/core/app/NotificationCompat$BigTextStyle;->bigText(Ljava/lang/CharSequence;)Landroidx/core/app/NotificationCompat$BigTextStyle;
 
     move-result-object v1
 
-    invoke-virtual {v0, v1}, Landroid/app/Notification$Builder;->setStyle(Landroid/app/Notification$Style;)Landroid/app/Notification$Builder;
+    invoke-virtual {v0, v1}, Landroidx/core/app/NotificationCompat$Builder;->setStyle(Landroidx/core/app/NotificationCompat$Style;)Landroidx/core/app/NotificationCompat$Builder;
 
     move-result-object v0
 
-    .line 508
+    .line 571
     const/4 v1, 0x1
 
-    invoke-virtual {v0, v1}, Landroid/app/Notification$Builder;->setAutoCancel(Z)Landroid/app/Notification$Builder;
+    invoke-virtual {v0, v1}, Landroidx/core/app/NotificationCompat$Builder;->setPriority(I)Landroidx/core/app/NotificationCompat$Builder;
 
     move-result-object v0
 
-    .line 509
-    invoke-virtual {v0, v2}, Landroid/app/Notification$Builder;->setContentIntent(Landroid/app/PendingIntent;)Landroid/app/Notification$Builder;
+    const-string v3, "alarm"
 
-    .line 510
-    invoke-static {v3}, Lid/analisispasar/ai/AlertDedupe;->notificationId(Ljava/lang/String;)I
+    .line 572
+    invoke-virtual {v0, v3}, Landroidx/core/app/NotificationCompat$Builder;->setCategory(Ljava/lang/String;)Landroidx/core/app/NotificationCompat$Builder;
 
-    move-result v0
+    move-result-object v0
 
-    invoke-virtual {v5}, Landroid/app/Notification$Builder;->build()Landroid/app/Notification;
+    .line 573
+    invoke-virtual {v0, v1}, Landroidx/core/app/NotificationCompat$Builder;->setVisibility(I)Landroidx/core/app/NotificationCompat$Builder;
 
-    move-result-object v1
+    move-result-object v0
 
-    move-object/from16 v5, v16
+    .line 574
+    const/4 v3, -0x1
 
-    invoke-virtual {v5, v0, v1}, Landroid/app/NotificationManager;->notify(ILandroid/app/Notification;)V
-    :try_end_152
-    .catch Ljava/lang/Exception; {:try_start_c2 .. :try_end_152} :catch_153
+    invoke-virtual {v0, v3}, Landroidx/core/app/NotificationCompat$Builder;->setDefaults(I)Landroidx/core/app/NotificationCompat$Builder;
 
-    .line 512
-    goto :goto_154
+    move-result-object v0
 
-    .line 511
-    :catch_153
+    .line 575
+    invoke-virtual {v0, v1}, Landroidx/core/app/NotificationCompat$Builder;->setAutoCancel(Z)Landroidx/core/app/NotificationCompat$Builder;
+
+    move-result-object v0
+
+    .line 576
+    invoke-virtual {v0, v2}, Landroidx/core/app/NotificationCompat$Builder;->setContentIntent(Landroid/app/PendingIntent;)Landroidx/core/app/NotificationCompat$Builder;
+
+    move-result-object v0
+
+    .line 577
+    invoke-static {v13}, Lid/analisispasar/ai/AlertDedupe;->notificationId(Ljava/lang/String;)I
+
+    move-result v1
+
+    invoke-virtual {v0}, Landroidx/core/app/NotificationCompat$Builder;->build()Landroid/app/Notification;
+
+    move-result-object v0
+
+    invoke-virtual {v10, v1, v0}, Landroid/app/NotificationManager;->notify(ILandroid/app/Notification;)V
+    :try_end_1bd
+    .catch Ljava/lang/Exception; {:try_start_126 .. :try_end_1bd} :catch_1be
+
+    .line 579
+    goto :goto_1bf
+
+    .line 578
+    :catch_1be
     move-exception v0
 
-    .line 513
-    :goto_154
+    .line 580
+    :goto_1bf
     return-void
 .end method
 
 .method static number(Lorg/json/JSONObject;Ljava/lang/String;D)D
     .registers 6
 
-    .line 516
+    .line 583
     if-eqz p0, :cond_23
 
     invoke-virtual {p0, p1}, Lorg/json/JSONObject;->has(Ljava/lang/String;)Z
@@ -4281,7 +4958,7 @@
 
     goto :goto_23
 
-    .line 517
+    .line 584
     :cond_f
     const-wide/high16 v0, 0x7ff8000000000000L    # Double.NaN
 
@@ -4289,7 +4966,7 @@
 
     move-result-wide p0
 
-    .line 518
+    .line 585
     invoke-static {p0, p1}, Ljava/lang/Double;->isFinite(D)Z
 
     move-result v0
@@ -4307,7 +4984,7 @@
     :cond_22
     return-wide p2
 
-    .line 516
+    .line 583
     :cond_23
     :goto_23
     return-wide p2
@@ -4316,14 +4993,14 @@
 .method static parseVerdict(Ljava/lang/String;)Lorg/json/JSONObject;
     .registers 5
 
-    .line 325
+    .line 380
     const/4 v0, 0x0
 
     if-nez p0, :cond_4
 
     return-object v0
 
-    .line 326
+    .line 381
     :cond_4
     const-string v1, "```json"
 
@@ -4343,28 +5020,28 @@
 
     move-result-object p0
 
-    .line 327
+    .line 382
     const/16 v1, 0x7b
 
     invoke-virtual {p0, v1}, Ljava/lang/String;->indexOf(I)I
 
     move-result v1
 
-    .line 328
+    .line 383
     const/16 v2, 0x7d
 
     invoke-virtual {p0, v2}, Ljava/lang/String;->lastIndexOf(I)I
 
     move-result v2
 
-    .line 329
+    .line 384
     if-ltz v1, :cond_35
 
     if-gt v2, v1, :cond_27
 
     goto :goto_35
 
-    .line 331
+    .line 386
     :cond_27
     :try_start_27
     new-instance v3, Lorg/json/JSONObject;
@@ -4381,14 +5058,14 @@
 
     return-object v3
 
-    .line 332
+    .line 387
     :catch_33
     move-exception p0
 
-    .line 333
+    .line 388
     return-object v0
 
-    .line 329
+    .line 384
     :cond_35
     :goto_35
     return-object v0
@@ -4402,25 +5079,25 @@
         }
     .end annotation
 
-    .line 315
+    .line 370
     if-nez p0, :cond_5
 
     const-string p0, ""
 
     return-object p0
 
-    .line 316
+    .line 371
     :cond_5
     new-instance v0, Ljava/io/ByteArrayOutputStream;
 
     invoke-direct {v0}, Ljava/io/ByteArrayOutputStream;-><init>()V
 
-    .line 317
+    .line 372
     const/16 v1, 0x1000
 
     new-array v1, v1, [B
 
-    .line 319
+    .line 374
     :goto_e
     invoke-virtual {p0, v1}, Ljava/io/InputStream;->read([B)I
 
@@ -4434,11 +5111,11 @@
 
     goto :goto_e
 
-    .line 320
+    .line 375
     :cond_19
     invoke-virtual {p0}, Ljava/io/InputStream;->close()V
 
-    .line 321
+    .line 376
     new-instance p0, Ljava/lang/String;
 
     invoke-virtual {v0}, Ljava/io/ByteArrayOutputStream;->toByteArray()[B
@@ -4465,7 +5142,7 @@
         }
     .end annotation
 
-    .line 53
+    .line 54
     const-string v0, "status"
 
     if-nez p0, :cond_6
@@ -4474,7 +5151,7 @@
 
     return-object p0
 
-    .line 55
+    .line 56
     :cond_6
     :try_start_6
     const-string v1, "hold"
@@ -4491,59 +5168,59 @@
 
     if-eqz v1, :cond_3d
 
-    .line 56
+    .line 57
     const-string v1, "waiting"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 57
+    .line 58
     const-string v0, "entry"
 
     const/4 v1, 0x0
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
-    .line 58
+    .line 59
     const-string v0, "stopLoss"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
-    .line 59
+    .line 60
     const-string v0, "takeProfit1"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
-    .line 60
+    .line 61
     const-string v0, "takeProfit2"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
-    .line 61
+    .line 62
     const-string v0, "takeProfit3"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
-    .line 62
+    .line 63
     const-string v0, "entryLow"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
-    .line 63
+    .line 64
     const-string v0, "entryHigh"
 
     invoke-virtual {p0, v0, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
     :try_end_3d
     .catch Ljava/lang/Exception; {:try_start_6 .. :try_end_3d} :catch_3e
 
-    .line 66
+    .line 67
     :cond_3d
     goto :goto_3f
 
-    .line 65
+    .line 66
     :catch_3e
     move-exception v0
 
-    .line 67
+    .line 68
     :goto_3f
     invoke-static {p0, p1}, Lid/analisispasar/ai/AiPlanGate;->applyRenewed(Lorg/json/JSONObject;Ljava/util/List;)Lorg/json/JSONObject;
 
@@ -4555,14 +5232,14 @@
 .method public static saveSettings(Landroid/content/Context;Ljava/lang/String;)Z
     .registers 4
 
-    .line 42
+    .line 43
     const/4 v0, 0x0
 
     if-nez p0, :cond_4
 
     return v0
 
-    .line 44
+    .line 45
     :cond_4
     :try_start_4
     invoke-static {p0}, Lid/analisispasar/ai/MarketMonitorStore;->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
@@ -4573,7 +5250,7 @@
 
     move-result-object p0
 
-    .line 45
+    .line 46
     const-string v1, "aiSettings"
 
     if-nez p1, :cond_12
@@ -4583,7 +5260,7 @@
     :cond_12
     invoke-interface {p0, v1, p1}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
 
-    .line 46
+    .line 47
     invoke-interface {p0}, Landroid/content/SharedPreferences$Editor;->commit()Z
 
     move-result p0
@@ -4592,31 +5269,31 @@
 
     return p0
 
-    .line 47
+    .line 48
     :catch_1a
     move-exception p0
 
-    .line 48
+    .line 49
     return v0
 .end method
 
 .method static trimSlash(Ljava/lang/String;)Ljava/lang/String;
     .registers 3
 
-    .line 601
+    .line 674
     if-nez p0, :cond_5
 
     const-string p0, ""
 
     return-object p0
 
-    .line 602
+    .line 675
     :cond_5
     invoke-virtual {p0}, Ljava/lang/String;->trim()Ljava/lang/String;
 
     move-result-object p0
 
-    .line 603
+    .line 676
     :goto_9
     const-string v0, "/"
 
@@ -4640,7 +5317,7 @@
 
     goto :goto_9
 
-    .line 604
+    .line 677
     :cond_1d
     return-object p0
 .end method
@@ -4648,19 +5325,19 @@
 .method public static unbind()V
     .registers 1
 
-    .line 38
+    .line 39
     sget-object v0, Lid/analisispasar/ai/AiPlanGate;->BOUND:Ljava/lang/ThreadLocal;
 
     invoke-virtual {v0}, Ljava/lang/ThreadLocal;->remove()V
 
-    .line 39
+    .line 40
     return-void
 .end method
 
 .method static validOrder(Ljava/lang/String;)Z
     .registers 2
 
-    .line 522
+    .line 589
     const-string v0, "BUY"
 
     invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -4677,7 +5354,7 @@
 
     if-nez v0, :cond_33
 
-    .line 523
+    .line 590
     const-string v0, "BUY LIMIT"
 
     invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -4694,7 +5371,7 @@
 
     if-nez v0, :cond_33
 
-    .line 524
+    .line 591
     const-string v0, "BUY STOP"
 
     invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -4722,7 +5399,7 @@
     :goto_33
     const/4 p0, 0x1
 
-    .line 522
+    .line 589
     :goto_34
     return p0
 .end method
