@@ -574,12 +574,25 @@
 
     if-eqz v0, :cond_0
 
-    const-wide v0, 0x3fe999999999999aL    # 0.8
+    const-wide v0, 0x3ff3333333333333L    # 1.2
 
     return-wide v0
 
     :cond_0
-    const-wide/high16 v0, 0x3ff0000000000000L    # 1.0
+    const-string v0, "swing"
+
+    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_1
+
+    const-wide/high16 v0, 0x4000000000000000L    # 2.0
+
+    return-wide v0
+
+    :cond_1
+    const-wide v0, 0x3ff8000000000000L    # 1.5
 
     return-wide v0
 .end method

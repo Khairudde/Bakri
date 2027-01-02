@@ -87,4 +87,9 @@ public final class LockedPlanMethods {
     public static String label(String str) {
         return "scalping".equals(str) ? "SCALPING" : "swing".equals(str) ? "SWING" : "INTRADAY";
     }
+
+    public static double minStopAtr(String str) {
+        if ("scalping".equals(str)) return 1.2d;
+        return "swing".equals(str) ? 2.0d : 1.5d;
+    }
 }

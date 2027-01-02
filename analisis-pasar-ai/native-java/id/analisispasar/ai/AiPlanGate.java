@@ -94,7 +94,7 @@ public final class AiPlanGate {
             }
             if (!hasKey(settings)) {
                 if (vonisMcp != null) {
-                    JSONObject releasedMcp = applyLevels(plan, vonisMcp);
+                    JSONObject releasedMcp = applyLevels(plan, vonisMcp, candles);
                     if (releasedMcp == null) {
                         return hold(plan, "Level MCP tidak lolos validasi. Rencana baru tidak dirilis.");
                     }
@@ -116,7 +116,7 @@ public final class AiPlanGate {
                 else reason = "AI menilai jebakan: " + reason;
                 return hold(plan, reason);
             }
-            JSONObject released = applyLevels(plan, verdict);
+            JSONObject released = applyLevels(plan, verdict, candles);
             if (released == null) {
                 return hold(plan, "Level dari AI tidak lolos validasi. Rencana baru tidak dirilis.");
             }
@@ -206,7 +206,8 @@ public final class AiPlanGate {
                 + "Level rencana statis harus mengikuti metode. Jangan menyalin harga live, entry live, SL live, atau TP live secara mentah. "
                 + "Harga live hanya acuan. Entry statis boleh berbeda dari harga live. "
                 + "R:R ke TP1 rencana statis minimal 1,80. Jangan memakai aturan R:R live yang lebih longgar. "
-                + "Jarak SL minimal " + minStopPct(method) + "% atau " + minStopAtr(method) + "x ATR. Jangan menempel dekat entry dan jangan menyalin level live. Sinyal live tetap berjalan. "
+                + "SL dan TP harus mengikuti struktur candle metode " + method + ", timeframe entry dan tren. Jangan memakai persen tetap yang menempel ke entry. Jangan menyalin level live. Sinyal live tetap berjalan. "
+                + "Jangan mengarang sinyal statis. Pakai hanya candle, harga, dan data yang benar-benar ada. Jika data kurang atau tidak cocok, jangan buat rencana. "
                 + "Jangan menjanjikan akurasi atau keuntungan. Jangan memakai HTML.\n"
                 + "Aset: " + plan.optString("symbol") + "\n"
                 + "Metode: " + method + "\n"
@@ -334,6 +335,10 @@ public final class AiPlanGate {
     }
 
     static JSONObject applyLevels(JSONObject plan, JSONObject verdict) throws Exception {
+        return applyLevels(plan, verdict, null);
+    }
+
+    static JSONObject applyLevels(JSONObject plan, JSONObject verdict, List<SignalEngine.Candle> candles) throws Exception {
         String side = verdict.optString("side", plan.optString("side", "long")).trim().toLowerCase(Locale.US);
         if (!"short".equals(side)) side = "long";
         double entry = number(verdict, "entry", plan.optDouble("entry"));
@@ -356,8 +361,9 @@ public final class AiPlanGate {
         String method = plan.optString("method", "intraday");
         double stopPct = Math.abs(stop - entry) / entry * 100.0;
         double targetPct = Math.abs(tp3 - entry) / entry * 100.0;
-        if (stopPct + 1e-9 < minStopPct(method)) return null;
         if (stopPct > maxStopPct(method) + 1e-9) return null;
+        double atr = atrCandle(candles);
+        if (atr > 0 && Math.abs(stop - entry) + 1e-12 < atr * minStopAtr(method)) return null;
         if (targetPct > maxTargetPct(method) + 1e-9) return null;
         double risk = Math.abs(entry - stop);
         double reward = Math.abs(tp1 - entry);
@@ -466,9 +472,10 @@ public final class AiPlanGate {
             String method = plan.optString("method", "intraday");
             String side = "short".equals(plan.optString("side")) ? "SELL" : "BUY";
             String title = NotificationCopy.statisMethodTitle(symbol, method, "aktif", side);
-            String body = "Entry " + plan.optDouble("entry")
-                    + " · SL " + plan.optDouble("stopLoss")
-                    + " · TP1 " + plan.optDouble("takeProfit1");
+            int decimals = desimalTampil(plan);
+            String body = "Entry " + hargaTampil(plan.optDouble("entry"), decimals)
+                    + " · SL " + hargaTampil(plan.optDouble("stopLoss"), decimals)
+                    + " · TP1 " + hargaTampil(plan.optDouble("takeProfit1"), decimals);
             NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
             if (manager == null) return;
             if (Build.VERSION.SDK_INT >= 26) {
@@ -517,6 +524,39 @@ public final class AiPlanGate {
                 || "BUY STOP".equals(order) || "SELL STOP".equals(order);
     }
 
+    static int desimalTampil(JSONObject plan) {
+        int decimals = plan == null ? 2 : plan.optInt("decimals", 2);
+        if (decimals <= 0) return 2;
+        return Math.min(8, decimals);
+    }
+
+    static String hargaTampil(double value, int decimals) {
+        int n = decimals <= 0 ? 2 : Math.min(8, decimals);
+        return String.format(java.util.Locale.US, "%." + n + "f", value);
+    }
+
+    static double atrCandle(List<SignalEngine.Candle> candles) {
+        if (candles == null || candles.size() < 2) return 0;
+        int start = Math.max(1, candles.size() - 14);
+        double sum = 0;
+        int n = 0;
+        for (int i = start; i < candles.size(); i++) {
+            SignalEngine.Candle cur = candles.get(i);
+            SignalEngine.Candle prev = candles.get(i - 1);
+            if (cur == null || prev == null) continue;
+            double tr = Math.max(cur.high - cur.low, Math.max(Math.abs(cur.high - prev.close), Math.abs(cur.low - prev.close)));
+            if (tr > 0) {
+                sum += tr;
+                n++;
+            }
+        }
+        return n > 0 ? sum / n : 0;
+    }
+
+    static String instruksiMcpRencanaStatis() {
+        return McpCoinAssist.instruksiMcpRencanaStatis();
+    }
+
     static double minStopPct(String method) {
         if ("scalping".equals(method)) return 0.4;
         if ("swing".equals(method)) return 1.8;
@@ -524,8 +564,9 @@ public final class AiPlanGate {
     }
 
     static double minStopAtr(String method) {
-        if ("scalping".equals(method)) return 0.8;
-        return 1.0;
+        if ("scalping".equals(method)) return 1.2;
+        if ("swing".equals(method)) return 2.0;
+        return 1.5;
     }
 
     static double maxStopPct(String method) {

@@ -410,7 +410,9 @@
     add-double v11, v13, v15
 
     :goto_2
-    const-wide v13, 0x3ff3333333333333L    # 1.2
+    invoke-static/range {p0 .. p0}, Lid/analisispasar/ai/LockedPlanMethods;->minStopAtr(Ljava/lang/String;)D
+
+    move-result-wide v13
 
     mul-double/2addr v13, v4
 
@@ -462,25 +464,11 @@
     return-object v0
 
     :cond_9
-    invoke-static/range {p0 .. p0}, Lid/analisispasar/ai/LockedPlanMethods;->minStopPct(Ljava/lang/String;)D
-
-    move-result-wide v13
-
-    const-wide/high16 v15, 0x4059000000000000L    # 100.0
-
-    div-double/2addr v13, v15
-
-    mul-double/2addr v13, v9
-
     invoke-static/range {p0 .. p0}, Lid/analisispasar/ai/LockedPlanMethods;->minStopAtr(Ljava/lang/String;)D
 
-    move-result-wide v15
-
-    mul-double/2addr v15, v4
-
-    invoke-static/range {v13 .. v16}, Ljava/lang/Math;->max(DD)D
-
     move-result-wide v13
+
+    mul-double/2addr v13, v4
 
     cmpl-double v0, v11, v13
 

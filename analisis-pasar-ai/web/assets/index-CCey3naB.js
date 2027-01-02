@@ -16268,8 +16268,8 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.30`,
-  APA_KODE = 55,
+var APA_VERSI = `2.12.31`,
+  APA_KODE = 56,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/versi.json`,
@@ -18311,8 +18311,8 @@ var U = [`scalping`, `intraday`, `swing`],
       maxLabel: `1 jam`,
       maxStopPct: 2,
       maxStopAtr: 3,
-      minStopPct: 0.4,
-      minStopAtr: 0.8,
+      strukturAtr: 1.2,
+      minStopAtr: 1.2,
       maxTargetPct: 7,
     },
     intraday: {
@@ -18326,8 +18326,8 @@ var U = [`scalping`, `intraday`, `swing`],
       maxLabel: `24 jam`,
       maxStopPct: 5,
       maxStopAtr: null,
-      minStopPct: 0.9,
-      minStopAtr: 1,
+      strukturAtr: 1.5,
+      minStopAtr: 1.5,
       maxTargetPct: 16,
     },
     swing: {
@@ -18341,8 +18341,8 @@ var U = [`scalping`, `intraday`, `swing`],
       maxLabel: `7 hari`,
       maxStopPct: 12,
       maxStopAtr: null,
-      minStopPct: 1.8,
-      minStopAtr: 1,
+      strukturAtr: 2,
+      minStopAtr: 2,
       maxTargetPct: 36,
     },
   };
@@ -18426,10 +18426,8 @@ function dc(e) {
   return Number.isFinite(e) && e + 1e-8 >= 1.8;
 }
 function jarakSlMinimumRencana(e, t, n) {
-  let r = nc(e),
-    i = t > 0 ? t * (r.minStopPct / 100) : 0,
-    a = n > 0 ? n * r.minStopAtr : 0;
-  return Math.max(i, a);
+  let r = nc(e);
+  return n > 0 ? n * (r.strukturAtr || r.minStopAtr) : 0;
 }
 function atrRencana(e, t = 14) {
   if (!Array.isArray(e) || e.length < 2) return 0;
@@ -18473,7 +18471,7 @@ function fc(e, t, n) {
     c = (Math.abs(t.takeProfit3 - i) / i) * 100,
     jarakMin = jarakSlMinimumRencana(e, i, n);
   if (jarakMin > 0 && Math.abs(t.stopLoss - i) + 1e-12 < jarakMin)
-    return `SL ${r.label} terlalu dekat. Jarak minimal ${((jarakMin / i) * 100).toFixed(2)}% dari struktur candle metode.`;
+    return `SL ${r.label} terlalu dekat dari struktur candle metode. Jarak minimal ${r.minStopAtr}× ATR timeframe entry.`;
   if (s > r.maxStopPct + 1e-9)
     return `SL ${r.label} ${s.toFixed(2)}% melewati batas ${r.maxStopPct}%.`;
   if (
@@ -22420,7 +22418,8 @@ function promptJebakanAi(e) {
     `Harga live hanya acuan. Entry statis boleh dan sering harus berbeda dari harga live, misalnya limit pullback atau stop breakout.`,
     `R:R ke TP1 rencana statis minimal 1,80. Jangan memakai aturan R:R live yang lebih longgar.`,
     `Jarak SL dan TP harus masuk akal untuk metode ini dari struktur candle. Jangan menempel dekat entry dan jangan menyalin level live.`,
-    `Jarak SL minimal ${t.minStopPct}% atau ${t.minStopAtr}× ATR timeframe entry, mana yang lebih jauh. Sinyal live tetap berjalan dan level live tidak dikunci.`,
+    `SL ditaruh di luar swing candle ${t.entryTimeframe}, dengan jarak mengikuti ATR timeframe itu, minimal ${t.strukturAtr}× ATR. Jangan memakai persen tetap yang menempel ke entry. Sinyal live tetap berjalan dan level live tidak dikunci.`,
+    `Jangan mengarang sinyal statis. Pakai hanya candle, harga, dan data yang benar-benar ada. Jika data kurang atau tidak cocok, jangan buat rencana.`,
     `Jangan menjanjikan akurasi atau keuntungan. Jangan memakai HTML.`,
     `Aset: ${e.symbol}`,
     `Metode: ${t.label} (${e.method})`,
@@ -22464,7 +22463,7 @@ async function mintaVonisAi(e, t) {
   if (!r) throw Error(`Gemini tidak mengembalikan tinjauan.`);
   return r;
 }
-function levelDariVonisAi(e, t) {
+function levelDariVonisAi(e, t, atrVonis) {
   let n = String(e.side ?? ``)
       .trim()
       .toLowerCase() === `short`
@@ -22498,14 +22497,14 @@ function levelDariVonisAi(e, t) {
       targets2: [o],
       targets3: [s],
     };
-  return terapkanLevelAi(d, e, t);
+  return terapkanLevelAi(d, e, t, atrVonis);
 }
 function salinanHargaLive(e, t) {
   if (!(t > 0) || !e) return !1;
   let n = Math.max(Math.abs(t) * 2e-4, 1e-8);
   return Math.abs(e.entry - t) <= n;
 }
-function terapkanLevelAi(e, t, n) {
+function terapkanLevelAi(e, t, n, iAtr) {
   let r = String(t.side ?? e.side)
       .trim()
       .toLowerCase() === `short`
@@ -22520,15 +22519,19 @@ function terapkanLevelAi(e, t, n) {
   let l = Math.min(e.entryLow ?? i, i),
     u = Math.max(e.entryHigh ?? i, i);
   if (
-    fc(n, {
-      side: r,
-      entryLow: l,
-      entryHigh: u,
-      stopLoss: a,
-      takeProfit1: o,
-      takeProfit2: s,
-      takeProfit3: c,
-    })
+    fc(
+      n,
+      {
+        side: r,
+        entryLow: l,
+        entryHigh: u,
+        stopLoss: a,
+        takeProfit1: o,
+        takeProfit2: s,
+        takeProfit3: c,
+      },
+      iAtr,
+    )
   )
     return null;
   let d = String(t.orderKind ?? ``)
@@ -22568,10 +22571,10 @@ async function gerbangRencanaAi(e) {
           : `AI menilai setup ini jebakan. Rencana tidak dirilis.`,
       };
     }
-    let n = e.levels
-      ? terapkanLevelAi(e.levels, t, e.method)
-      : levelDariVonisAi(t, e.method);
     let atr = atrRencana(e.candles);
+    let n = e.levels
+      ? terapkanLevelAi(e.levels, t, e.method, atr)
+      : levelDariVonisAi(t, e.method, atr);
     if (!n && e.levels && !fc(e.method, e.levels, atr)) n = e.levels;
     if (n && fc(e.method, n, atr)) {
       if (e.levels && !fc(e.method, e.levels, atr)) n = e.levels;
@@ -22848,7 +22851,7 @@ async function nm(e) {
         u = [...c.swingLows].reverse().find((e) => e < n) ?? null,
         d = [...c.swingHighs].reverse().find((e) => e > n) ?? null,
         f = s * 0.25,
-        p = l === `long` ? n - s * 1.2 : n + s * 1.2,
+        p = l === `long` ? n - s * r.strukturAtr : n + s * r.strukturAtr,
         m = l === `long` ? (u == null ? p : u - f) : d == null ? p : d + f,
         h = l === `long` ? Math.min(m, p) : Math.max(m, p),
         jarakMinSl = jarakSlMinimumRencana(e, n, s);
@@ -22871,7 +22874,7 @@ async function nm(e) {
         x = n - b,
         S = n + b,
         C = Math.abs(y - h),
-        w = C * 1.5,
+        w = C * 1.8,
         T = [1.5, 2.5, 3.5].map((e) => (l === `long` ? y + C * e : y - C * e)),
         ee = cc([...v, ...T])
           .filter((e) => (l === `long` ? e >= y + w : e <= y - w))
@@ -23084,7 +23087,7 @@ async function nm(e) {
       evalCandles: o.evalCandles,
     };
   if (c.status === `hold` && e.vonisMcp && !vonisJebakan(e.vonisMcp)) {
-    let t = levelDariVonisAi(e.vonisMcp, e.method);
+    let t = levelDariVonisAi(e.vonisMcp, e.method, atrRencana(o.entry));
     if (!t)
       return {
         plan: rencanaTahanAi(
@@ -23179,8 +23182,8 @@ async function nm(e) {
     }
   } else if (e.vonisMcp && !vonisJebakan(e.vonisMcp)) {
     let t = e.levels
-      ? terapkanLevelAi(u, e.vonisMcp, e.method)
-      : levelDariVonisAi(e.vonisMcp, e.method);
+      ? terapkanLevelAi(u, e.vonisMcp, e.method, atrRencana(o.entry))
+      : levelDariVonisAi(e.vonisMcp, e.method, atrRencana(o.entry));
     if (!t)
       return {
         plan: rencanaTahanAi(
@@ -23420,7 +23423,7 @@ function alatMcpBawaan() {
     },
     {
       name: `nilai_sinyal`,
-      description: `Scan koin broker, cek harga live, dan putuskan sinyal jebakan atau peluang asli.`,
+      description: `Wajib ikut membuat sinyal statis. Jangan mengarang sinyal. Pakai hanya candle, harga, dan data yang benar-benar ada. Jika data kurang atau tidak cocok, jangan buat rencana. Scan koin broker, cek harga live dan candle berjalan, tolak jebakan, dan jika peluang asli susun entry, SL, dan TP dari struktur candle metode. R:R ke TP1 minimal 1,80. Jangan menyalin level live.`,
       inputSchema: {
         type: `object`,
         properties: {
@@ -23550,6 +23553,26 @@ function batasMetodeMcp(e) {
   if (e === `swing`) return { sl: 0.1, tp: 0.32 };
   return { sl: 0.045, tp: 0.14 };
 }
+function swingStrukturMcp(e, t, n) {
+  if (!Array.isArray(e) || e.length < 8 || !(t > 0)) return null;
+  let r = n ? null : null;
+  for (let i = e.length - 4; i >= 3; i--) {
+    let a = e[i];
+    if (!a) continue;
+    let o = !0;
+    for (let t = i - 3; t <= i + 3; t++) {
+      if (t === i || !e[t]) continue;
+      if (n ? e[t].high >= a.high : e[t].low <= a.low) {
+        o = !1;
+        break;
+      }
+    }
+    if (!o) continue;
+    if (n && a.high > t) return a.high + (a.high - a.low) * 0.15;
+    if (!n && a.low < t) return a.low - (a.high - a.low) * 0.15;
+  }
+  return r;
+}
 function strategiDariHargaMcp(e, t, n, r) {
   let i = String(e ?? ``)
       .toUpperCase()
@@ -23558,20 +23581,28 @@ function strategiDariHargaMcp(e, t, n, r) {
     o = batasMetodeMcp(r);
   if (!(a > 0 && n > 0)) return null;
   let s = i ? n + a * 0.15 : n - a * 0.15,
-    c = Math.min(a * 1.2, s * o.sl),
-    l = i ? s + c : s - c,
+    struktur = nc(r || `intraday`).strukturAtr,
+    swing = swingStrukturMcp(t, n, i),
+    jarakSwing = swing == null ? 0 : Math.abs(s - swing),
+    c = Math.max(a * struktur, jarakSwing);
+  if (c > s * o.sl) return null;
+  let l = i ? s + c : s - c,
     u = Math.abs(s - l);
   if (!(s > 0 && l > 0 && u > 0)) return null;
-  let d = i ? s - u * 1.8 : s + u * 1.8,
-    f = i ? s - u * 2.5 : s + u * 2.5,
-    p = i ? s - u * 3.5 : s + u * 3.5,
+  let d = targetStrukturMcp(t, s, u, i, 1.8),
+    f = targetStrukturMcp(t, s, u, i, 2.5),
+    p = targetStrukturMcp(t, s, u, i, 3.5),
     m = i ? s * (1 - o.tp) : s * (1 + o.tp);
+  if (i ? !(f < d) : !(f > d)) f = i ? s - u * 2.5 : s + u * 2.5;
+  if (i ? !(p < f) : !(p > f)) p = i ? s - u * 3.5 : s + u * 3.5;
   if (i ? p < m : p > m) p = m;
   if (i ? !(p < f && f < d) : !(p > f && f > d)) return null;
   let c1 = d,
     l1 = f,
     u1 = p;
   if (!(c1 > 0 && l1 > 0 && u1 > 0)) return null;
+  let rr = u > 0 ? Math.abs(c1 - s) / u : 0;
+  if (!(rr + 1e-8 >= 1.8)) return null;
   return {
     jebakan: !1,
     keputusan: `rilis`,
@@ -23582,8 +23613,22 @@ function strategiDariHargaMcp(e, t, n, r) {
     takeProfit1: c1,
     takeProfit2: l1,
     takeProfit3: u1,
-    riskReward: 1.8,
+    riskReward: rr,
   };
+}
+function targetStrukturMcp(e, t, n, r, i) {
+  let a = r ? t - n * i : t + n * i;
+  if (!Array.isArray(e) || !(n > 0)) return a;
+  let o = 0;
+  for (let s = Math.max(0, e.length - 24); s < e.length; s++) {
+    let c = e[s];
+    if (!c) continue;
+    let l = r ? Number(c.low) : Number(c.high);
+    let u = r ? t - l : l - t;
+    if (!(u + 1e-12 >= n * i)) continue;
+    if (!(o > 0) || (r ? l > o : l < o)) o = l;
+  }
+  return o > 0 ? o : a;
 }
 async function nilaiSinyalMcpLokal(e) {
   let t = namaKoinRencana(e),
@@ -23620,6 +23665,12 @@ async function nilaiSinyalMcpLokal(e) {
   o = candleBerjalanMcp(o, s);
   if (!(s > 0))
     return { ...r, hargaLive: 0, alasan: `Harga live tidak tersedia. Sinyal dilewati.` };
+  if (!Array.isArray(o) || o.length < 20)
+    return {
+      ...r,
+      hargaLive: s,
+      alasan: `Candle metode belum cukup. Rencana statis tidak dibuat.`,
+    };
   let c = alasanJebakanMcp(e?.bias || e?.liveBias, o, s);
   if (c) return { ...r, hargaLive: s, alasan: c };
   let l = strategiDariHargaMcp(e?.bias || e?.liveBias, o, s, e?.method);
@@ -23640,6 +23691,9 @@ async function nilaiSinyalMcpLokal(e) {
     candleBerjalan: o.length ? o[o.length - 1] : null,
     alasan: `Candle ${tf} yang sedang berjalan dicek. Sinyal bukan jebakan.`,
   };
+}
+function instruksiMcpRencanaStatis() {
+  return `AI yang terhubung lewat MCP wajib ikut membuat sinyal statis. AI tidak boleh mengarang sinyal statis. Sinyal hanya dari candle, harga, dan data yang benar-benar ada. Jika data kurang atau tidak cocok, jangan buat rencana. Nilai candle berjalan metode scalping, intraday, atau swing. Tolak jebakan. Jika peluang asli, susun entry, SL, TP1, TP2, TP3, dan R:R dari struktur candle metode itu. Jangan menyalin level live. SL dan TP mengikuti struktur candle metode dan tidak menempel ke entry. R:R ke TP1 minimal 1,80. Alasan ditulis untuk Detail rencana.`;
 }
 function candleBerjalanMcp(e, t) {
   if (!Array.isArray(e) || e.length === 0 || !(t > 0)) return Array.isArray(e) ? e : [];
@@ -23762,7 +23816,12 @@ async function vonisSinyalMcp(e, t) {
         livePrice: lokal?.hargaLive || t?.livePrice || 0,
       }),
     );
-    if (n && n.jebakan === !0) return n;
+    if (n && typeof n.jebakan == `boolean`) return n;
+    return {
+      jebakan: !0,
+      keputusan: `tunggu`,
+      alasan: `AI MCP jarak jauh belum ikut menilai sinyal. Rencana statis tidak dibuat.`,
+    };
   }
   return lokal;
 }
@@ -23873,6 +23932,7 @@ async function tanganiMcpBawaan(e, t) {
         protocolVersion: `2024-11-05`,
         capabilities: { tools: {} },
         serverInfo: { name: `Analisis Pasar AI MCP`, version: APA_VERSI },
+        instructions: instruksiMcpRencanaStatis(),
       },
     };
   if (n === `notifications/initialized`) return {};
@@ -39897,7 +39957,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.30`,
+                              children: `Pasar langsung · v2.12.31`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -41121,7 +41181,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.30 memakai data pasar publik tanpa kunci API. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana Statis dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
+                                        children: `Versi 2.12.31 memakai data pasar publik tanpa kunci API. Rencana statis menaruh SL dan TP dari struktur candle scalping, intraday, atau swing, bukan dari persen tetap. R:R ke TP1 minimal 1,80. Harga rencana dibulatkan. AI yang terhubung lewat MCP wajib ikut membuat sinyal statis dan tidak boleh mengarang data. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana Statis dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision.`,
                                       }),
                                     ],
                                   }),

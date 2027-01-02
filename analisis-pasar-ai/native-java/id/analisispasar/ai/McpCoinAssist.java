@@ -184,8 +184,9 @@ public final class McpCoinAssist {
             result.put("capabilities", new JSONObject().put("tools", new JSONObject()));
             JSONObject server = new JSONObject();
             server.put("name", "Analisis Pasar AI MCP");
-            server.put("version", "2.12.30");
+            server.put("version", "2.12.31");
             result.put("serverInfo", server);
+            result.put("instructions", instruksiMcpRencanaStatis());
             return rpcResult(id, result);
         }
         if ("notifications/initialized".equals(method)) return new JSONObject();
@@ -258,7 +259,7 @@ public final class McpCoinAssist {
     private static JSONObject toolDefSinyal() throws Exception {
         JSONObject tool = new JSONObject();
         tool.put("name", "nilai_sinyal");
-        tool.put("description", "Scan koin broker, cek harga live, dan putuskan sinyal jebakan atau peluang asli.");
+        tool.put("description", "Wajib ikut membuat sinyal statis. Jangan mengarang sinyal. Pakai hanya candle, harga, dan data yang benar-benar ada. Jika data kurang atau tidak cocok, jangan buat rencana. Scan koin broker, cek harga live dan candle berjalan, tolak jebakan, dan jika peluang asli susun entry, SL, dan TP dari struktur candle metode. R:R ke TP1 minimal 1,80. Jangan menyalin level live.");
         JSONObject schema = new JSONObject();
         schema.put("type", "object");
         JSONObject props = new JSONObject();
@@ -467,7 +468,7 @@ public final class McpCoinAssist {
         params.put("capabilities", new JSONObject());
         JSONObject client = new JSONObject();
         client.put("name", "Analisis Pasar AI");
-        client.put("version", "2.12.30");
+        client.put("version", "2.12.31");
         params.put("clientInfo", client);
         return params;
     }
@@ -656,7 +657,8 @@ public final class McpCoinAssist {
         JSONObject lokal = nilaiSinyalObj(context, args);
         if (settings != null && settings.optBoolean("mcpJarakJauhAktif", false)) {
             JSONObject jauh = nilaiSinyalJarak(settings, args);
-            if (jauh != null && jauh.optBoolean("jebakan", false)) return jauh;
+            if (jauh != null && jauh.has("jebakan")) return jauh;
+            return vonisTahan(new JSONObject(), "AI MCP jarak jauh belum ikut menilai sinyal. Rencana statis tidak dibuat.");
         }
         return lokal;
     }
@@ -716,6 +718,9 @@ public final class McpCoinAssist {
             out.put("timeframe", timeframe);
             if (!(live > 0) || candles == null || candles.isEmpty()) {
                 return vonisTahan(out, "Harga live tidak tersedia. Sinyal dilewati.");
+            }
+            if (candles.size() < 20) {
+                return vonisTahan(out, "Candle metode belum cukup. Rencana statis tidak dibuat.");
             }
             SignalEngine.Candle jalan = candles.get(candles.size() - 1);
             out.put("candleOpen", jalan.open);
@@ -856,19 +861,30 @@ public final class McpCoinAssist {
         double entry = jual ? live + atr * 0.15 : live - atr * 0.15;
         double batasSl = "scalping".equals(method) ? 0.018 : "swing".equals(method) ? 0.10 : 0.045;
         double batasTp = "scalping".equals(method) ? 0.06 : "swing".equals(method) ? 0.32 : 0.14;
-        double minPct = "scalping".equals(method) ? 0.004 : "swing".equals(method) ? 0.018 : 0.009;
-        double jarak = Math.max(Math.max(atr * 1.2, atr), entry * minPct);
+        double struktur = "scalping".equals(method) ? 1.2 : "swing".equals(method) ? 2.0 : 1.5;
+        double swing = swingStruktur(candles, live, jual);
+        double jarakSwing = swing > 0 ? Math.abs(entry - swing) : 0;
+        double jarak = Math.max(atr * struktur, jarakSwing);
         if (jarak > entry * batasSl) return null;
         double stop = jual ? entry + jarak : entry - jarak;
         double risk = Math.abs(entry - stop);
         if (!(entry > 0 && stop > 0 && risk > 0)) return null;
-        double tp1 = jual ? entry - risk * 1.8 : entry + risk * 1.8;
-        double tp2 = jual ? entry - risk * 2.5 : entry + risk * 2.5;
-        double tp3 = jual ? entry - risk * 3.5 : entry + risk * 3.5;
+        double tp1 = targetStruktur(candles, entry, risk, jual, 1.8);
+        double tp2 = targetStruktur(candles, entry, risk, jual, 2.5);
+        double tp3 = targetStruktur(candles, entry, risk, jual, 3.5);
+        if (jual) {
+            if (!(tp2 < tp1)) tp2 = entry - risk * 2.5;
+            if (!(tp3 < tp2)) tp3 = entry - risk * 3.5;
+        } else {
+            if (!(tp2 > tp1)) tp2 = entry + risk * 2.5;
+            if (!(tp3 > tp2)) tp3 = entry + risk * 3.5;
+        }
         double batas = jual ? entry * (1 - batasTp) : entry * (1 + batasTp);
         if (jual ? tp3 < batas : tp3 > batas) tp3 = batas;
         if (jual ? !(tp3 < tp2 && tp2 < tp1) : !(tp3 > tp2 && tp2 > tp1)) return null;
         if (!(tp1 > 0 && tp2 > 0 && tp3 > 0)) return null;
+        double riskReward = Math.abs(tp1 - entry) / risk;
+        if (riskReward + 1e-8 < 1.8) return null;
         JSONObject out = new JSONObject();
         out.put("side", jual ? "short" : "long");
         out.put("orderKind", jual ? "SELL LIMIT" : "BUY LIMIT");
@@ -877,9 +893,49 @@ public final class McpCoinAssist {
         out.put("takeProfit1", tp1);
         out.put("takeProfit2", tp2);
         out.put("takeProfit3", tp3);
-        out.put("riskReward", 1.8);
+        out.put("riskReward", riskReward);
         out.put("method", method == null ? "intraday" : method);
         return out;
+    }
+
+    static String instruksiMcpRencanaStatis() {
+        return "AI yang terhubung lewat MCP wajib ikut membuat sinyal statis. AI tidak boleh mengarang sinyal statis. Sinyal hanya dari candle, harga, dan data yang benar-benar ada. Jika data kurang atau tidak cocok, jangan buat rencana. Nilai candle berjalan metode scalping, intraday, atau swing. Tolak jebakan. Jika peluang asli, susun entry, SL, TP1, TP2, TP3, dan R:R dari struktur candle metode itu. Jangan menyalin level live. SL dan TP mengikuti struktur candle metode dan tidak menempel ke entry. R:R ke TP1 minimal 1,80. Alasan ditulis untuk Detail rencana.";
+    }
+
+    static double swingStruktur(List<SignalEngine.Candle> candles, double live, boolean jual) {
+        if (candles == null || candles.size() < 8 || !(live > 0)) return 0;
+        for (int i = candles.size() - 4; i >= 3; i--) {
+            SignalEngine.Candle pivot = candles.get(i);
+            if (pivot == null) continue;
+            boolean ok = true;
+            for (int j = i - 3; j <= i + 3; j++) {
+                if (j == i || j < 0 || j >= candles.size() || candles.get(j) == null) continue;
+                if (jual ? candles.get(j).high >= pivot.high : candles.get(j).low <= pivot.low) {
+                    ok = false;
+                    break;
+                }
+            }
+            if (!ok) continue;
+            double range = pivot.high - pivot.low;
+            if (jual && pivot.high > live) return pivot.high + range * 0.15;
+            if (!jual && pivot.low < live) return pivot.low - range * 0.15;
+        }
+        return 0;
+    }
+
+    static double targetStruktur(List<SignalEngine.Candle> candles, double entry, double risk, boolean jual, double kelipatan) {
+        double fallback = jual ? entry - risk * kelipatan : entry + risk * kelipatan;
+        if (candles == null || candles.isEmpty() || !(risk > 0)) return fallback;
+        double best = 0;
+        for (int i = Math.max(0, candles.size() - 24); i < candles.size(); i++) {
+            SignalEngine.Candle c = candles.get(i);
+            if (c == null) continue;
+            double level = jual ? c.low : c.high;
+            double reward = jual ? entry - level : level - entry;
+            if (reward + 1e-12 < risk * kelipatan) continue;
+            if (best == 0 || (jual ? level > best : level < best)) best = level;
+        }
+        return best > 0 ? best : fallback;
     }
 
     static double atr(List<SignalEngine.Candle> candles, double live) {
