@@ -337,7 +337,7 @@
       const init = await panggilMcp(uraian.urlLengkap, "initialize", {
         protocolVersion: "2024-11-05",
         capabilities: {},
-        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.3" },
+        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.4" },
       }, 1);
       if (!init?.result) throw new Error("MCP tidak menjawab initialize.");
       $("pesanMcp").className = "pesan ok";
@@ -392,7 +392,7 @@
       await panggilMcp(uraian.urlLengkap, "initialize", {
         protocolVersion: "2024-11-05",
         capabilities: {},
-        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.3" },
+        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.4" },
       }, 1);
       const rencanaTeks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", { name: "daftar_rencana", arguments: {} }, 2));
       const sinyalTeks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", { name: "daftar_sinyal", arguments: {} }, 3));
@@ -419,7 +419,7 @@
     $("modeManual").classList.toggle("aktif", !otomatis);
     $("analisaSekarang").hidden = otomatis;
     $("bantuanMode").textContent = otomatis
-      ? "Otomatis: analisa jalan sendiri dari data MCP. Jika saklar latar menyala, analisa tetap jalan setelah layar ditutup."
+      ? "Otomatis: analisa jalan sendiri dari data MCP, dan langsung jalan saat notifikasi rencana statis muncul. Jika saklar latar menyala, analisa tetap jalan setelah layar ditutup."
       : "Manual: analisa hanya saat tombol Analisa sekarang ditekan.";
     if (timerOtomatis) {
       clearInterval(timerOtomatis);
@@ -454,6 +454,17 @@
     }
   }
 
+  function perbaruiIzinNotifikasi() {
+    if (!nativeAda() || typeof window.PendampingNative.izinNotifikasi !== "function") {
+      $("statusNotifikasi").textContent = "Izin baca notifikasi hanya tersedia di APK.";
+      return;
+    }
+    const izin = inti.parseJsonAman(window.PendampingNative.izinNotifikasi()) || {};
+    $("statusNotifikasi").textContent = izin.boleh
+      ? "Izin baca notifikasi aktif. Rencana statis baru langsung dianalisa saat mode Otomatis."
+      : "Izinkan baca notifikasi supaya analisa langsung jalan saat rencana statis muncul.";
+  }
+
   function muatHasil() {
     if (!nativeAda()) return;
     const hasil = inti.parseJsonAman(bacaNative("bacaHasil", "{}"));
@@ -464,7 +475,7 @@
     if (nativeAda() && typeof window.PendampingNative.versiAplikasi === "function") {
       return inti.parseJsonAman(window.PendampingNative.versiAplikasi()) || { versionName: "", versionCode: 0 };
     }
-    return { versionName: "1.0.3", versionCode: 4 };
+    return { versionName: "1.0.4", versionCode: 5 };
   }
 
   function tampilkanVersi() {
@@ -529,6 +540,7 @@
     isiLayar(data);
     tampilkanVersi();
     muatHasil();
+    perbaruiIzinNotifikasi();
     if (modeOtomatisAktif()) jalankanAnalisa();
   }
 
@@ -540,6 +552,11 @@
   $("tesKoneksi").addEventListener("click", tesKoneksi);
   $("tesMcp").addEventListener("click", tesMcp);
   $("tombolUpdate").addEventListener("click", perbaruiAplikasi);
+  $("izinNotifikasi").addEventListener("click", () => {
+    if (nativeAda() && typeof window.PendampingNative.bukaIzinNotifikasi === "function") {
+      window.PendampingNative.bukaIzinNotifikasi();
+    }
+  });
   $("analisaSekarang").addEventListener("click", jalankanAnalisa);
   $("modeOtomatis").addEventListener("click", () => {
     setModeAnalisa("otomatis", true);
@@ -573,6 +590,6 @@
     $(id).addEventListener("change", simpan);
   });
 
-  window.PendampingLayar = { muatDaftarModel, tesKoneksi, gambarDaftarModel, pengaturanDariLayar, muatHasil, jalankanAnalisa, perbaruiAplikasi };
+  window.PendampingLayar = { muatDaftarModel, tesKoneksi, gambarDaftarModel, pengaturanDariLayar, muatHasil, jalankanAnalisa, perbaruiAplikasi, perbaruiIzinNotifikasi };
   muatAwal();
 })();

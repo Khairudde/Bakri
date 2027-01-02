@@ -11,6 +11,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
+    private static volatile MainActivity terbuka;
     private WebView webView;
 
     @Override
@@ -38,11 +39,26 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        terbuka = this;
         if (webView != null) {
             webView.evaluateJavascript(
-                    "window.PendampingLayar && window.PendampingLayar.muatHasil && window.PendampingLayar.muatHasil()",
+                    "window.PendampingLayar && window.PendampingLayar.muatHasil && window.PendampingLayar.muatHasil();"
+                            + "window.PendampingLayar && window.PendampingLayar.perbaruiIzinNotifikasi && window.PendampingLayar.perbaruiIzinNotifikasi()",
                     null);
         }
+    }
+
+    @Override
+    protected void onPause() {
+        if (terbuka == this) terbuka = null;
+        super.onPause();
+    }
+
+    static void muatHasilJikaTerbuka() {
+        MainActivity layar = terbuka;
+        if (layar == null) return;
+        layar.kirimKeLayar(
+                "window.PendampingLayar && window.PendampingLayar.muatHasil && window.PendampingLayar.muatHasil()");
     }
 
     void terapkanLatarDariJembatan(final boolean aktif) {

@@ -4,7 +4,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT_DIR="${OUT_DIR:-$ROOT/build}"
-APK_NAME="${APK_NAME:-ai-pendamping-pasar-v1.0.3.apk}"
+APK_NAME="${APK_NAME:-ai-pendamping-pasar-v1.0.4.apk}"
 KEYSTORE="${KEYSTORE:-}"
 KEY_ALIAS="${KEY_ALIAS:-pendamping}"
 KEYSTORE_PASS="${KEYSTORE_PASS:-}"
@@ -47,8 +47,8 @@ mkdir -p "$WORKDIR/compiled" "$WORKDIR/gen" "$WORKDIR/classes" "$WORKDIR/dex" "$
   --java "$WORKDIR/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 4 \
-  --version-name 1.0.3 \
+  --version-code 5 \
+  --version-name 1.0.4 \
   -A "$ROOT/android/assets" \
   "$WORKDIR/compiled"/*.flat
 

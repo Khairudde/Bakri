@@ -9,6 +9,32 @@ import org.json.JSONObject;
 final class MesinPendamping {
     private MesinPendamping() {}
 
+    static void jalankanKarenaNotifikasi(Context context, String symbol) {
+        String dicari = symbol == null ? "" : symbol.trim();
+        for (int i = 0; i < 12; i++) {
+            JSONObject hasil = jalankan(context);
+            if (dicari.isEmpty() || berisiSimbol(hasil, dicari)) return;
+            String pesan = hasil.optString("pesan", "");
+            if (pesan.contains("URL MCP")) return;
+            try {
+                Thread.sleep(5000L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+    }
+
+    private static boolean berisiSimbol(JSONObject hasil, String symbol) {
+        JSONArray baris = hasil == null ? null : hasil.optJSONArray("hasil");
+        if (baris == null) return false;
+        for (int i = 0; i < baris.length(); i++) {
+            JSONObject item = baris.optJSONObject(i);
+            if (item != null && symbol.equalsIgnoreCase(item.optString("symbol", "").trim())) return true;
+        }
+        return false;
+    }
+
     static JSONObject jalankan(Context context) {
         JSONObject hasil = new JSONObject();
         try {
@@ -27,7 +53,7 @@ final class MesinPendamping {
             rpc(uraian.urlLengkap, "initialize", new JSONObject()
                     .put("protocolVersion", "2024-11-05")
                     .put("capabilities", new JSONObject())
-                    .put("clientInfo", new JSONObject().put("name", "ai-pendamping-pasar").put("version", "1.0.3")), 1);
+                    .put("clientInfo", new JSONObject().put("name", "ai-pendamping-pasar").put("version", "1.0.4")), 1);
             if (Thread.currentThread().isInterrupted()) return gagal("Analisa dihentikan.");
             String rencanaTeks = teksAlat(rpcAlat(uraian.urlLengkap, "daftar_rencana", 2));
             if (Thread.currentThread().isInterrupted()) return gagal("Analisa dihentikan.");

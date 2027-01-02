@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="id.analisispasar.pendamping"
-    android:versionCode="4"
-    android:versionName="1.0.3">
+    android:versionCode="5"
+    android:versionName="1.0.4">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -65,6 +65,15 @@
             android:authorities="id.analisispasar.pendamping.apk"
             android:exported="false"
             android:grantUriPermissions="true" />
+
+        <service
+            android:name="id.analisispasar.pendamping.PendengarNotifikasiPasar"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
 
         <receiver
             android:name="id.analisispasar.pendamping.BootReceiver"

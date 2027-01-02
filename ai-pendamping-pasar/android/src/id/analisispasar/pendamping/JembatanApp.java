@@ -111,4 +111,25 @@ public class JembatanApp {
     public void bukaIzinPasang() {
         PembaruanApp.bukaIzin(activity);
     }
+
+    @JavascriptInterface
+    public String izinNotifikasi() {
+        String aktif = android.provider.Settings.Secure.getString(
+                context.getContentResolver(), "enabled_notification_listeners");
+        boolean boleh = aktif != null && aktif.contains(context.getPackageName());
+        return boleh ? "{\"boleh\":true}" : "{\"boleh\":false}";
+    }
+
+    @JavascriptInterface
+    public void bukaIzinNotifikasi() {
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                android.content.Intent intent = new android.content.Intent(
+                        "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS");
+                intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                activity.startActivity(intent);
+            }
+        });
+    }
 }

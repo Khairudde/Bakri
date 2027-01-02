@@ -16,7 +16,7 @@ Pengguna menempel kunci API sendiri di HP. Source ini tidak berisi kunci API ata
 - Analisis Terbaru: Otomatis atau Manual
 - Notifikasi pasar tetap dari Analisis Pasar AI
 
-Otomatis menjalankan analisa sendiri, termasuk di latar belakang jika saklar latar menyala. Manual hanya menganalisa saat tombol ditekan.
+Otomatis menjalankan analisa sendiri, termasuk di latar belakang jika saklar latar menyala. Saat notifikasi rencana statis Analisis Pasar AI muncul, analisa langsung jalan tanpa menunggu jeda 2 menit. Manual hanya menganalisa saat tombol ditekan.
 
 Analisa hanya dari data MCP. Jika data kurang, rencana tidak dibuat. R:R ke TP1 minimal 1,80.
 
@@ -33,4 +33,4 @@ bash scripts/build-apk.sh
 node scripts/uji-muat-model.mjs
 ```
 
-Keluaran: `ai-pendamping-pasar/build/ai-pendamping-pasar-v1.0.3.apk`.
+Keluaran: `ai-pendamping-pasar/build/ai-pendamping-pasar-v1.0.4.apk`.

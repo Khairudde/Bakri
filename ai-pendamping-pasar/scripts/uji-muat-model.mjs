@@ -175,6 +175,9 @@ async function ujiChrome(halaman, tiruanPort) {
   if (!out.includes(">Update<") || !out.includes("id=\"geminiBaseUrl\"") || !out.includes("id=\"openaiBaseUrl\"")) {
     throw new Error("tombol Update atau Base URL penyedia tidak ada");
   }
+  if (!out.includes("Izinkan baca notifikasi rencana")) {
+    throw new Error("tombol izin notifikasi rencana tidak ada");
+  }
 }
 
 async function ujiGemini(halaman, tiruanPort) {
