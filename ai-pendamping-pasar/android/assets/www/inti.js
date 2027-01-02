@@ -146,6 +146,183 @@
     };
   }
 
+  function angkaCandle(nilai) {
+    const n = Number(nilai);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function rapikanCandle(daftar) {
+    if (!Array.isArray(daftar)) return [];
+    const hasil = [];
+    for (const item of daftar) {
+      if (!item || typeof item !== "object") continue;
+      const open = angkaCandle(item.open ?? item.o);
+      const high = angkaCandle(item.high ?? item.h);
+      const low = angkaCandle(item.low ?? item.l);
+      const close = angkaCandle(item.close ?? item.c);
+      if (!(open > 0 && high > 0 && low > 0 && close > 0 && high >= low)) continue;
+      hasil.push({ open, high, low, close });
+    }
+    return hasil;
+  }
+
+  function candleDariSinyal(sinyal) {
+    if (!sinyal || typeof sinyal !== "object") return [];
+    return rapikanCandle(sinyal.candles || sinyal.candle || sinyal.candleAktif || sinyal.ohlc);
+  }
+
+  function atrCandle(candles, n) {
+    if (candles.length < 2) return 0;
+    const mulai = Math.max(1, candles.length - n);
+    let jumlah = 0;
+    let hitung = 0;
+    for (let i = mulai; i < candles.length; i += 1) {
+      const kini = candles[i];
+      const lalu = candles[i - 1];
+      const tr = Math.max(kini.high - kini.low, Math.abs(kini.high - lalu.close), Math.abs(kini.low - lalu.close));
+      if (tr > 0) {
+        jumlah += tr;
+        hitung += 1;
+      }
+    }
+    return hitung ? jumlah / hitung : 0;
+  }
+
+  function smaCandle(candles, n) {
+    if (candles.length < n) return 0;
+    const potong = candles.slice(-n);
+    return potong.reduce((jumlah, candle) => jumlah + candle.close, 0) / n;
+  }
+
+  function swingCandle(candles, jual, harga) {
+    for (let i = candles.length - 4; i >= 3; i -= 1) {
+      const pivot = candles[i];
+      let ok = true;
+      for (let j = i - 3; j <= i + 3; j += 1) {
+        if (j === i || !candles[j]) continue;
+        if (jual ? candles[j].high >= pivot.high : candles[j].low <= pivot.low) {
+          ok = false;
+          break;
+        }
+      }
+      if (!ok) continue;
+      if (jual && pivot.high > harga) return pivot.high;
+      if (!jual && pivot.low < harga) return pivot.low;
+    }
+    return 0;
+  }
+
+  function arahCandlePasar(candles) {
+    if (candles.length < 35) return "netral";
+    const close = candles[candles.length - 1].close;
+    const cepat = smaCandle(candles, 20);
+    const lambat = smaCandle(candles, 50) || smaCandle(candles, 35);
+    if (!(cepat > 0 && lambat > 0 && close > 0)) return "netral";
+    if (close > cepat && cepat > lambat) return "long";
+    if (close < cepat && cepat < lambat) return "short";
+    return "netral";
+  }
+
+  function targetCandle(candles, entry, risk, jual, kelipatan) {
+    let terbaik = 0;
+    for (const candle of candles.slice(-24)) {
+      const level = jual ? candle.low : candle.high;
+      const reward = jual ? entry - level : level - entry;
+      if (reward + 1e-12 < risk * kelipatan) continue;
+      if (!terbaik || (jual ? level > terbaik : level < terbaik)) terbaik = level;
+    }
+    return terbaik;
+  }
+
+  function nilaiCandlePasar(sinyal) {
+    const symbol = String(sinyal?.symbol || sinyal?.assetId || "").trim() || "koin ini";
+    const metode = String(sinyal?.method || sinyal?.metode || "").trim().toLowerCase();
+    const candles = candleDariSinyal(sinyal);
+    if (!candles.length) {
+      return {
+        jebakan: true,
+        keputusan: "tunggu",
+        alasan: `Candle aktif ${symbol} belum ada di titipan pasar. Candle koin lain tidak dipakai. Rencana tidak dibuat.`,
+      };
+    }
+    if (candles.length < 35) {
+      return {
+        jebakan: true,
+        keputusan: "tunggu",
+        alasan: `Candle metode ${symbol} belum cukup. Rencana tidak dibuat.`,
+        jumlahCandle: candles.length,
+      };
+    }
+    const struktur = metode === "scalping" ? 1.2 : metode === "swing" ? 2 : 1.5;
+    const harga = candles[candles.length - 1].close;
+    const nilaiAtr = atrCandle(candles, 14);
+    if (!(harga > 0 && nilaiAtr > 0)) {
+      return { jebakan: true, keputusan: "tunggu", alasan: "Harga atau ATR candle pasar tidak tersedia. Rencana tidak dibuat." };
+    }
+    const arah = arahCandlePasar(candles);
+    if (arah === "netral") {
+      return { jebakan: true, keputusan: "tunggu", alasan: "Struktur candle pasar belum searah. Sinyal ditahan.", hargaLive: harga };
+    }
+    const bias = String(sinyal?.bias || sinyal?.side || "").toUpperCase();
+    if (bias.includes("SELL") && arah !== "short") {
+      return { jebakan: true, keputusan: "tunggu", alasan: `Arah candle ${symbol} tidak cocok dengan sinyal SELL.` };
+    }
+    if (bias.includes("BUY") && arah !== "long") {
+      return { jebakan: true, keputusan: "tunggu", alasan: `Arah candle ${symbol} tidak cocok dengan sinyal BUY.` };
+    }
+    const jual = arah === "short";
+    const swing = swingCandle(candles, jual, harga);
+    const jarak = Math.max(nilaiAtr * struktur, swing > 0 ? Math.abs(harga - swing) : 0);
+    const entry = harga;
+    const stop = jual ? entry + jarak : entry - jarak;
+    const risk = Math.abs(entry - stop);
+    if (!(risk > 0 && stop > 0)) {
+      return { jebakan: true, keputusan: "tunggu", alasan: "SL dari struktur candle pasar tidak sah. Rencana tidak dibuat." };
+    }
+    let tp1 = targetCandle(candles, entry, risk, jual, 1.8);
+    let tp2 = targetCandle(candles, entry, risk, jual, 2.5);
+    let tp3 = targetCandle(candles, entry, risk, jual, 3.5);
+    if (!(tp1 > 0)) tp1 = jual ? entry - risk * 1.8 : entry + risk * 1.8;
+    if (!(tp2 > 0) || (jual ? !(tp2 < tp1) : !(tp2 > tp1))) tp2 = jual ? entry - risk * 2.5 : entry + risk * 2.5;
+    if (!(tp3 > 0) || (jual ? !(tp3 < tp2) : !(tp3 > tp2))) tp3 = jual ? entry - risk * 3.5 : entry + risk * 3.5;
+    const urut = jual
+      ? tp3 < tp2 && tp2 < tp1 && tp1 < entry && stop > entry
+      : tp3 > tp2 && tp2 > tp1 && tp1 > entry && stop < entry;
+    if (!urut) {
+      return { jebakan: true, keputusan: "tunggu", alasan: "Level struktur candle pasar tidak tersusun rapi. Rencana tidak dibuat." };
+    }
+    const rr = Math.abs(tp1 - entry) / risk;
+    if (rr + 1e-8 < 1.8) {
+      return { jebakan: true, keputusan: "tunggu", alasan: "R:R ke TP1 di bawah 1,80. Rencana tidak dibuat." };
+    }
+    return {
+      jebakan: false,
+      keputusan: "rilis",
+      alasan: "Struktur candle pasar searah. Level dari candle aktif titipan pasar.",
+      side: arah,
+      orderKind: jual ? "SELL LIMIT" : "BUY LIMIT",
+      entry,
+      stopLoss: stop,
+      takeProfit1: tp1,
+      takeProfit2: tp2,
+      takeProfit3: tp3,
+      riskReward: rr,
+      jumlahCandle: candles.length,
+      candleAktif: candles[candles.length - 1],
+    };
+  }
+
+  function judulPemicuAnalisa(judul) {
+    const teks = String(judul || "").trim();
+    const live = teks.match(/^(.+?) \([^)]+\) · LIVE · (.+)$/);
+    if (live && /BUY|SELL/.test(live[2].toUpperCase())) {
+      return { jenis: "live", symbol: live[1].trim(), bias: live[2].trim() };
+    }
+    const statis = teks.match(/^(.+?) · STATIS .+ · AKTIF \((BUY|SELL)\)$/);
+    if (statis) return { jenis: "statis", symbol: statis[1].trim(), bias: statis[2] };
+    return null;
+  }
+
   function masaBerlakuMs(metode) {
     if (metode === "scalping") return 36e5;
     if (metode === "swing") return 6048e5;
@@ -348,6 +525,9 @@
     masaBerlakuMs,
     urlTitipPendamping,
     pesanTitipPendamping,
+    candleDariSinyal,
+    nilaiCandlePasar,
+    judulPemicuAnalisa,
   };
 
   if (typeof module !== "undefined" && module.exports) {

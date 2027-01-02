@@ -15,7 +15,7 @@ import android.os.PowerManager;
 public class AnalisaLatarService extends Service {
     private static final String KANAL = "pendamping_latar";
     private static final int NOTIF_ID = 41;
-    private static final long JEDA_MS = 120_000L;
+    private static final long JEDA_MS = 5_000L;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private PowerManager.WakeLock wakeLock;
     private volatile boolean berjalan;
@@ -43,7 +43,7 @@ public class AnalisaLatarService extends Service {
         @Override
         public void run() {
             if (!berjalan) return;
-            MesinPendamping.jalankan(AnalisaLatarService.this);
+            MesinPendamping.jalankanJikaTitipanBaru(AnalisaLatarService.this);
         }
     }
 

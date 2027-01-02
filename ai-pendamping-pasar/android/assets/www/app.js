@@ -3,7 +3,8 @@
   const $ = (id) => document.getElementById(id);
   let modelTersedia = [];
   let timerOtomatis = null;
-  const JEDA_OTOMATIS_MS = 120000;
+  const JEDA_PANTAU_MS = 5000;
+  let stempelTitipan = "";
 
   function nativeAda() {
     return typeof window.PendampingNative !== "undefined";
@@ -337,7 +338,7 @@
       const init = await panggilMcp(uraian.urlLengkap, "initialize", {
         protocolVersion: "2024-11-05",
         capabilities: {},
-        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.6" },
+        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.7" },
       }, 1);
       if (!init?.result) throw new Error("MCP tidak menjawab initialize.");
       $("pesanMcp").className = "pesan ok";
@@ -396,7 +397,7 @@
       await panggilMcp(uraian.urlLengkap, "initialize", {
         protocolVersion: "2024-11-05",
         capabilities: {},
-        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.6" },
+        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.7" },
       }, 1);
       const rencanaTeks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", { name: "daftar_rencana", arguments: {} }, 2));
       const sinyalTeks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", { name: "daftar_sinyal", arguments: {} }, 3));
@@ -409,7 +410,6 @@
       const hasil = [];
       const rencanaStatis = [];
       const terlihat = new Set();
-      let nomor = 10;
       for (const item of sinyal) {
         if (!item || typeof item !== "object") continue;
         const symbol = String(item.symbol || item.assetId || "").trim();
@@ -418,17 +418,7 @@
         const kunci = `${symbol}|${metode}`;
         if (terlihat.has(kunci)) continue;
         terlihat.add(kunci);
-        nomor += 1;
-        let vonis = null;
-        try {
-          const teks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", {
-            name: "nilai_sinyal",
-            arguments: { symbol, method: metode, bias: item.bias || item.side || item.arah || "" },
-          }, nomor));
-          vonis = inti.parseJsonAman(teks);
-        } catch (err) {
-          vonis = { jebakan: true, keputusan: "tunggu", alasan: err instanceof Error ? err.message : "nilai_sinyal gagal." };
-        }
+        const vonis = inti.nilaiCandlePasar(item);
         const strategi = inti.strategiDariVonis(item, vonis);
         hasil.push(strategi);
         if (strategi.status === "layak" && strategi.rencana) rencanaStatis.push(strategi.rencana);
@@ -467,6 +457,33 @@
     }
   }
 
+  async function pantauTitipan() {
+    if (!modeOtomatisAktif()) return;
+    if (nativeAda() && typeof window.PendampingNative.pantauTitipanAsync === "function") {
+      try {
+        const mentah = await panggilNative("pantauTitipanAsync");
+        const paket = inti.parseJsonAman(mentah);
+        if (paket) gambarHasil(paket);
+      } catch {
+        /* Titipan belum berubah atau belum terbaca. Analisa tidak dikarang. */
+      }
+      return;
+    }
+    const p = pengaturanDariLayar();
+    const uraian = inti.uraikanMcp(p.mcpUrl);
+    if (!uraian.ok || !uraian.id) return;
+    try {
+      const jawab = await http({ url: uraian.urlLengkap, method: "GET", headers: { Accept: "application/json" } });
+      const isi = inti.parseJsonAman(jawab.body) || {};
+      const stempel = `${isi.diperbarui || ""}|${isi.sinyal || 0}`;
+      if (!isi.diperbarui || stempel === stempelTitipan) return;
+      stempelTitipan = stempel;
+      await jalankanAnalisa();
+    } catch {
+      /* GET titipan gagal. Jangan mengarang sinyal. */
+    }
+  }
+
   function modeOtomatisAktif() {
     return $("modeOtomatis").classList.contains("aktif");
   }
@@ -477,7 +494,7 @@
     $("modeManual").classList.toggle("aktif", !otomatis);
     $("analisaSekarang").hidden = otomatis;
     $("bantuanMode").textContent = otomatis
-      ? "Otomatis: analisa jalan sendiri dari data MCP, dan langsung jalan saat notifikasi rencana statis muncul. Jika saklar latar menyala, analisa tetap jalan setelah layar ditutup."
+      ? "Otomatis: sinyal live baru langsung dianalisa dari candle titipan pasar, tanpa menunggu 2 menit. Jika saklar latar menyala, pemantauan tetap jalan setelah layar ditutup."
       : "Manual: analisa hanya saat tombol Analisa sekarang ditekan.";
     if (timerOtomatis) {
       clearInterval(timerOtomatis);
@@ -485,8 +502,8 @@
     }
     if (otomatis) {
       timerOtomatis = setInterval(() => {
-        jalankanAnalisa();
-      }, JEDA_OTOMATIS_MS);
+        pantauTitipan();
+      }, JEDA_PANTAU_MS);
       if (jalankan) jalankanAnalisa();
     }
     terapkanLatar();
@@ -533,7 +550,7 @@
     if (nativeAda() && typeof window.PendampingNative.versiAplikasi === "function") {
       return inti.parseJsonAman(window.PendampingNative.versiAplikasi()) || { versionName: "", versionCode: 0 };
     }
-    return { versionName: "1.0.6", versionCode: 7 };
+    return { versionName: "1.0.7", versionCode: 8 };
   }
 
   function tampilkanVersi() {

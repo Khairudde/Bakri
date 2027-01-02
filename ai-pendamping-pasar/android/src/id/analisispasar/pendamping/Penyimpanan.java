@@ -8,6 +8,7 @@ final class Penyimpanan {
     private static final String PREF = "pendamping";
     private static final String KUNCI_PENGATURAN = "pengaturan";
     private static final String KUNCI_HASIL = "hasil";
+    private static final String KUNCI_STEMPEL = "stempelTitipan";
 
     private Penyimpanan() {}
 
@@ -37,6 +38,14 @@ final class Penyimpanan {
 
     static void simpanHasil(Context context, String json) {
         pref(context).edit().putString(KUNCI_HASIL, json == null ? "{}" : json).apply();
+    }
+
+    static String bacaStempelTitipan(Context context) {
+        return pref(context).getString(KUNCI_STEMPEL, "");
+    }
+
+    static void simpanStempelTitipan(Context context, String stempel) {
+        pref(context).edit().putString(KUNCI_STEMPEL, stempel == null ? "" : stempel).apply();
     }
 
     static boolean latarAktif(Context context) {

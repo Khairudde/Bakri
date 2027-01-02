@@ -1,6 +1,6 @@
 {
-  "versionName": "1.0.6",
-  "versionCode": 7,
-  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/apk-pendamping-ai-0685/unduh/ai-pendamping-pasar-v1.0.6.apk",
-  "catatan": "Rencana yang lolos dikirim ke /titip-pendamping, bukan /titip. Jika jalur itu masih 404, rencana tetap di pendamping dan belum terkirim. R:R ke TP1 minimal 1,80. Tanda tangan sama dengan versi pendamping sebelumnya. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
+  "versionName": "1.0.7",
+  "versionCode": 8,
+  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/apk-pendamping-ai-0685/unduh/ai-pendamping-pasar-v1.0.7.apk",
+  "catatan": "Sinyal live baru langsung dianalisa tanpa jeda 2 menit. Jebakan dinilai dari candle aktif titipan pasar. Jika candle belum dititipkan, rencana tidak dibuat. R:R ke TP1 minimal 1,80. Tanda tangan sama. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
 }

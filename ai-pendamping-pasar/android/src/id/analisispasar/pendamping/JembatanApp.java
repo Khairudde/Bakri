@@ -52,6 +52,16 @@ public class JembatanApp {
     }
 
     @JavascriptInterface
+    public void pantauTitipanAsync(final String id) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                kirimHasil(id, MesinPendamping.jalankanJikaTitipanBaru(context).toString());
+            }
+        }, "jembatan-pantau").start();
+    }
+
+    @JavascriptInterface
     public void setLatar(boolean aktif) {
         activity.terapkanLatarDariJembatan(aktif);
     }

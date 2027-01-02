@@ -11,6 +11,8 @@ public class PendengarNotifikasiPasar extends NotificationListenerService {
     static final String PAKET_PASAR = "id.analisispasar.ai";
     private static final Pattern JUDUL_AKTIF =
             Pattern.compile("^(.+?) · STATIS .+ · AKTIF \\((BUY|SELL)\\)$");
+    private static final Pattern JUDUL_LIVE =
+            Pattern.compile("^(.+?) \\([^)]+\\) · LIVE · (.+)$");
     private static final long JENDELA_MS = 120_000L;
     private static volatile String terakhir = "";
     private static volatile long terakhirPada;
@@ -40,8 +42,16 @@ public class PendengarNotifikasiPasar extends NotificationListenerService {
         if (extras == null) return;
         CharSequence judulMentah = extras.getCharSequence(Notification.EXTRA_TITLE);
         String judul = judulMentah == null ? "" : judulMentah.toString().trim();
-        Matcher cocok = JUDUL_AKTIF.matcher(judul);
-        if (!cocok.matches()) return;
+        Matcher statis = JUDUL_AKTIF.matcher(judul);
+        Matcher live = JUDUL_LIVE.matcher(judul);
+        final String symbol;
+        if (statis.matches()) {
+            symbol = statis.group(1).trim();
+        } else if (live.matches() && live.group(2).toUpperCase().matches(".*(BUY|SELL).*")) {
+            symbol = live.group(1).trim();
+        } else {
+            return;
+        }
         if (!Penyimpanan.modeOtomatis(this)) return;
         String kunci = sbn.getKey() + "|" + judul;
         long sekarang = System.currentTimeMillis();
@@ -50,7 +60,6 @@ public class PendengarNotifikasiPasar extends NotificationListenerService {
             terakhir = kunci;
             terakhirPada = sekarang;
         }
-        final String symbol = cocok.group(1).trim();
         new Thread(new Runnable() {
             @Override
             public void run() {

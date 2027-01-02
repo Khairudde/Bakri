@@ -140,6 +140,47 @@ async function ujiInti() {
   if (belumHidup.ok || belumHidup.hidup || !belumHidup.pesan.includes("404")) {
     throw new Error("HTTP 404 tidak boleh dianggap jalur hidup");
   }
+  const live = inti.judulPemicuAnalisa("BTC/USD (1H) · LIVE · BUY");
+  if (!live || live.jenis !== "live" || live.symbol !== "BTC/USD") {
+    throw new Error("judul sinyal live harus memicu analisa");
+  }
+  if (inti.judulPemicuAnalisa("BTC/USD (1H) · HARGA · NAIK")) {
+    throw new Error("notifikasi harga tidak boleh memicu analisa");
+  }
+  const tanpaCandle = inti.nilaiCandlePasar({ symbol: "BTC/USD", method: "intraday", bias: "BUY" });
+  if (!tanpaCandle.jebakan || tanpaCandle.keputusan !== "tunggu") {
+    throw new Error("tanpa candle pasar tidak boleh membuat rencana");
+  }
+  const naik = [];
+  for (let i = 0; i < 40; i += 1) {
+    const close = 100 + i;
+    naik.push({ open: close - 0.4, high: close + 0.6, low: close - 0.8, close });
+  }
+  const searah = inti.nilaiCandlePasar({ symbol: "BTC/USD", method: "intraday", bias: "BUY", candles: naik });
+  if (searah.jebakan || searah.keputusan !== "rilis" || !(searah.riskReward >= 1.8)) {
+    throw new Error("candle pasar searah harus bisa merilis rencana: " + searah.alasan);
+  }
+  const lawan = inti.nilaiCandlePasar({ symbol: "BTC/USD", method: "intraday", bias: "SELL", candles: naik });
+  if (!lawan.jebakan) throw new Error("candle pasar yang berlawanan harus dianggap jebakan");
+  const turun = [];
+  for (let i = 0; i < 40; i += 1) {
+    const close = 80 - i * 0.5;
+    turun.push({ open: close + 0.2, high: close + 0.4, low: close - 0.3, close });
+  }
+  const btc = inti.nilaiCandlePasar({ symbol: "BTC/USD", method: "intraday", bias: "BUY", candles: naik });
+  const doge = inti.nilaiCandlePasar({ symbol: "DOGE/USD", method: "intraday", bias: "SELL", candles: turun });
+  const dogeTanpaCandle = inti.nilaiCandlePasar({ symbol: "DOGE/USD", method: "intraday", bias: "SELL" });
+  if (btc.jebakan || btc.keputusan !== "rilis") throw new Error("BTC harus dinilai dari candle BTC");
+  if (doge.jebakan || doge.keputusan !== "rilis" || doge.side !== "short") {
+    throw new Error("DOGE harus dinilai dari candle DOGE sendiri: " + doge.alasan);
+  }
+  if (!dogeTanpaCandle.jebakan || !String(dogeTanpaCandle.alasan).includes("DOGE/USD")) {
+    throw new Error("DOGE tanpa candle sendiri tidak boleh memakai candle BTC");
+  }
+  const dogePakaiCandleBtc = inti.nilaiCandlePasar({ symbol: "DOGE/USD", method: "intraday", bias: "SELL", candles: naik });
+  if (!dogePakaiCandleBtc.jebakan) {
+    throw new Error("sinyal DOGE harus jebakan jika candle yang menempel pada DOGE tidak searah");
+  }
   const tolakStrategi = inti.strategiDariVonis(
     { symbol: "ETH/USD", method: "intraday", bias: "SELL" },
     { jebakan: false, keputusan: "rilis", side: "short", entry: 100, stopLoss: 105, takeProfit1: 96, riskReward: 0.8 },
