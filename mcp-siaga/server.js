@@ -1,10 +1,10 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { analisaKoin, daftarKoinTitipan } from "./analisa.js";
+import { analisaKoin, daftarKoinTitipan, susunDariCandle } from "./analisa.js";
 import { sql } from "./db.js";
 
 const PORT = Number(process.env.PORT || 8787);
-const MAX_BODY = 200_000;
+const MAX_BODY = 1_500_000;
 const ID_OK = /^[A-Za-z0-9_-]{16,80}$/;
 const depositHits = new Map();
 const SIAGA_MS = Math.max(15_000, Number(process.env.MCP_SIAGA_MS || 120_000));
@@ -71,7 +71,7 @@ function izinkanTitip(id) {
   const now = Date.now();
   const row = depositHits.get(id) || [];
   const recent = row.filter((t) => now - t < 60_000);
-  if (recent.length >= 40) return false;
+  if (recent.length >= 180) return false;
   recent.push(now);
   depositHits.set(id, recent);
   return true;
@@ -82,8 +82,65 @@ function rapikanDaftar(value, batas) {
   return value.slice(0, batas).map((item) => (item && typeof item === "object" ? item : { nilai: item }));
 }
 
+function rapikanCandleKoin(value) {
+  if (!Array.isArray(value)) return [];
+  const out = [];
+  for (const row of value.slice(-80)) {
+    if (!row || typeof row !== "object") continue;
+    const open = Number(row.open);
+    const high = Number(row.high);
+    const low = Number(row.low);
+    const close = Number(row.close);
+    if (!(open > 0 && high > 0 && low > 0 && close > 0)) continue;
+    const time = Number(row.time);
+    out.push({
+      time: Number.isFinite(time) ? time : 0,
+      open,
+      high,
+      low,
+      close,
+    });
+  }
+  return out;
+}
+
+function kunciKoin(value) {
+  return String(value || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "");
+}
+
+function rapikanSinyal(item) {
+  const src = item && typeof item === "object" ? item : {};
+  const assetId = typeof src.assetId === "string" ? src.assetId.slice(0, 80) : src.assetId ?? null;
+  const symbol = typeof src.symbol === "string" ? src.symbol.slice(0, 40) : src.symbol ?? null;
+  const candleAssetId = typeof src.candleAssetId === "string" ? src.candleAssetId.slice(0, 80) : "";
+  const candleSymbol = typeof src.candleSymbol === "string" ? src.candleSymbol.slice(0, 40) : "";
+  const idSinyal = kunciKoin(assetId || symbol);
+  const idCandle = kunciKoin(candleAssetId || candleSymbol);
+  const candleMilikKoinIni = !idCandle || !idSinyal || idCandle === idSinyal || kunciKoin(candleSymbol) === kunciKoin(symbol);
+  const candles = candleMilikKoinIni ? rapikanCandleKoin(src.candles) : [];
+  return {
+    assetId,
+    symbol,
+    bias: src.bias ?? null,
+    grade: src.grade ?? null,
+    confidence: src.confidence ?? null,
+    entry: src.entry ?? null,
+    takeProfit1: src.takeProfit1 ?? null,
+    method: src.method ?? null,
+    timeframe: src.timeframe ?? null,
+    updatedAt: src.updatedAt ?? null,
+    candleAssetId: assetId || symbol,
+    candleSymbol: symbol || assetId,
+    candles,
+  };
+}
+
 function rapikanPayload(raw) {
   const src = raw && typeof raw === "object" ? raw : {};
+  const sinyal = Array.isArray(src.sinyal) ? src.sinyal.slice(0, 80).map(rapikanSinyal) : [];
   return {
     versi: typeof src.versi === "string" ? src.versi.slice(0, 32) : "",
     diperbarui: typeof src.diperbarui === "string" ? src.diperbarui.slice(0, 40) : new Date().toISOString(),
@@ -91,9 +148,20 @@ function rapikanPayload(raw) {
     marketType: typeof src.marketType === "string" ? src.marketType.slice(0, 16) : "",
     koin: rapikanDaftar(src.koin, 900),
     harga: src.harga && typeof src.harga === "object" ? src.harga : {},
-    sinyal: rapikanDaftar(src.sinyal, 80),
+    sinyal,
     rencana: rapikanDaftar(src.rencana, 80),
   };
+}
+
+function sinyalKoin(data, symbol, method) {
+  const rows = Array.isArray(data?.sinyal) ? data.sinyal : [];
+  const metode = String(method || "").trim().toLowerCase();
+  const cocok = rows.filter((item) => cocokSimbol(item, symbol));
+  if (metode) {
+    const sama = cocok.find((item) => String(item?.method || "").trim().toLowerCase() === metode);
+    if (sama) return sama;
+  }
+  return cocok[0] || null;
 }
 
 async function bacaTitipan(id) {
@@ -341,8 +409,21 @@ async function nilaiSinyalTitipan(data, symbol, args) {
     });
   }
   const method = ["scalping", "intraday", "swing"].includes(args?.method) ? args.method : "intraday";
-  const item = (data?.koin || []).find((row) => cocokSimbol(row, nama)) || { symbol: nama };
-  const hasil = await analisaKoin(item, method, "crypto");
+  const sinyal = sinyalKoin(data, nama, method);
+  const candles = Array.isArray(sinyal?.candles) ? sinyal.candles : [];
+  if (candles.length < 35) {
+    return JSON.stringify({
+      jebakan: true,
+      keputusan: "tunggu",
+      alasan: "Candle aktif koin ini belum ada di titipan. Rencana tidak dibuat.",
+      symbol: nama,
+      method,
+      jumlahCandle: candles.length,
+    });
+  }
+  const hasil = susunDariCandle(candles, method);
+  hasil.jumlahCandle = candles.length;
+  hasil.hargaLive = hasil.hargaLive || candles[candles.length - 1].close;
   if (!hasil.layak) {
     return JSON.stringify({
       jebakan: true,
@@ -456,7 +537,7 @@ async function tanganiRpc(perangkat, rpc) {
     return rpcResult(id, {
       protocolVersion: "2024-11-05",
       capabilities: { tools: {} },
-      serverInfo: { name: "Analisis Pasar AI MCP jarak jauh", version: "2.12.36" },
+      serverInfo: { name: "Analisis Pasar AI MCP jarak jauh", version: "2.12.37" },
       instructions:
         "Server ini tetap menganalisa saat chat ditutup. Analisa hanya dari candle dan harga yang benar-benar ada. Jangan mengarang sinyal. Jika data kurang, jangan buat rencana. Rencana statis memakai struktur candle metode dan R:R ke TP1 minimal 1,80. Notifikasi pasar tetap dari aplikasi Android, bukan dari server ini.",
     });
@@ -546,6 +627,11 @@ async function tangani(req, res) {
 
   const titipId = perangkatDariPath(pathname, "/titip/");
   if (titipId) {
+    if (req.method === "GET") {
+      const data = await bacaTitipan(titipId);
+      send(res, 200, data || { versi: "", sinyal: [], rencana: [], koin: [] });
+      return;
+    }
     if (req.method !== "POST") {
       send(res, 405, { error: "method" });
       return;

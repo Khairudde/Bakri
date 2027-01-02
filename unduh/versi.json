@@ -1,6 +1,6 @@
 {
-  "versionName": "2.12.36",
-  "versionCode": 61,
-  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/analisis-pasar-ai-v2.12.36.apk",
-  "catatan": "Analisis Pasar AI menerima rencana statis AI Pendamping lewat jalur terpisah /titip-pendamping, lalu menampilkannya di kartu koin dan tab Rencana. Titipan pasar POST /titip tidak ditimpa. R:R ke TP1 minimal 1,80. Notifikasi tetap dari aplikasi ini. Tanda tangan sama dengan v2.12.26 sampai v2.12.35. Jika masih v2.12.25, copot dulu. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
+  "versionName": "2.12.37",
+  "versionCode": 62,
+  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/analisis-pasar-ai-v2.12.37.apk",
+  "catatan": "Sinyal live dititipkan segera ke MCP. Setiap baris sinyal membawa candle aktif koin itu sendiri, minimal 35 bar. Candle BTC hanya untuk BTC, candle DOGE hanya untuk DOGE. R:R ke TP1 minimal 1,80. Notifikasi tetap dari aplikasi ini. Tanda tangan sama dengan v2.12.26 sampai v2.12.36. Jika masih v2.12.25, copot dulu. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
 }

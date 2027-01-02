@@ -16268,8 +16268,8 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.36`,
-  APA_KODE = 61,
+var APA_VERSI = `2.12.37`,
+  APA_KODE = 62,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/versi.json`,
@@ -16443,18 +16443,27 @@ function kumpulTitipanMcpJarakJauh() {
       id: e.id ?? null,
       symbol: namaKoinRencana(e),
     })),
-    sinyal: e.map((e) => ({
-      assetId: e.assetId ?? null,
-      symbol: e.symbol ?? null,
-      bias: e.bias ?? null,
-      grade: e.grade ?? null,
-      confidence: e.confidence ?? null,
-      entry: e.entry ?? null,
-      takeProfit1: e.takeProfit1 ?? null,
-      method: e.method ?? null,
-      timeframe: e.timeframe ?? null,
-      updatedAt: e.updatedAt ?? null,
-    })),
+    sinyal: e.map((e) => {
+      let t = candleTitipanKoin(e.candles),
+        n = String(e.candleAssetId ?? e.assetId ?? ``),
+        r = String(e.assetId ?? ``);
+      if (n && r && n !== r) t = [];
+      return {
+        assetId: e.assetId ?? null,
+        symbol: e.symbol ?? null,
+        bias: e.bias ?? null,
+        grade: e.grade ?? null,
+        confidence: e.confidence ?? null,
+        entry: e.entry ?? null,
+        takeProfit1: e.takeProfit1 ?? null,
+        method: e.method ?? null,
+        timeframe: e.timeframe ?? null,
+        updatedAt: e.updatedAt ?? null,
+        candleAssetId: e.assetId ?? null,
+        candleSymbol: e.symbol ?? null,
+        candles: t.length >= 35 ? t : [],
+      };
+    }),
     rencana: t.map((e) => ({
       assetId: e.assetId ?? null,
       symbol: namaKoinRencana(e),
@@ -18264,7 +18273,28 @@ function ls(e) {
     (e.grade === `A` || e.grade === `B`)
   );
 }
+function candleTitipanKoin(e) {
+  let t = [];
+  if (!Array.isArray(e)) return t;
+  for (let n of e) {
+    let r = Number(n?.open),
+      i = Number(n?.high),
+      a = Number(n?.low),
+      o = Number(n?.close),
+      s = Number(n?.time);
+    if (!(r > 0 && i > 0 && a > 0 && o > 0 && i >= a)) continue;
+    t.push({
+      time: Number.isFinite(s) ? s : 0,
+      open: r,
+      high: i,
+      low: a,
+      close: o,
+    });
+  }
+  return t.slice(-80);
+}
 function us(e, t) {
+  let n = candleTitipanKoin(e.candles);
   return {
     assetId: e.assetId,
     symbol: t,
@@ -18277,6 +18307,9 @@ function us(e, t) {
     method: e.method ?? null,
     timeframe: e.timeframe ?? null,
     label: e.label ?? null,
+    candleAssetId: e.assetId ?? null,
+    candleSymbol: t,
+    candles: n,
   };
 }
 function ds(e) {
@@ -38897,7 +38930,8 @@ function bx(e, t) {
           let Es = l.useMemo(() => ds(Object.values(c)), [c]);
           l.useEffect(() => {
             simpanSinyalMcpJarak(c);
-          }, [c]);
+            if (_a.mcpJarakJauhAktif) titipMcpJarakJauh(_a).catch(() => void 0);
+          }, [c, _a.mcpJarakJauhAktif, _a.mcpJarakJauhId, _a.mcpJarakJauhBasis]);
           l.useEffect(() => {
             simpanRencanaMcpJarak(
               Object.values(K()).filter((e) => rencanaStatisAi(e)),
@@ -40114,6 +40148,7 @@ function bx(e, t) {
                                 method: metode.method,
                                 timeframe: metode.timeframe,
                                 label: labelScanLive(metode),
+                                candles: a,
                               },
                               n.symbol,
                             );
@@ -40351,7 +40386,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.36`,
+                              children: `Pasar langsung · v2.12.37`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -41626,7 +41661,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.36 menerima rencana statis AI Pendamping di kartu koin dan tab Rencana. Versi 2.12.35 memakai data pasar publik tanpa kunci API. MCP jarak jauh memakai server siaga baru. Tab bawah menjadi Pasar, Rencana, Analisa Chart, dan Pengaturan. Watchlist dibuka dari Pasar. Tab Rencana menampilkan rencana statis dengan filter Scalping, Intraday, Swing, Aktif, dan Belum aktif. Rencana batal tidak tampil di daftar itu dan tetap tercatat di Rekap Hasil. Rencana statis menaruh SL dan TP dari struktur candle scalping, intraday, atau swing, bukan dari persen tetap. R:R ke TP1 minimal 1,80. Harga rencana dibulatkan. AI yang terhubung lewat MCP wajib ikut membuat sinyal statis dan tidak boleh mengarang data. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision. Jika pemeriksaan AI gagal, kartu menampilkan alasan aslinya: kunci ditolak, kuota, timeout, atau jawaban tidak terbaca. Notifikasi rencana statis dikirim dari aplikasi ini begitu rencana dikunci.`,
+                                        children: `Versi 2.12.37 menitipkan sinyal live segera, dan setiap baris sinyal membawa candle aktif koin itu sendiri. Versi 2.12.36 menerima rencana statis AI Pendamping di kartu koin dan tab Rencana. Versi 2.12.35 memakai data pasar publik tanpa kunci API. MCP jarak jauh memakai server siaga baru. Tab bawah menjadi Pasar, Rencana, Analisa Chart, dan Pengaturan. Watchlist dibuka dari Pasar. Tab Rencana menampilkan rencana statis dengan filter Scalping, Intraday, Swing, Aktif, dan Belum aktif. Rencana batal tidak tampil di daftar itu dan tetap tercatat di Rekap Hasil. Rencana statis menaruh SL dan TP dari struktur candle scalping, intraday, atau swing, bukan dari persen tetap. R:R ke TP1 minimal 1,80. Harga rencana dibulatkan. AI yang terhubung lewat MCP wajib ikut membuat sinyal statis dan tidak boleh mengarang data. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision. Jika pemeriksaan AI gagal, kartu menampilkan alasan aslinya: kunci ditolak, kuota, timeout, atau jawaban tidak terbaca. Notifikasi rencana statis dikirim dari aplikasi ini begitu rencana dikunci.`,
                                       }),
                                     ],
                                   }),

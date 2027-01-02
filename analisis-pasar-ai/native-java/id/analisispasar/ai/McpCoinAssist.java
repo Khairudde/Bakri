@@ -184,7 +184,7 @@ public final class McpCoinAssist {
             result.put("capabilities", new JSONObject().put("tools", new JSONObject()));
             JSONObject server = new JSONObject();
             server.put("name", "Analisis Pasar AI MCP");
-            server.put("version", "2.12.36");
+            server.put("version", "2.12.37");
             result.put("serverInfo", server);
             result.put("instructions", instruksiMcpRencanaStatis());
             return rpcResult(id, result);
@@ -498,7 +498,7 @@ public final class McpCoinAssist {
         params.put("capabilities", new JSONObject());
         JSONObject client = new JSONObject();
         client.put("name", "Analisis Pasar AI");
-        client.put("version", "2.12.36");
+        client.put("version", "2.12.37");
         params.put("clientInfo", client);
         return params;
     }

@@ -35,6 +35,7 @@ public final class LiveStaticPlan {
             List<SignalEngine.Candle> liveCandles) {
         if (context == null || asset == null || live == null || !live.actionable()) return;
         try {
+            TitipMcpJarak.segera(context, asset, method, exchange, marketType, live, liveCandles);
             enqueue(context, asset, method, exchange, marketType, live);
             drainQueue(context);
         } catch (Exception unused) {

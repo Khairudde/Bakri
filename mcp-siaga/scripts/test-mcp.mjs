@@ -35,17 +35,42 @@ async function rpc(method, params, rpcId) {
 
 try {
   await waitReady();
+  const candleBtc = Array.from({ length: 40 }, (_, i) => ({ time: i, open: 100 + i, high: 101 + i, low: 99 + i, close: 100.5 + i }));
+  const candleDoge = Array.from({ length: 40 }, (_, i) => ({ time: i, open: 0.2 + i * 0.001, high: 0.21 + i * 0.001, low: 0.19 + i * 0.001, close: 0.205 + i * 0.001 }));
   const titip = await fetch(`http://127.0.0.1:${port}/titip/${id}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      versi: "2.12.26", broker: "bybit", marketType: "futures", koin: [{ symbol: "BTC/USD" }, { symbol: "ETH/USD" }], harga: { "BTC/USD": 100, "ETH/USD": 20 },
+      versi: "2.12.37", broker: "bybit", marketType: "futures", koin: [{ symbol: "BTC/USD" }, { symbol: "ETH/USD" }, { symbol: "DOGE/USD" }], harga: { "BTC/USD": 100, "ETH/USD": 20 },
       diperbarui: "2027-01-01T00:00:00.000Z",
-      sinyal: [{ symbol: "BTC/USD", bias: "BUY", grade: "A", entry: 100 }],
+      sinyal: [
+        { assetId: "bitcoin", symbol: "BTC/USD", bias: "BUY", grade: "A", entry: 100, method: "intraday", candleAssetId: "bitcoin", candleSymbol: "BTC/USD", candles: candleBtc },
+        { assetId: "dogecoin", symbol: "DOGE/USD", bias: "BUY", grade: "A", entry: 0.2, method: "intraday", candleAssetId: "bitcoin", candleSymbol: "BTC/USD", candles: candleBtc },
+      ],
       rencana: [{ symbol: "BTC/USD", method: "intraday", entry: 99, stopLoss: 95 }],
     }),
   });
   if (!titip.ok) throw new Error("titip gagal");
+  const bacaTitip = await fetch(`http://127.0.0.1:${port}/titip/${id}`);
+  const isiTitip = await bacaTitip.json();
+  const btc = isiTitip.sinyal?.find((item) => item.symbol === "BTC/USD");
+  const doge = isiTitip.sinyal?.find((item) => item.symbol === "DOGE/USD");
+  if (!btc?.candles?.length || btc.candles[0].close !== candleBtc[0].close) throw new Error("candle BTC tidak tersimpan");
+  if (doge?.candles?.length) throw new Error("candle BTC tidak boleh menempel di DOGE");
+  const titipDoge = await fetch(`http://127.0.0.1:${port}/titip/${id}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      versi: "2.12.37", broker: "bybit", marketType: "futures", koin: [{ symbol: "BTC/USD" }, { symbol: "ETH/USD" }, { symbol: "DOGE/USD" }],
+      diperbarui: "2027-01-01T00:00:01.000Z",
+      sinyal: [
+        { assetId: "bitcoin", symbol: "BTC/USD", bias: "BUY", grade: "A", entry: 100, method: "intraday", candleAssetId: "bitcoin", candles: candleBtc },
+        { assetId: "dogecoin", symbol: "DOGE/USD", bias: "BUY", grade: "A", entry: 0.2, method: "intraday", candleAssetId: "dogecoin", candles: candleDoge },
+      ],
+      rencana: [{ symbol: "BTC/USD", method: "intraday", entry: 99, stopLoss: 95 }],
+    }),
+  });
+  if (!titipDoge.ok) throw new Error("titip doge gagal");
 
   const init = await rpc("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "uji", version: "1" } }, 1);
   if (init.result?.serverInfo?.name !== "Analisis Pasar AI MCP jarak jauh") {
@@ -57,8 +82,14 @@ try {
     if (!names.includes(need)) throw new Error(`alat ${need} hilang`);
   }
   const sinyal = await rpc("tools/call", { name: "baca_sinyal", arguments: { symbol: "BTC/USD" } }, 3);
-  if (!String(sinyal.result?.content?.[0]?.text || "").includes("BTC/USD")) {
+  const teksSinyal = String(sinyal.result?.content?.[0]?.text || "");
+  if (!teksSinyal.includes("BTC/USD") || !teksSinyal.includes('"candles"')) {
     throw new Error("baca_sinyal gagal");
+  }
+  const daftar = await rpc("tools/call", { name: "daftar_sinyal", arguments: {} }, 30);
+  const teksDaftar = String(daftar.result?.content?.[0]?.text || "");
+  if (!teksDaftar.includes("DOGE/USD") || !teksDaftar.includes(String(candleDoge[0].close)) || !teksDaftar.includes(String(candleBtc[0].close))) {
+    throw new Error("daftar_sinyal harus membawa candle tiap koin");
   }
   const rencana = await rpc("tools/call", { name: "daftar_rencana", arguments: {} }, 4);
   if (!String(rencana.result?.content?.[0]?.text || "").includes("intraday")) {
@@ -94,7 +125,7 @@ try {
   if (!isiPendamping.rencana?.some((item) => item.symbol === "BTC/USD")) throw new Error("baca titip-pendamping gagal");
   const titipPasar = await fetch(`http://127.0.0.1:${port}/mcp/${id}`);
   const isiPasar = await titipPasar.json();
-  if (isiPasar.sinyal !== 1 || isiPasar.rencana !== 1) throw new Error("titipan pasar tertimpa");
+  if (isiPasar.sinyal !== 2 || isiPasar.rencana !== 1) throw new Error("titipan pasar tertimpa");
   console.log("OK  MCP jarak jauh menitip dan membaca sinyal serta rencana");
 } finally {
   child.kill("SIGTERM");
