@@ -1,6 +1,6 @@
 {
-  "versionName": "1.0.4",
-  "versionCode": 5,
-  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/apk-pendamping-ai-0685/unduh/ai-pendamping-pasar-v1.0.4.apk",
-  "catatan": "Mode Otomatis langsung menganalisa data MCP saat notifikasi rencana statis Analisis Pasar AI muncul. Izinkan baca notifikasi di aplikasi. Tanda tangan sama dengan versi pendamping sebelumnya. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
+  "versionName": "1.0.5",
+  "versionCode": 6,
+  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/apk-pendamping-ai-0685/unduh/ai-pendamping-pasar-v1.0.5.apk",
+  "catatan": "Pendamping membuat rencana statis dari sinyal MCP. R:R ke TP1 minimal 1,80. Analisa langsung saat notifikasi rencana statis muncul. Tanda tangan sama dengan versi pendamping sebelumnya. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
 }

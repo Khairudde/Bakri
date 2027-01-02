@@ -108,6 +108,29 @@ async function ujiInti() {
   if (tolak.status !== "dilewati") throw new Error("R:R 1,2 harus dilewati");
   const kosong = inti.susunHasilAnalisa({ adaTitipan: false, rencana: [], sinyal: [], siaga: [] });
   if (kosong.hasil.length) throw new Error("tanpa data MCP tidak boleh ada hasil");
+  const strategi = inti.strategiDariVonis(
+    { symbol: "BTC/USD", method: "intraday", bias: "BUY" },
+    {
+      jebakan: false,
+      keputusan: "rilis",
+      side: "long",
+      entry: 100,
+      stopLoss: 95,
+      takeProfit1: 110,
+      riskReward: 2,
+      alasan: "Level dari candle MCP.",
+    },
+  );
+  if (strategi.status !== "layak" || !strategi.rencana || strategi.rencana.riskReward < 1.8) {
+    throw new Error("strategi MCP yang layak harus menjadi rencana statis");
+  }
+  const tolakStrategi = inti.strategiDariVonis(
+    { symbol: "ETH/USD", method: "intraday", bias: "SELL" },
+    { jebakan: false, keputusan: "rilis", side: "short", entry: 100, stopLoss: 105, takeProfit1: 96, riskReward: 0.8 },
+  );
+  if (tolakStrategi.status !== "dilewati" || tolakStrategi.rencana) {
+    throw new Error("R:R di bawah 1,80 tidak boleh menjadi rencana");
+  }
 }
 
 async function ujiChrome(halaman, tiruanPort) {

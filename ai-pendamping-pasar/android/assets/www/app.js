@@ -29,14 +29,14 @@
     },
   };
 
-  function panggilNative(nama, argumen) {
+  function panggilNative(nama, argumen, batasMs) {
     return new Promise((resolve, reject) => {
       const id = String(++nomorJembatan);
       const batas = setTimeout(() => {
         if (!tungguJembatan[id]) return;
         delete tungguJembatan[id];
         reject(new Error("Permintaan terlalu lama. Layar tetap bisa dipakai."));
-      }, 45000);
+      }, batasMs || 45000);
       tungguJembatan[id] = (teks) => {
         clearTimeout(batas);
         resolve(teks);
@@ -337,7 +337,7 @@
       const init = await panggilMcp(uraian.urlLengkap, "initialize", {
         protocolVersion: "2024-11-05",
         capabilities: {},
-        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.4" },
+        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.5" },
       }, 1);
       if (!init?.result) throw new Error("MCP tidak menjawab initialize.");
       $("pesanMcp").className = "pesan ok";
@@ -359,14 +359,18 @@
     const kotak = $("daftarHasil");
     const hasil = Array.isArray(paket?.hasil) ? paket.hasil : [];
     if (!hasil.length) {
-      kotak.innerHTML = `<p class="bantuan">${aman(paket?.pesan || "Belum ada hasil. Analisa hanya dari data MCP.")}</p>`;
+      kotak.innerHTML = `<p class="bantuan">${aman(paket?.pesan || "Belum ada hasil. Rencana hanya untuk koin yang sedang punya sinyal MCP.")}</p>`;
       return;
     }
-    kotak.innerHTML = hasil
+    const ringkas = paket?.pesan ? `<p class="bantuan">${aman(paket.pesan)}</p>` : "";
+    kotak.innerHTML = ringkas + hasil
       .map((item) => {
         const kelas = item.status === "layak" ? "layak" : "dilewati";
         const rr = item.riskReward ? ` · R:R ${Number(item.riskReward).toFixed(2)}` : "";
-        return `<div class="item"><div><strong>${aman(item.symbol)} ${aman(item.method)}</strong><small>${aman(item.alasan)}${aman(rr)}</small></div><span class="lencana ${kelas}">${aman(item.status)}</span></div>`;
+        const level = item.entry
+          ? ` · Entry ${item.entry} · SL ${item.stopLoss} · TP1 ${item.takeProfit1}`
+          : "";
+        return `<div class="item"><div><strong>${aman(item.symbol)} ${aman(item.method)}</strong><small>${aman(item.alasan)}${aman(rr)}${aman(level)}</small></div><span class="lencana ${kelas}">${aman(item.status)}</span></div>`;
       })
       .join("");
   }
@@ -375,7 +379,7 @@
     simpan();
     if (nativeAda() && typeof window.PendampingNative.jalankanAnalisaAsync === "function") {
       try {
-        const mentah = await panggilNative("jalankanAnalisaAsync");
+        const mentah = await panggilNative("jalankanAnalisaAsync", undefined, 600000);
         gambarHasil(inti.parseJsonAman(mentah) || {});
       } catch (err) {
         gambarHasil({ hasil: [], pesan: err instanceof Error ? err.message : "Analisa MCP gagal." });
@@ -392,18 +396,50 @@
       await panggilMcp(uraian.urlLengkap, "initialize", {
         protocolVersion: "2024-11-05",
         capabilities: {},
-        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.4" },
+        clientInfo: { name: "ai-pendamping-pasar", version: "1.0.5" },
       }, 1);
       const rencanaTeks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", { name: "daftar_rencana", arguments: {} }, 2));
       const sinyalTeks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", { name: "daftar_sinyal", arguments: {} }, 3));
-      const siagaTeks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", { name: "daftar_analisa_siaga", arguments: {} }, 4));
-      const paket = inti.susunHasilAnalisa({
-        adaTitipan: !/Belum ada titipan/.test(`${rencanaTeks} ${sinyalTeks}`),
-        rencana: inti.kumpulRencanaDariTeks(rencanaTeks),
-        sinyal: inti.kumpulRencanaDariTeks(sinyalTeks),
-        siaga: inti.kumpulRencanaDariTeks(siagaTeks),
+      await panggilMcp(uraian.urlLengkap, "tools/call", { name: "daftar_analisa_siaga", arguments: {} }, 4);
+      if (/Belum ada titipan/.test(`${rencanaTeks} ${sinyalTeks}`)) {
+        gambarHasil({ hasil: [], pesan: "Belum ada data MCP. Analisa tidak dikarang." });
+        return;
+      }
+      const sinyal = inti.kumpulRencanaDariTeks(sinyalTeks);
+      const hasil = [];
+      const rencanaStatis = [];
+      const terlihat = new Set();
+      let nomor = 10;
+      for (const item of sinyal) {
+        if (!item || typeof item !== "object") continue;
+        const symbol = String(item.symbol || item.assetId || "").trim();
+        if (!symbol) continue;
+        const metode = String(item.method || item.metode || "").trim().toLowerCase();
+        const kunci = `${symbol}|${metode}`;
+        if (terlihat.has(kunci)) continue;
+        terlihat.add(kunci);
+        nomor += 1;
+        let vonis = null;
+        try {
+          const teks = inti.teksAlat(await panggilMcp(uraian.urlLengkap, "tools/call", {
+            name: "nilai_sinyal",
+            arguments: { symbol, method: metode, bias: item.bias || item.side || item.arah || "" },
+          }, nomor));
+          vonis = inti.parseJsonAman(teks);
+        } catch (err) {
+          vonis = { jebakan: true, keputusan: "tunggu", alasan: err instanceof Error ? err.message : "nilai_sinyal gagal." };
+        }
+        const strategi = inti.strategiDariVonis(item, vonis);
+        hasil.push(strategi);
+        if (strategi.status === "layak" && strategi.rencana) rencanaStatis.push(strategi.rencana);
+      }
+      gambarHasil({
+        hasil,
+        rencanaStatis,
+        pesan: sinyal.length
+          ? `${rencanaStatis.length} rencana statis dari sinyal MCP. R:R ke TP1 minimal 1,80.`
+          : "Tidak ada sinyal MCP yang sedang aktif. Rencana tidak dibuat.",
       });
-      gambarHasil(paket);
     } catch (err) {
       gambarHasil({ hasil: [], pesan: err instanceof Error ? err.message : "Analisa MCP gagal." });
     }
@@ -475,7 +511,7 @@
     if (nativeAda() && typeof window.PendampingNative.versiAplikasi === "function") {
       return inti.parseJsonAman(window.PendampingNative.versiAplikasi()) || { versionName: "", versionCode: 0 };
     }
-    return { versionName: "1.0.4", versionCode: 5 };
+    return { versionName: "1.0.5", versionCode: 6 };
   }
 
   function tampilkanVersi() {

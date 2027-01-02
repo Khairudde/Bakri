@@ -111,7 +111,100 @@
     if (Array.isArray(json)) return json;
     if (Array.isArray(json.rencana)) return json.rencana;
     if (Array.isArray(json.hasil)) return json.hasil;
+    if (Array.isArray(json.sinyal)) return json.sinyal;
     return [];
+  }
+
+  function masaBerlakuMs(metode) {
+    if (metode === "scalping") return 36e5;
+    if (metode === "swing") return 6048e5;
+    return 864e5;
+  }
+
+  function strategiDariVonis(sinyal, vonis) {
+    const symbol = String(sinyal?.symbol || sinyal?.assetId || "").trim();
+    const metode = String(sinyal?.method || sinyal?.metode || "").trim().toLowerCase();
+    const bias = String(sinyal?.bias || sinyal?.side || sinyal?.arah || "").trim();
+    const dasar = {
+      symbol,
+      method: metode,
+      bias,
+      waktu: Date.now(),
+      entry: null,
+      stopLoss: null,
+      takeProfit1: null,
+      riskReward: null,
+    };
+    if (!symbol) {
+      return { ...dasar, status: "dilewati", alasan: "Nama koin tidak ada di data MCP. Rencana tidak dibuat." };
+    }
+    if (metode !== "scalping" && metode !== "intraday" && metode !== "swing") {
+      return { ...dasar, status: "dilewati", alasan: "Metode sinyal tidak ada di data MCP. Rencana tidak dibuat." };
+    }
+    if (!bias) {
+      return { ...dasar, status: "dilewati", alasan: "Arah sinyal tidak ada di data MCP. Rencana tidak dibuat." };
+    }
+    if (!vonis || typeof vonis !== "object") {
+      return { ...dasar, status: "dilewati", alasan: "Jawaban nilai_sinyal tidak terbaca. Rencana tidak dibuat." };
+    }
+    if (vonis.jebakan !== false || vonis.keputusan !== "rilis") {
+      return {
+        ...dasar,
+        status: "dilewati",
+        alasan: vonis.alasan || "MCP tidak merilis rencana untuk sinyal ini.",
+      };
+    }
+    const entry = angka(vonis.entry);
+    const sl = angka(vonis.stopLoss);
+    const tp1 = angka(vonis.takeProfit1);
+    let rr = angka(vonis.riskReward);
+    if (rr <= 0 && entry > 0 && sl > 0 && tp1 > 0 && Math.abs(entry - sl) > 0) {
+      rr = Math.abs(tp1 - entry) / Math.abs(entry - sl);
+    }
+    const level = {
+      ...dasar,
+      entry: entry > 0 ? entry : null,
+      stopLoss: sl > 0 ? sl : null,
+      takeProfit1: tp1 > 0 ? tp1 : null,
+      riskReward: rr > 0 ? rr : null,
+    };
+    if (!(entry > 0 && sl > 0 && tp1 > 0)) {
+      return { ...level, status: "dilewati", alasan: "Data MCP kurang. Rencana tidak dibuat." };
+    }
+    if (rr + 1e-8 < 1.8) {
+      return { ...level, status: "dilewati", alasan: "R:R ke TP1 di bawah 1,80. Rencana tidak dibuat." };
+    }
+    const side = String(vonis.side || "");
+    if (side !== "long" && side !== "short") {
+      return { ...level, status: "dilewati", alasan: "Sisi rencana tidak ada di data MCP. Rencana tidak dibuat." };
+    }
+    const sekarang = Date.now();
+    const rencana = {
+      source: "ai",
+      sourceLabel: "Pendamping",
+      status: "waiting",
+      tp1Hit: false,
+      symbol,
+      assetId: sinyal.assetId || symbol,
+      method: metode,
+      side,
+      orderKind: vonis.orderKind || (side === "short" ? "SELL LIMIT" : "BUY LIMIT"),
+      entry,
+      stopLoss: sl,
+      takeProfit1: tp1,
+      riskReward: rr,
+      lockedAt: sekarang,
+      expiresAt: sekarang + masaBerlakuMs(metode),
+      alasan: vonis.alasan || "Level dari candle MCP.",
+    };
+    if (angka(vonis.takeProfit2) > 0) rencana.takeProfit2 = angka(vonis.takeProfit2);
+    if (angka(vonis.takeProfit3) > 0) rencana.takeProfit3 = angka(vonis.takeProfit3);
+    return {
+      ...level,
+      status: "layak",
+      alasan: "Rencana statis dari sinyal MCP. R:R ke TP1 minimal 1,80.",
+      rencana,
+    };
   }
 
   function nilaiKelayakan(item) {
@@ -212,6 +305,8 @@
     kumpulRencanaDariTeks,
     nilaiKelayakan,
     susunHasilAnalisa,
+    strategiDariVonis,
+    masaBerlakuMs,
   };
 
   if (typeof module !== "undefined" && module.exports) {
