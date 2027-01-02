@@ -184,7 +184,7 @@ public final class McpCoinAssist {
             result.put("capabilities", new JSONObject().put("tools", new JSONObject()));
             JSONObject server = new JSONObject();
             server.put("name", "Analisis Pasar AI MCP");
-            server.put("version", "2.12.35");
+            server.put("version", "2.12.36");
             result.put("serverInfo", server);
             result.put("instructions", instruksiMcpRencanaStatis());
             return rpcResult(id, result);
@@ -206,6 +206,8 @@ public final class McpCoinAssist {
             else if ("daftar_koin_broker".equals(name)) text = daftarKoinBroker(context);
             else if ("harga_live".equals(name)) text = hargaLive(context, symbol);
             else if ("nilai_sinyal".equals(name)) text = nilaiSinyalTeks(context, settings, args);
+            else if ("titip_rencana_pendamping".equals(name)) text = titipRencanaPendamping(context, args);
+            else if ("daftar_rencana_pendamping".equals(name)) text = PendampingRencana.bacaLokal(context).toString();
             else text = "Alat MCP tidak dikenal.";
             JSONObject contentItem = new JSONObject();
             contentItem.put("type", "text");
@@ -253,7 +255,35 @@ public final class McpCoinAssist {
                 "Cek harga live satu koin dari broker yang sedang dipilih.",
                 true));
         tools.put(toolDefSinyal());
+        tools.put(toolDefPendamping());
+        tools.put(toolDef(
+                "daftar_rencana_pendamping",
+                "Baca rencana statis yang dititipkan AI Pendamping. Server ini tidak mengirim notifikasi.",
+                false));
         return tools;
+    }
+
+    private static JSONObject toolDefPendamping() throws Exception {
+        JSONObject tool = new JSONObject();
+        tool.put("name", "titip_rencana_pendamping");
+        tool.put("description", "Titipkan rencana statis dari AI Pendamping. Jangan mengarang sinyal. R:R ke TP1 minimal 1,80. Notifikasi tetap dari aplikasi Android.");
+        JSONObject schema = new JSONObject();
+        schema.put("type", "object");
+        JSONObject props = new JSONObject();
+        props.put("rencana", new JSONObject().put("type", "array"));
+        schema.put("properties", props);
+        tool.put("inputSchema", schema);
+        return tool;
+    }
+
+    static String titipRencanaPendamping(Context context, JSONObject args) {
+        try {
+            JSONObject payload = PendampingRencana.rapikan(args == null ? new JSONObject() : args);
+            PendampingRencana.simpanLokal(context, payload);
+            return payload.toString();
+        } catch (Exception unused) {
+            return "Rencana pendamping tidak tersimpan. Data kurang tidak dikarang.";
+        }
     }
 
     private static JSONObject toolDefSinyal() throws Exception {
@@ -468,7 +498,7 @@ public final class McpCoinAssist {
         params.put("capabilities", new JSONObject());
         JSONObject client = new JSONObject();
         client.put("name", "Analisis Pasar AI");
-        client.put("version", "2.12.35");
+        client.put("version", "2.12.36");
         params.put("clientInfo", client);
         return params;
     }

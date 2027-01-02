@@ -141,51 +141,65 @@
 
     return-void
 
-    .line 46
+    .line 47
     :cond_3
+    :try_start_3
+    invoke-static {p0}, Lid/analisispasar/ai/PendampingRencana;->terima(Landroid/content/Context;)V
+    :try_end_6
+    .catch Ljava/lang/Exception; {:try_start_3 .. :try_end_6} :catch_7
+
+    .line 49
+    goto :goto_8
+
+    .line 48
+    :catch_7
+    move-exception v0
+
+    .line 50
+    :goto_8
     sget-object v0, Lid/analisispasar/ai/LiveStaticPlan;->LOCK:Ljava/lang/Object;
 
     monitor-enter v0
 
-    .line 47
-    :try_start_6
+    .line 51
+    :try_start_b
     sput-object p0, Lid/analisispasar/ai/LiveStaticPlan;->drainContext:Landroid/content/Context;
 
-    .line 48
+    .line 52
     sget-boolean v1, Lid/analisispasar/ai/LiveStaticPlan;->draining:Z
 
     const/4 v2, 0x1
 
-    if-eqz v1, :cond_11
+    if-eqz v1, :cond_16
 
-    .line 49
+    .line 53
     sput-boolean v2, Lid/analisispasar/ai/LiveStaticPlan;->drainLagi:Z
 
-    .line 50
+    .line 54
     monitor-exit v0
 
     return-void
 
-    .line 52
-    :cond_11
+    .line 56
+    :cond_16
     sput-boolean v2, Lid/analisispasar/ai/LiveStaticPlan;->draining:Z
 
-    .line 53
+    .line 57
     monitor-exit v0
-    :try_end_14
-    .catchall {:try_start_6 .. :try_end_14} :catchall_ba
+    :try_end_19
+    .catchall {:try_start_b .. :try_end_19} :catchall_bf
 
-    .line 55
+    .line 59
     const/4 v0, 0x0
 
-    :try_start_15
+    :try_start_1a
     sget-wide v1, Lid/analisispasar/ai/LiveStaticPlan;->cycleStartedAt:J
 
     const-wide/16 v3, 0x0
 
     cmp-long v1, v1, v3
 
-    if-gtz v1, :cond_23
+    if-gtz v1, :cond_28
 
     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
 
@@ -193,20 +207,20 @@
 
     sput-wide v1, Lid/analisispasar/ai/LiveStaticPlan;->cycleStartedAt:J
 
-    .line 57
-    :cond_23
+    .line 61
+    :cond_28
     sput-boolean v0, Lid/analisispasar/ai/LiveStaticPlan;->drainLagi:Z
 
-    .line 59
-    :goto_25
+    .line 63
+    :goto_2a
     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
 
     move-result-wide v1
 
     sget-wide v3, Lid/analisispasar/ai/LiveStaticPlan;->cycleStartedAt:J
-    :try_end_2b
-    .catch Ljava/lang/Exception; {:try_start_15 .. :try_end_2b} :catch_a1
-    .catchall {:try_start_15 .. :try_end_2b} :catchall_89
+    :try_end_30
+    .catch Ljava/lang/Exception; {:try_start_1a .. :try_end_30} :catch_a6
+    .catchall {:try_start_1a .. :try_end_30} :catchall_8e
 
     sub-long/2addr v1, v3
 
@@ -214,288 +228,288 @@
 
     cmp-long v1, v1, v3
 
-    if-lez v1, :cond_4a
+    if-lez v1, :cond_4f
 
-    .line 71
+    .line 75
     sget-object v1, Lid/analisispasar/ai/LiveStaticPlan;->LOCK:Ljava/lang/Object;
 
     monitor-enter v1
 
-    .line 72
-    :try_start_36
+    .line 76
+    :try_start_3b
     sput-boolean v0, Lid/analisispasar/ai/LiveStaticPlan;->draining:Z
 
-    .line 73
+    .line 77
     sget-boolean p0, Lid/analisispasar/ai/LiveStaticPlan;->drainLagi:Z
 
-    .line 74
+    .line 78
     sput-boolean v0, Lid/analisispasar/ai/LiveStaticPlan;->drainLagi:Z
 
-    .line 75
+    .line 79
     sget-object v0, Lid/analisispasar/ai/LiveStaticPlan;->drainContext:Landroid/content/Context;
 
-    .line 76
+    .line 80
     monitor-exit v1
-    :try_end_3f
-    .catchall {:try_start_36 .. :try_end_3f} :catchall_47
+    :try_end_44
+    .catchall {:try_start_3b .. :try_end_44} :catchall_4c
 
-    .line 77
-    if-eqz p0, :cond_46
+    .line 81
+    if-eqz p0, :cond_4b
 
-    if-eqz v0, :cond_46
-
-    invoke-static {v0}, Lid/analisispasar/ai/LiveStaticPlan;->drainQueue(Landroid/content/Context;)V
-
-    .line 59
-    :cond_46
-    return-void
-
-    .line 76
-    :catchall_47
-    move-exception p0
-
-    :try_start_48
-    monitor-exit v1
-    :try_end_49
-    .catchall {:try_start_48 .. :try_end_49} :catchall_47
-
-    throw p0
-
-    .line 60
-    :cond_4a
-    :try_start_4a
-    invoke-static {p0}, Lid/analisispasar/ai/LiveStaticPlan;->peek(Landroid/content/Context;)Lorg/json/JSONObject;
-
-    move-result-object v1
-
-    .line 61
-    if-nez v1, :cond_68
-
-    .line 66
-    sget-boolean v1, Lid/analisispasar/ai/LiveStaticPlan;->drainLagi:Z
-    :try_end_52
-    .catch Ljava/lang/Exception; {:try_start_4a .. :try_end_52} :catch_a1
-    .catchall {:try_start_4a .. :try_end_52} :catchall_89
-
-    if-nez v1, :cond_23
-
-    .line 71
-    sget-object v1, Lid/analisispasar/ai/LiveStaticPlan;->LOCK:Ljava/lang/Object;
-
-    monitor-enter v1
-
-    .line 72
-    :try_start_57
-    sput-boolean v0, Lid/analisispasar/ai/LiveStaticPlan;->draining:Z
-
-    .line 73
-    sget-boolean p0, Lid/analisispasar/ai/LiveStaticPlan;->drainLagi:Z
-
-    .line 74
-    sput-boolean v0, Lid/analisispasar/ai/LiveStaticPlan;->drainLagi:Z
-
-    .line 75
-    sget-object v0, Lid/analisispasar/ai/LiveStaticPlan;->drainContext:Landroid/content/Context;
-
-    .line 76
-    monitor-exit v1
-
-    .line 77
-    if-eqz p0, :cond_b5
-
-    if-eqz v0, :cond_b5
-
-    goto :goto_b2
-
-    .line 76
-    :catchall_65
-    move-exception p0
-
-    monitor-exit v1
-    :try_end_67
-    .catchall {:try_start_57 .. :try_end_67} :catchall_65
-
-    throw p0
-
-    .line 62
-    :cond_68
-    :try_start_68
-    invoke-static {p0, v1}, Lid/analisispasar/ai/LiveStaticPlan;->process(Landroid/content/Context;Lorg/json/JSONObject;)Z
-
-    move-result v2
-    :try_end_6c
-    .catch Ljava/lang/Exception; {:try_start_68 .. :try_end_6c} :catch_a1
-    .catchall {:try_start_68 .. :try_end_6c} :catchall_89
-
-    .line 63
-    if-nez v2, :cond_85
-
-    .line 71
-    sget-object v2, Lid/analisispasar/ai/LiveStaticPlan;->LOCK:Ljava/lang/Object;
-
-    monitor-enter v2
-
-    .line 72
-    :try_start_71
-    sput-boolean v0, Lid/analisispasar/ai/LiveStaticPlan;->draining:Z
-
-    .line 73
-    sget-boolean p0, Lid/analisispasar/ai/LiveStaticPlan;->drainLagi:Z
-
-    .line 74
-    sput-boolean v0, Lid/analisispasar/ai/LiveStaticPlan;->drainLagi:Z
-
-    .line 75
-    sget-object v0, Lid/analisispasar/ai/LiveStaticPlan;->drainContext:Landroid/content/Context;
-
-    .line 76
-    monitor-exit v2
-    :try_end_7a
-    .catchall {:try_start_71 .. :try_end_7a} :catchall_82
-
-    .line 77
-    if-eqz p0, :cond_81
-
-    if-eqz v0, :cond_81
+    if-eqz v0, :cond_4b
 
     invoke-static {v0}, Lid/analisispasar/ai/LiveStaticPlan;->drainQueue(Landroid/content/Context;)V
 
     .line 63
-    :cond_81
+    :cond_4b
     return-void
 
-    .line 76
-    :catchall_82
+    .line 80
+    :catchall_4c
     move-exception p0
 
-    :try_start_83
-    monitor-exit v2
-    :try_end_84
-    .catchall {:try_start_83 .. :try_end_84} :catchall_82
+    :try_start_4d
+    monitor-exit v1
+    :try_end_4e
+    .catchall {:try_start_4d .. :try_end_4e} :catchall_4c
 
     throw p0
 
     .line 64
-    :cond_85
-    :try_start_85
-    invoke-static {p0, v1}, Lid/analisispasar/ai/LiveStaticPlan;->removeHead(Landroid/content/Context;Lorg/json/JSONObject;)V
-    :try_end_88
-    .catch Ljava/lang/Exception; {:try_start_85 .. :try_end_88} :catch_a1
-    .catchall {:try_start_85 .. :try_end_88} :catchall_89
+    :cond_4f
+    :try_start_4f
+    invoke-static {p0}, Lid/analisispasar/ai/LiveStaticPlan;->peek(Landroid/content/Context;)Lorg/json/JSONObject;
+
+    move-result-object v1
 
     .line 65
-    goto :goto_25
+    if-nez v1, :cond_6d
 
-    .line 69
-    :catchall_89
-    move-exception p0
+    .line 70
+    sget-boolean v1, Lid/analisispasar/ai/LiveStaticPlan;->drainLagi:Z
+    :try_end_57
+    .catch Ljava/lang/Exception; {:try_start_4f .. :try_end_57} :catch_a6
+    .catchall {:try_start_4f .. :try_end_57} :catchall_8e
 
-    .line 71
+    if-nez v1, :cond_28
+
+    .line 75
     sget-object v1, Lid/analisispasar/ai/LiveStaticPlan;->LOCK:Ljava/lang/Object;
 
     monitor-enter v1
 
-    .line 72
-    :try_start_8d
+    .line 76
+    :try_start_5c
     sput-boolean v0, Lid/analisispasar/ai/LiveStaticPlan;->draining:Z
 
-    .line 73
-    sget-boolean v2, Lid/analisispasar/ai/LiveStaticPlan;->drainLagi:Z
+    .line 77
+    sget-boolean p0, Lid/analisispasar/ai/LiveStaticPlan;->drainLagi:Z
 
-    .line 74
+    .line 78
     sput-boolean v0, Lid/analisispasar/ai/LiveStaticPlan;->drainLagi:Z
 
-    .line 75
+    .line 79
     sget-object v0, Lid/analisispasar/ai/LiveStaticPlan;->drainContext:Landroid/content/Context;
 
-    .line 76
+    .line 80
     monitor-exit v1
-    :try_end_96
-    .catchall {:try_start_8d .. :try_end_96} :catchall_9e
+
+    .line 81
+    if-eqz p0, :cond_ba
+
+    if-eqz v0, :cond_ba
+
+    goto :goto_b7
+
+    .line 80
+    :catchall_6a
+    move-exception p0
+
+    monitor-exit v1
+    :try_end_6c
+    .catchall {:try_start_5c .. :try_end_6c} :catchall_6a
+
+    throw p0
+
+    .line 66
+    :cond_6d
+    :try_start_6d
+    invoke-static {p0, v1}, Lid/analisispasar/ai/LiveStaticPlan;->process(Landroid/content/Context;Lorg/json/JSONObject;)Z
+
+    move-result v2
+    :try_end_71
+    .catch Ljava/lang/Exception; {:try_start_6d .. :try_end_71} :catch_a6
+    .catchall {:try_start_6d .. :try_end_71} :catchall_8e
+
+    .line 67
+    if-nez v2, :cond_8a
+
+    .line 75
+    sget-object v2, Lid/analisispasar/ai/LiveStaticPlan;->LOCK:Ljava/lang/Object;
+
+    monitor-enter v2
+
+    .line 76
+    :try_start_76
+    sput-boolean v0, Lid/analisispasar/ai/LiveStaticPlan;->draining:Z
 
     .line 77
-    if-eqz v2, :cond_9d
+    sget-boolean p0, Lid/analisispasar/ai/LiveStaticPlan;->drainLagi:Z
 
-    if-eqz v0, :cond_9d
+    .line 78
+    sput-boolean v0, Lid/analisispasar/ai/LiveStaticPlan;->drainLagi:Z
+
+    .line 79
+    sget-object v0, Lid/analisispasar/ai/LiveStaticPlan;->drainContext:Landroid/content/Context;
+
+    .line 80
+    monitor-exit v2
+    :try_end_7f
+    .catchall {:try_start_76 .. :try_end_7f} :catchall_87
+
+    .line 81
+    if-eqz p0, :cond_86
+
+    if-eqz v0, :cond_86
 
     invoke-static {v0}, Lid/analisispasar/ai/LiveStaticPlan;->drainQueue(Landroid/content/Context;)V
 
-    .line 78
-    :cond_9d
+    .line 67
+    :cond_86
+    return-void
+
+    .line 80
+    :catchall_87
+    move-exception p0
+
+    :try_start_88
+    monitor-exit v2
+    :try_end_89
+    .catchall {:try_start_88 .. :try_end_89} :catchall_87
+
     throw p0
+
+    .line 68
+    :cond_8a
+    :try_start_8a
+    invoke-static {p0, v1}, Lid/analisispasar/ai/LiveStaticPlan;->removeHead(Landroid/content/Context;Lorg/json/JSONObject;)V
+    :try_end_8d
+    .catch Ljava/lang/Exception; {:try_start_8a .. :try_end_8d} :catch_a6
+    .catchall {:try_start_8a .. :try_end_8d} :catchall_8e
+
+    .line 69
+    goto :goto_2a
+
+    .line 73
+    :catchall_8e
+    move-exception p0
+
+    .line 75
+    sget-object v1, Lid/analisispasar/ai/LiveStaticPlan;->LOCK:Ljava/lang/Object;
+
+    monitor-enter v1
 
     .line 76
-    :catchall_9e
+    :try_start_92
+    sput-boolean v0, Lid/analisispasar/ai/LiveStaticPlan;->draining:Z
+
+    .line 77
+    sget-boolean v2, Lid/analisispasar/ai/LiveStaticPlan;->drainLagi:Z
+
+    .line 78
+    sput-boolean v0, Lid/analisispasar/ai/LiveStaticPlan;->drainLagi:Z
+
+    .line 79
+    sget-object v0, Lid/analisispasar/ai/LiveStaticPlan;->drainContext:Landroid/content/Context;
+
+    .line 80
+    monitor-exit v1
+    :try_end_9b
+    .catchall {:try_start_92 .. :try_end_9b} :catchall_a3
+
+    .line 81
+    if-eqz v2, :cond_a2
+
+    if-eqz v0, :cond_a2
+
+    invoke-static {v0}, Lid/analisispasar/ai/LiveStaticPlan;->drainQueue(Landroid/content/Context;)V
+
+    .line 82
+    :cond_a2
+    throw p0
+
+    .line 80
+    :catchall_a3
     move-exception p0
 
-    :try_start_9f
+    :try_start_a4
     monitor-exit v1
-    :try_end_a0
-    .catchall {:try_start_9f .. :try_end_a0} :catchall_9e
+    :try_end_a5
+    .catchall {:try_start_a4 .. :try_end_a5} :catchall_a3
 
     throw p0
 
-    .line 67
-    :catch_a1
+    .line 71
+    :catch_a6
     move-exception p0
 
-    .line 71
+    .line 75
     sget-object p0, Lid/analisispasar/ai/LiveStaticPlan;->LOCK:Ljava/lang/Object;
 
     monitor-enter p0
 
-    .line 72
-    :try_start_a5
+    .line 76
+    :try_start_aa
     sput-boolean v0, Lid/analisispasar/ai/LiveStaticPlan;->draining:Z
 
-    .line 73
+    .line 77
     sget-boolean v1, Lid/analisispasar/ai/LiveStaticPlan;->drainLagi:Z
 
-    .line 74
+    .line 78
     sput-boolean v0, Lid/analisispasar/ai/LiveStaticPlan;->drainLagi:Z
 
-    .line 75
+    .line 79
     sget-object v0, Lid/analisispasar/ai/LiveStaticPlan;->drainContext:Landroid/content/Context;
 
-    .line 76
+    .line 80
     monitor-exit p0
-    :try_end_ae
-    .catchall {:try_start_a5 .. :try_end_ae} :catchall_b7
+    :try_end_b3
+    .catchall {:try_start_aa .. :try_end_b3} :catchall_bc
 
-    .line 77
-    if-eqz v1, :cond_b5
+    .line 81
+    if-eqz v1, :cond_ba
 
-    if-eqz v0, :cond_b5
+    if-eqz v0, :cond_ba
 
-    :goto_b2
+    :goto_b7
     invoke-static {v0}, Lid/analisispasar/ai/LiveStaticPlan;->drainQueue(Landroid/content/Context;)V
 
-    .line 78
-    :cond_b5
+    .line 82
+    :cond_ba
     nop
 
-    .line 79
+    .line 83
     return-void
 
-    .line 76
-    :catchall_b7
+    .line 80
+    :catchall_bc
     move-exception v0
 
-    :try_start_b8
+    :try_start_bd
     monitor-exit p0
-    :try_end_b9
-    .catchall {:try_start_b8 .. :try_end_b9} :catchall_b7
+    :try_end_be
+    .catchall {:try_start_bd .. :try_end_be} :catchall_bc
 
     throw v0
 
-    .line 53
-    :catchall_ba
+    .line 57
+    :catchall_bf
     move-exception p0
 
-    :try_start_bb
+    :try_start_c0
     monitor-exit v0
-    :try_end_bc
-    .catchall {:try_start_bb .. :try_end_bc} :catchall_ba
+    :try_end_c1
+    .catchall {:try_start_c0 .. :try_end_c1} :catchall_bf
 
     throw p0
 .end method
@@ -508,84 +522,84 @@
         }
     .end annotation
 
-    .line 88
+    .line 92
     const-string v0, "id"
 
     invoke-virtual {p1, v0}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v0
 
-    .line 89
+    .line 93
     invoke-static {v0, p3, p4, p2}, Lid/analisispasar/ai/LockedPlanMethods;->planKey(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v0
 
-    .line 90
+    .line 94
     new-instance v1, Lorg/json/JSONObject;
 
     invoke-direct {v1}, Lorg/json/JSONObject;-><init>()V
 
-    .line 91
+    .line 95
     const-string v2, "key"
 
     invoke-virtual {v1, v2, v0}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 92
+    .line 96
     const-string v2, "asset"
 
     invoke-virtual {v1, v2, p1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 93
+    .line 97
     const-string p1, "method"
 
     invoke-virtual {v1, p1, p2}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 94
+    .line 98
     const-string p1, "exchange"
 
     invoke-virtual {v1, p1, p3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 95
+    .line 99
     const-string p1, "marketType"
 
     invoke-virtual {v1, p1, p4}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 96
+    .line 100
     const-string p1, "livePrice"
 
     iget-wide p2, p5, Lid/analisispasar/ai/SignalEngine$Result;->price:D
 
     invoke-virtual {v1, p1, p2, p3}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 97
+    .line 101
     const-string p1, "liveBias"
 
     iget-object p2, p5, Lid/analisispasar/ai/SignalEngine$Result;->bias:Ljava/lang/String;
 
     invoke-virtual {v1, p1, p2}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 98
+    .line 102
     const-string p1, "liveStop"
 
     iget-wide p2, p5, Lid/analisispasar/ai/SignalEngine$Result;->stopLoss:D
 
     invoke-virtual {v1, p1, p2, p3}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 99
+    .line 103
     const-string p1, "liveTakeProfit1"
 
     iget-wide p2, p5, Lid/analisispasar/ai/SignalEngine$Result;->takeProfit1:D
 
     invoke-virtual {v1, p1, p2, p3}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 100
+    .line 104
     const-string p1, "liveEntry"
 
     iget-wide p2, p5, Lid/analisispasar/ai/SignalEngine$Result;->entry:D
 
     invoke-virtual {v1, p1, p2, p3}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 101
+    .line 105
     const-string p1, "queuedAt"
 
     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
@@ -594,23 +608,23 @@
 
     invoke-virtual {v1, p1, p2, p3}, Lorg/json/JSONObject;->put(Ljava/lang/String;J)Lorg/json/JSONObject;
 
-    .line 102
+    .line 106
     sget-object p1, Lid/analisispasar/ai/LiveStaticPlan;->LOCK:Ljava/lang/Object;
 
     monitor-enter p1
 
-    .line 103
+    .line 107
     :try_start_57
     invoke-static {p0}, Lid/analisispasar/ai/LiveStaticPlan;->loadQueue(Landroid/content/Context;)Lorg/json/JSONArray;
 
     move-result-object p2
 
-    .line 104
+    .line 108
     new-instance p3, Lorg/json/JSONArray;
 
     invoke-direct {p3}, Lorg/json/JSONArray;-><init>()V
 
-    .line 105
+    .line 109
     const/4 p4, 0x0
 
     :goto_61
@@ -620,17 +634,17 @@
 
     if-ge p4, p5, :cond_81
 
-    .line 106
+    .line 110
     invoke-virtual {p2, p4}, Lorg/json/JSONArray;->optJSONObject(I)Lorg/json/JSONObject;
 
     move-result-object p5
 
-    .line 107
+    .line 111
     if-nez p5, :cond_6e
 
     goto :goto_7e
 
-    .line 108
+    .line 112
     :cond_6e
     const-string v2, "key"
 
@@ -646,30 +660,30 @@
 
     goto :goto_7e
 
-    .line 109
+    .line 113
     :cond_7b
     invoke-virtual {p3, p5}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
 
-    .line 105
+    .line 109
     :goto_7e
     add-int/lit8 p4, p4, 0x1
 
     goto :goto_61
 
-    .line 111
+    .line 115
     :cond_81
     invoke-virtual {p3, v1}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
 
-    .line 112
+    .line 116
     invoke-static {p0, p3}, Lid/analisispasar/ai/LiveStaticPlan;->saveQueue(Landroid/content/Context;Lorg/json/JSONArray;)V
 
-    .line 113
+    .line 117
     monitor-exit p1
 
-    .line 114
+    .line 118
     return-void
 
-    .line 113
+    .line 117
     :catchall_89
     move-exception p0
 
@@ -697,13 +711,13 @@
         }
     .end annotation
 
-    .line 229
+    .line 233
     :try_start_0
     invoke-static {p0, p1, p2}, Lid/analisispasar/ai/MarketScanner;->loadCandles(Landroid/content/Context;Lorg/json/JSONObject;Ljava/lang/String;)Ljava/util/List;
 
     move-result-object p0
 
-    .line 230
+    .line 234
     if-eqz p0, :cond_e
 
     invoke-interface {p0}, Ljava/util/List;->size()I
@@ -718,15 +732,15 @@
 
     return-object p0
 
-    .line 232
+    .line 236
     :cond_e
     goto :goto_10
 
-    .line 231
+    .line 235
     :catch_f
     move-exception p0
 
-    .line 233
+    .line 237
     :goto_10
     return-object p3
 .end method
@@ -734,7 +748,7 @@
 .method private static loadQueue(Landroid/content/Context;)Lorg/json/JSONArray;
     .registers 3
 
-    .line 211
+    .line 215
     :try_start_0
     invoke-static {p0}, Lid/analisispasar/ai/MarketMonitorStore;->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
 
@@ -748,7 +762,7 @@
 
     move-result-object p0
 
-    .line 212
+    .line 216
     if-eqz p0, :cond_1f
 
     invoke-virtual {p0}, Ljava/lang/String;->trim()Ljava/lang/String;
@@ -763,7 +777,7 @@
 
     goto :goto_1f
 
-    .line 213
+    .line 217
     :cond_19
     new-instance v0, Lorg/json/JSONArray;
 
@@ -771,7 +785,7 @@
 
     return-object v0
 
-    .line 212
+    .line 216
     :cond_1f
     :goto_1f
     new-instance p0, Lorg/json/JSONArray;
@@ -782,11 +796,11 @@
 
     return-object p0
 
-    .line 214
+    .line 218
     :catch_25
     move-exception p0
 
-    .line 215
+    .line 219
     new-instance p0, Lorg/json/JSONArray;
 
     invoke-direct {p0}, Lorg/json/JSONArray;-><init>()V
@@ -797,18 +811,18 @@
 .method private static peek(Landroid/content/Context;)Lorg/json/JSONObject;
     .registers 3
 
-    .line 117
+    .line 121
     sget-object v0, Lid/analisispasar/ai/LiveStaticPlan;->LOCK:Ljava/lang/Object;
 
     monitor-enter v0
 
-    .line 118
+    .line 122
     :try_start_3
     invoke-static {p0}, Lid/analisispasar/ai/LiveStaticPlan;->loadQueue(Landroid/content/Context;)Lorg/json/JSONArray;
 
     move-result-object p0
 
-    .line 119
+    .line 123
     invoke-virtual {p0}, Lorg/json/JSONArray;->length()I
 
     move-result v1
@@ -831,7 +845,7 @@
 
     return-object p0
 
-    .line 120
+    .line 124
     :catchall_16
     move-exception p0
 
@@ -845,7 +859,7 @@
 .method private static process(Landroid/content/Context;Lorg/json/JSONObject;)Z
     .registers 35
 
-    .line 148
+    .line 152
     move-object/from16 v0, p0
 
     move-object/from16 v1, p1
@@ -879,14 +893,14 @@
 
     move-result-object v14
 
-    .line 149
+    .line 153
     const/4 v15, 0x1
 
     if-nez v14, :cond_24
 
     return v15
 
-    .line 150
+    .line 154
     :cond_24
     const-string v13, "method"
 
@@ -894,19 +908,19 @@
 
     move-result-object v13
 
-    .line 151
+    .line 155
     invoke-virtual {v1, v12}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v15
 
-    .line 152
+    .line 156
     move-object/from16 v26, v2
 
     invoke-virtual {v1, v11}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v2
 
-    .line 153
+    .line 157
     move-object/from16 v27, v3
 
     const-string v3, "id"
@@ -915,7 +929,7 @@
 
     move-result-object v3
 
-    .line 154
+    .line 158
     move-object/from16 v28, v4
 
     const-string v4, "key"
@@ -930,25 +944,25 @@
 
     move-result-object v4
 
-    .line 155
+    .line 159
     invoke-static/range {p0 .. p0}, Lid/analisispasar/ai/MarketMonitorStore;->loadLockedPlans(Landroid/content/Context;)Lorg/json/JSONObject;
 
     move-result-object v5
 
-    .line 156
+    .line 160
     invoke-virtual {v5, v4}, Lorg/json/JSONObject;->optJSONObject(Ljava/lang/String;)Lorg/json/JSONObject;
 
     move-result-object v1
 
-    .line 157
+    .line 161
     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
 
     move-result-wide v21
 
-    .line 158
+    .line 162
     if-eqz v1, :cond_88
 
-    .line 159
+    .line 163
     move-object/from16 v30, v4
 
     const-string v4, "status"
@@ -961,7 +975,7 @@
 
     move-result-object v4
 
-    .line 160
+    .line 164
     const-string v5, "expiresAt"
 
     move-object/from16 v32, v6
@@ -974,7 +988,7 @@
 
     move-result-wide v5
 
-    .line 161
+    .line 165
     invoke-virtual {v9, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
     move-result v1
@@ -989,7 +1003,7 @@
 
     return v0
 
-    .line 162
+    .line 166
     :cond_7c
     invoke-virtual {v9, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
@@ -1005,7 +1019,7 @@
 
     return v0
 
-    .line 158
+    .line 162
     :cond_88
     move-object/from16 v30, v4
 
@@ -1015,18 +1029,18 @@
 
     move-object/from16 v16, v7
 
-    .line 165
+    .line 169
     :cond_90
     new-instance v1, Lorg/json/JSONObject;
 
     invoke-direct {v1}, Lorg/json/JSONObject;-><init>()V
 
-    .line 166
+    .line 170
     const-string v4, "assetId"
 
     invoke-virtual {v1, v4, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 167
+    .line 171
     invoke-virtual {v14, v10}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v4
@@ -1037,13 +1051,13 @@
 
     invoke-virtual {v1, v10, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 168
+    .line 172
     invoke-virtual {v1, v12, v15}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 169
+    .line 173
     invoke-virtual {v1, v11, v2}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 170
+    .line 174
     const/4 v2, 0x2
 
     invoke-virtual {v14, v8, v2}, Lorg/json/JSONObject;->optInt(Ljava/lang/String;I)I
@@ -1052,32 +1066,32 @@
 
     invoke-virtual {v1, v8, v2}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
-    .line 171
+    .line 175
     const-string v2, "priceOffset"
 
     const/4 v3, 0x0
 
     invoke-virtual {v1, v2, v3}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
-    .line 173
+    .line 177
     invoke-static {v13}, Lid/analisispasar/ai/LockedPlanMethods;->entryTimeframe(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v2
 
-    .line 174
+    .line 178
     nop
 
-    .line 175
+    .line 179
     const/4 v3, 0x0
 
     invoke-static {v0, v14, v2, v3}, Lid/analisispasar/ai/LiveStaticPlan;->fetch(Landroid/content/Context;Lorg/json/JSONObject;Ljava/lang/String;Ljava/util/List;)Ljava/util/List;
 
     move-result-object v4
 
-    .line 176
+    .line 180
     nop
 
-    .line 177
+    .line 181
     const-string v5, "scalping"
 
     invoke-virtual {v5, v13}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -1096,7 +1110,7 @@
 
     if-ge v5, v6, :cond_e4
 
-    .line 178
+    .line 182
     :cond_d6
     move-object/from16 v2, v16
 
@@ -1104,10 +1118,10 @@
 
     move-result-object v4
 
-    .line 179
+    .line 183
     nop
 
-    .line 180
+    .line 184
     const-string v5, "Data M5 tidak tersedia; entry memakai M15."
 
     move-object/from16 v19, v2
@@ -1116,7 +1130,7 @@
 
     goto :goto_e8
 
-    .line 182
+    .line 186
     :cond_e4
     move-object/from16 v19, v2
 
@@ -1131,7 +1145,7 @@
 
     move-result-object v2
 
-    .line 183
+    .line 187
     invoke-static {v13}, Lid/analisispasar/ai/LockedPlanMethods;->trendTimeframe(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v5
@@ -1140,12 +1154,12 @@
 
     move-result-object v5
 
-    .line 184
+    .line 188
     invoke-static {v13, v4, v2, v5}, Lid/analisispasar/ai/LockedPlanMethodEngine;->decide(Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lid/analisispasar/ai/LockedPlanMethodEngine$Decision;
 
     move-result-object v17
 
-    .line 185
+    .line 189
     if-eqz v4, :cond_113
 
     invoke-interface {v4}, Ljava/util/List;->isEmpty()Z
@@ -1175,7 +1189,7 @@
     :cond_113
     move-object/from16 v25, v3
 
-    .line 186
+    .line 190
     :goto_115
     const/16 v23, 0x0
 
@@ -1189,7 +1203,7 @@
 
     move-result-object v1
 
-    .line 187
+    .line 191
     move-object/from16 v2, p1
 
     move-object/from16 v3, v32
@@ -1200,7 +1214,7 @@
 
     invoke-virtual {v1, v3, v5, v6}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 188
+    .line 192
     move-object/from16 v3, v29
 
     invoke-virtual {v2, v3}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
@@ -1209,7 +1223,7 @@
 
     invoke-virtual {v1, v3, v5}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 189
+    .line 193
     move-object/from16 v3, v28
 
     invoke-virtual {v2, v3}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;)D
@@ -1218,7 +1232,7 @@
 
     invoke-virtual {v1, v3, v5, v6}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 190
+    .line 194
     move-object/from16 v3, v27
 
     invoke-virtual {v2, v3}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;)D
@@ -1227,7 +1241,7 @@
 
     invoke-virtual {v1, v3, v5, v6}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 191
+    .line 195
     move-object/from16 v3, v26
 
     invoke-virtual {v2, v3}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;)D
@@ -1236,12 +1250,12 @@
 
     invoke-virtual {v1, v3, v5, v6}, Lorg/json/JSONObject;->put(Ljava/lang/String;D)Lorg/json/JSONObject;
 
-    .line 193
+    .line 197
     invoke-static/range {p0 .. p0}, Lid/analisispasar/ai/AiPlanGate;->bind(Landroid/content/Context;)V
     :try_end_153
     .catch Ljava/lang/Exception; {:try_start_1a .. :try_end_153} :catch_171
 
-    .line 196
+    .line 200
     :try_start_153
     invoke-static {v1, v4}, Lid/analisispasar/ai/AiPlanGate;->reviewSignal(Lorg/json/JSONObject;Ljava/util/List;)Lorg/json/JSONObject;
 
@@ -1249,21 +1263,21 @@
     :try_end_157
     .catchall {:try_start_153 .. :try_end_157} :catchall_16b
 
-    .line 198
+    .line 202
     :try_start_157
     invoke-static {}, Lid/analisispasar/ai/AiPlanGate;->unbind()V
 
-    .line 199
+    .line 203
     nop
 
-    .line 200
+    .line 204
     if-nez v1, :cond_15f
 
     const/4 v1, 0x0
 
     return v1
 
-    .line 201
+    .line 205
     :cond_15f
     move-object/from16 v2, v30
 
@@ -1271,15 +1285,15 @@
 
     invoke-virtual {v3, v2, v1}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
-    .line 202
+    .line 206
     invoke-static {v0, v3}, Lid/analisispasar/ai/MarketMonitorStore;->saveLockedPlans(Landroid/content/Context;Lorg/json/JSONObject;)Z
 
-    .line 203
+    .line 207
     const/4 v0, 0x1
 
     return v0
 
-    .line 198
+    .line 202
     :catchall_16b
     move-exception v0
 
@@ -1287,16 +1301,16 @@
 
     invoke-static {}, Lid/analisispasar/ai/AiPlanGate;->unbind()V
 
-    .line 199
+    .line 203
     throw v1
     :try_end_171
     .catch Ljava/lang/Exception; {:try_start_157 .. :try_end_171} :catch_171
 
-    .line 204
+    .line 208
     :catch_171
     move-exception v0
 
-    .line 205
+    .line 209
     const/4 v1, 0x0
 
     return v1
@@ -1305,12 +1319,12 @@
 .method private static removeHead(Landroid/content/Context;Lorg/json/JSONObject;)V
     .registers 14
 
-    .line 124
+    .line 128
     if-nez p1, :cond_3
 
     return-void
 
-    .line 125
+    .line 129
     :cond_3
     const-string v0, "key"
 
@@ -1318,7 +1332,7 @@
 
     move-result-object v0
 
-    .line 126
+    .line 130
     const-string v1, "queuedAt"
 
     const-wide/16 v2, 0x0
@@ -1327,26 +1341,26 @@
 
     move-result-wide v4
 
-    .line 127
+    .line 131
     sget-object p1, Lid/analisispasar/ai/LiveStaticPlan;->LOCK:Ljava/lang/Object;
 
     monitor-enter p1
 
-    .line 128
+    .line 132
     :try_start_14
     invoke-static {p0}, Lid/analisispasar/ai/LiveStaticPlan;->loadQueue(Landroid/content/Context;)Lorg/json/JSONArray;
 
     move-result-object v1
 
-    .line 129
+    .line 133
     new-instance v6, Lorg/json/JSONArray;
 
     invoke-direct {v6}, Lorg/json/JSONArray;-><init>()V
 
-    .line 130
+    .line 134
     nop
 
-    .line 131
+    .line 135
     const/4 v7, 0x0
 
     move v8, v7
@@ -1358,23 +1372,23 @@
 
     if-ge v7, v9, :cond_4e
 
-    .line 132
+    .line 136
     invoke-virtual {v1, v7}, Lorg/json/JSONArray;->optJSONObject(I)Lorg/json/JSONObject;
 
     move-result-object v9
 
-    .line 133
+    .line 137
     if-nez v9, :cond_2d
 
     goto :goto_4b
 
-    .line 134
+    .line 138
     :cond_2d
     if-nez v8, :cond_48
 
     const-string v10, "key"
 
-    .line 135
+    .line 139
     invoke-virtual {v9, v10}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v10
@@ -1387,7 +1401,7 @@
 
     const-string v10, "queuedAt"
 
-    .line 136
+    .line 140
     invoke-virtual {v9, v10, v2, v3}, Lorg/json/JSONObject;->optLong(Ljava/lang/String;J)J
 
     move-result-wide v10
@@ -1396,35 +1410,35 @@
 
     if-nez v10, :cond_48
 
-    .line 137
+    .line 141
     nop
 
-    .line 138
+    .line 142
     const/4 v8, 0x1
 
     goto :goto_4b
 
-    .line 140
+    .line 144
     :cond_48
     invoke-virtual {v6, v9}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
 
-    .line 131
+    .line 135
     :goto_4b
     add-int/lit8 v7, v7, 0x1
 
     goto :goto_20
 
-    .line 142
+    .line 146
     :cond_4e
     invoke-static {p0, v6}, Lid/analisispasar/ai/LiveStaticPlan;->saveQueue(Landroid/content/Context;Lorg/json/JSONArray;)V
 
-    .line 143
+    .line 147
     monitor-exit p1
 
-    .line 144
+    .line 148
     return-void
 
-    .line 143
+    .line 147
     :catchall_53
     move-exception p0
 
@@ -1438,7 +1452,7 @@
 .method private static saveQueue(Landroid/content/Context;Lorg/json/JSONArray;)V
     .registers 3
 
-    .line 220
+    .line 224
     invoke-static {p0}, Lid/analisispasar/ai/MarketMonitorStore;->prefs(Landroid/content/Context;)Landroid/content/SharedPreferences;
 
     move-result-object p0
@@ -1467,6 +1481,6 @@
 
     invoke-interface {p0}, Landroid/content/SharedPreferences$Editor;->commit()Z
 
-    .line 221
+    .line 225
     return-void
 .end method

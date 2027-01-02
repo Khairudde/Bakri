@@ -43,6 +43,10 @@ public final class LiveStaticPlan {
 
     public static void drainQueue(Context context) {
         if (context == null) return;
+        try {
+            PendampingRencana.terima(context);
+        } catch (Exception unused) {
+        }
         synchronized (LOCK) {
             drainContext = context;
             if (draining) {

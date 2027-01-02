@@ -12,6 +12,7 @@ SRC="$ROOT/native-java/id/analisispasar/ai/LiveStaticPlan.java"
 MCP_SRC="$ROOT/native-java/id/analisispasar/ai/McpCoinAssist.java"
 MCP_SERVER_SRC="$ROOT/native-java/id/analisispasar/ai/McpLocalServer.java"
 GATE_SRC="$ROOT/native-java/id/analisispasar/ai/AiPlanGate.java"
+PENDAMPING_SRC="$ROOT/native-java/id/analisispasar/ai/PendampingRencana.java"
 OUT="$ROOT/build/live-static-plan-compile"
 SMALI_DIR="$ROOT/android/smali/id/analisispasar/ai"
 
@@ -36,10 +37,11 @@ echo "$SRC" >> "$OUT/sources.txt"
 echo "$MCP_SRC" >> "$OUT/sources.txt"
 echo "$MCP_SERVER_SRC" >> "$OUT/sources.txt"
 echo "$GATE_SRC" >> "$OUT/sources.txt"
+echo "$PENDAMPING_SRC" >> "$OUT/sources.txt"
 
 javac --release 8 -encoding UTF-8 -cp "$ANDROID_JAR" -d "$OUT/classes" @"$OUT/sources.txt"
 
-"$D8" --min-api 24 --output "$OUT/dex" "$OUT/classes/id/analisispasar/ai/LiveStaticPlan.class" "$OUT/classes/id/analisispasar/ai/McpCoinAssist.class" "$OUT/classes/id/analisispasar/ai/McpCoinAssist\$Session.class" "$OUT/classes/id/analisispasar/ai/McpLocalServer.class" "$OUT/classes/id/analisispasar/ai/McpLocalServer\$1.class" "$OUT/classes/id/analisispasar/ai/AiPlanGate.class"
+"$D8" --min-api 24 --output "$OUT/dex" "$OUT/classes/id/analisispasar/ai/LiveStaticPlan.class" "$OUT/classes/id/analisispasar/ai/McpCoinAssist.class" "$OUT/classes/id/analisispasar/ai/McpCoinAssist\$Session.class" "$OUT/classes/id/analisispasar/ai/McpLocalServer.class" "$OUT/classes/id/analisispasar/ai/McpLocalServer\$1.class" "$OUT/classes/id/analisispasar/ai/AiPlanGate.class" "$OUT/classes/id/analisispasar/ai/PendampingRencana.class"
 
 java -jar "$BAKSMALI_JAR" d "$OUT/dex/classes.dex" -o "$OUT/smali"
 
@@ -47,4 +49,5 @@ cp "$OUT/smali/id/analisispasar/ai/"LiveStaticPlan*.smali "$SMALI_DIR/"
 cp "$OUT/smali/id/analisispasar/ai/"McpCoinAssist*.smali "$SMALI_DIR/"
 cp "$OUT/smali/id/analisispasar/ai/"McpLocalServer*.smali "$SMALI_DIR/"
 cp "$OUT/smali/id/analisispasar/ai/"AiPlanGate*.smali "$SMALI_DIR/"
-echo "Smali LiveStaticPlan, McpCoinAssist, McpLocalServer, dan AiPlanGate disalin ke $SMALI_DIR"
+cp "$OUT/smali/id/analisispasar/ai/"PendampingRencana*.smali "$SMALI_DIR/"
+echo "Smali LiveStaticPlan, McpCoinAssist, McpLocalServer, AiPlanGate, dan PendampingRencana disalin ke $SMALI_DIR"

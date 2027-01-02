@@ -16268,8 +16268,8 @@ function hargaEntryRencana(e) {
         : angkaHarga(e.entryHigh);
   return i ?? angkaHarga(e.entryLow) ?? angkaHarga(e.entryHigh);
 }
-var APA_VERSI = `2.12.35`,
-  APA_KODE = 60,
+var APA_VERSI = `2.12.36`,
+  APA_KODE = 61,
   SUMBER_VERSI = [
     `https://raw.githubusercontent.com/Khairudde/Bakri/main/unduh/versi.json`,
     `https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/versi.json`,
@@ -16501,6 +16501,192 @@ async function kirimTitipanMcpJarakJauh(e, t) {
   if (!r.ok) throw Error(`HTTP ${r.status}`);
   return r.json();
 }
+
+var rencanaPendampingLokal = { versi: 1, sumber: `ai-pendamping-pasar`, rencana: [] };
+function angkaRencanaPendamping(e) {
+  let t = Number(e);
+  return Number.isFinite(t) ? t : 0;
+}
+function sahkanRencanaPendamping(e) {
+  if (!e || typeof e != `object`) return null;
+  let t = String(e.status || `waiting`).trim().toLowerCase();
+  if (t && t !== `layak` && t !== `waiting` && t !== `active`) return null;
+  let n = String(e.symbol || e.assetId || ``).trim(),
+    r = String(e.method || e.metode || ``).trim().toLowerCase();
+  if (!n || (r !== `scalping` && r !== `intraday` && r !== `swing`)) return null;
+  let i = angkaRencanaPendamping(e.entry),
+    a = angkaRencanaPendamping(e.stopLoss ?? e.sl),
+    o = angkaRencanaPendamping(e.takeProfit1 ?? e.tp1),
+    s = angkaRencanaPendamping(e.takeProfit2 ?? e.tp2),
+    c = angkaRencanaPendamping(e.takeProfit3 ?? e.tp3);
+  if (!(i > 0 && a > 0 && o > 0 && s > 0 && c > 0)) return null;
+  let l = String(e.side || ``).trim().toLowerCase(),
+    u = String(e.orderKind || ``).trim().toUpperCase();
+  if (!l) l = u.startsWith(`SELL`) ? `short` : u.startsWith(`BUY`) ? `long` : ``;
+  if (!l) l = a < i ? `long` : a > i ? `short` : ``;
+  if (l !== `long` && l !== `short`) return null;
+  if (l === `long` && !(a < i && o > i && s > o && c > s)) return null;
+  if (l === `short` && !(a > i && o < i && s < o && c < s)) return null;
+  let d = Math.abs(o - i) / Math.abs(i - a);
+  if (d + 1e-8 < 1.8) return null;
+  return {
+    symbol: n,
+    assetId: String(e.assetId || ``).trim(),
+    method: r,
+    side: l,
+    orderKind: e.orderKind || (l === `short` ? `SELL LIMIT` : `BUY LIMIT`),
+    entry: i,
+    stopLoss: a,
+    takeProfit1: o,
+    takeProfit2: s,
+    takeProfit3: c,
+    riskReward: d,
+    lockedAt: angkaRencanaPendamping(e.lockedAt) || Date.now(),
+    expiresAt: angkaRencanaPendamping(e.expiresAt) || 0,
+    alasan: String(e.alasan || `Rencana dari AI Pendamping.`).trim(),
+    grade: e.grade === `A` || e.grade === `B` ? e.grade : `B`,
+  };
+}
+function rapikanRencanaPendamping(e) {
+  let t = e && typeof e == `object` ? e : {},
+    n = Array.isArray(t.rencana)
+      ? t.rencana
+      : Array.isArray(t.rencanaStatis)
+        ? t.rencanaStatis
+        : t.symbol
+          ? [t]
+          : [],
+    r = [];
+  for (let e of n.slice(0, 40)) {
+    let t = sahkanRencanaPendamping(e);
+    if (t) r.push(t);
+  }
+  return { versi: 1, sumber: `ai-pendamping-pasar`, rencana: r };
+}
+function sinyalHidupUntukPendamping(e, t, n) {
+  let r = String(e || ``)
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, ``);
+  if (!r) return null;
+  for (let e of Object.values(sinyalMcpJarak || {})) {
+    if (!e || !ls(e)) continue;
+    let i = String(e.symbol || e.assetId || ``)
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, ``);
+    if (!i || !(i === r || i.includes(r) || r.includes(i))) continue;
+    if (e.method && t && e.method !== t) continue;
+    let a = e.bias === `SELL` || e.bias === `STRONG SELL` ? `short` : `long`;
+    if (a !== n) continue;
+    return e;
+  }
+  return null;
+}
+async function ambilJsonPendamping(e) {
+  try {
+    if (h.isNativePlatform()) {
+      let t = await ee.get({
+        url: e,
+        headers: { Accept: `application/json` },
+        connectTimeout: 12e3,
+        readTimeout: 12e3,
+      });
+      if (t.status < 200 || t.status >= 300) return null;
+      return typeof t.data == `string` ? JSON.parse(t.data) : t.data;
+    }
+    let t = await fetch(e, { cache: `no-store` });
+    if (!t.ok) return null;
+    return await t.json();
+  } catch {
+    return null;
+  }
+}
+async function terimaRencanaPendamping(e) {
+  let t = [];
+  try {
+    if (Array.isArray(rencanaPendampingLokal?.rencana))
+      t = t.concat(rencanaPendampingLokal.rencana);
+  } catch {}
+  let n = String(e?.mcpBawaanUrl ?? ``).trim();
+  if (e?.mcpBawaanAktif && /^http:\/\/127\.0\.0\.1:\d+\/mcp$/.test(n)) {
+    let e = await ambilJsonPendamping(n.replace(/\/mcp$/, `/titip-pendamping`));
+    if (e) t = t.concat(rapikanRencanaPendamping(e).rencana);
+  }
+  let r = String(e?.mcpJarakJauhId ?? ``).trim(),
+    i = String(e?.mcpJarakJauhBasis ?? ``).trim().replace(/\/+$/, ``);
+  if (e?.mcpJarakJauhAktif && idMcpJarakJauhSah(r) && /^https:\/\//.test(i)) {
+    let e = await ambilJsonPendamping(`${i}/titip-pendamping/${r}`);
+    if (e) t = t.concat(rapikanRencanaPendamping(e).rencana);
+  }
+  let a = !1,
+    o = Date.now(),
+    s = K();
+  for (let e of t) {
+    let t = sahkanRencanaPendamping(e);
+    if (!t) continue;
+    let n = cariAsetMcp(t.symbol) || (t.assetId ? cariAsetMcp(t.assetId) : null);
+    if (!n?.id) continue;
+    if (!sinyalHidupUntukPendamping(t.symbol, t.method, t.side) && !sinyalHidupUntukPendamping(n.id, t.method, t.side))
+      continue;
+    let r = Sc(n, konteksBrokerMcp.exchange, konteksBrokerMcp.marketType),
+      i = xc({
+        assetId: n.id,
+        exchange: r.exchange,
+        marketType: r.marketType,
+        method: t.method,
+      }),
+      c = s[i];
+    if (c && rencanaStatisAi(c)) continue;
+    let l = nc(t.method),
+      u = t.expiresAt > o ? t.expiresAt : (t.lockedAt || o) + l.lifetimeMs;
+    if (!(u > o)) continue;
+    let d = {
+      key: i,
+      assetId: n.id,
+      symbol: namaKoinRencana(n),
+      exchange: r.exchange,
+      marketType: r.marketType,
+      method: t.method,
+      timeframe: l.entryTimeframe,
+      trendTimeframe: l.trendTimeframe,
+      side: t.side,
+      orderKind: t.orderKind,
+      grade: t.grade,
+      entry: t.entry,
+      entryLow: t.entry,
+      entryHigh: t.entry,
+      triggerPrice: t.entry,
+      stopLoss: t.stopLoss,
+      takeProfit1: t.takeProfit1,
+      takeProfit2: t.takeProfit2,
+      takeProfit3: t.takeProfit3,
+      riskReward: t.riskReward,
+      decimals: n.decimals ?? 2,
+      priceOffset: 0,
+      lockedAt: t.lockedAt || o,
+      expiresAt: Math.min(u, (t.lockedAt || o) + l.lifetimeMs),
+      updatedAt: o,
+      status: `waiting`,
+      tp1Hit: !1,
+      source: `ai`,
+      sourceLabel: `Pendamping`,
+      summaryLocked: !0,
+      notes: [t.alasan, `R:R ke TP1 minimal 1,80. Level tidak dikarang.`],
+      rules: [
+        `Masuk hanya setelah harga menyentuh entry terkunci.`,
+        `R:R ke TP1 minimal 1,80.`,
+      ],
+    };
+    bl(d);
+    s = K();
+    a = !0;
+    if (await notifikasiMomentumAktif()) await kabariRencanaStatisTerkunci(yl(i) || d);
+  }
+  if (a) await ua(JSON.stringify(K()));
+  return a;
+}
+
 async function titipMcpJarakJauh(e) {
   if (!e?.mcpJarakJauhAktif) return !1;
   let t = String(e.mcpJarakJauhId ?? ``).trim(),
@@ -23544,6 +23730,16 @@ function alatMcpBawaan() {
         required: [`symbol`],
       },
     },
+    {
+      name: `titip_rencana_pendamping`,
+      description: `Titipkan rencana statis AI Pendamping. Tidak menimpa titipan pasar. R:R ke TP1 minimal 1,80. Server ini tidak mengirim notifikasi.`,
+      inputSchema: { type: `object`, properties: { rencana: { type: `array` } } },
+    },
+    {
+      name: `daftar_rencana_pendamping`,
+      description: `Baca rencana statis yang dititipkan AI Pendamping.`,
+      inputSchema: { type: `object`, properties: {} },
+    },
   ];
 }
 var konteksBrokerMcp = { exchange: `auto`, marketType: `spot`, koin: [] };
@@ -24090,6 +24286,11 @@ async function tanganiMcpBawaan(e, t) {
           livePrice: i.livePrice,
         }),
       );
+    else if (n === `titip_rencana_pendamping`) {
+      rencanaPendampingLokal = rapikanRencanaPendamping(i);
+      o = JSON.stringify(rencanaPendampingLokal);
+    } else if (n === `daftar_rencana_pendamping`)
+      o = JSON.stringify(rencanaPendampingLokal);
     return {
       jsonrpc: `2.0`,
       id: r,
@@ -38740,9 +38941,19 @@ function bx(e, t) {
                 if (!e) await titipMcpJarakJauh(t);
               } catch {}
             })();
+            terimaRencanaPendamping(_a)
+              .then((t) => {
+                if (t && !e) setPetaRencanaAi({ ...K() });
+              })
+              .catch(() => void 0);
             let t = window.setInterval(() => {
               titipMcpJarakJauh(_a).catch(() => void 0);
-            }, 45e3);
+              terimaRencanaPendamping(_a)
+                .then((t) => {
+                  if (t) setPetaRencanaAi({ ...K() });
+                })
+                .catch(() => void 0);
+            }, 2e4);
             return () => {
               e = !0;
               window.clearInterval(t);
@@ -40140,7 +40351,7 @@ function bx(e, t) {
                           children: [
                             H.jsx(`p`, {
                               className: `text-[11px] uppercase tracking-[0.22em] text-sky-300/80`,
-                              children: `Pasar langsung · v2.12.35`,
+                              children: `Pasar langsung · v2.12.36`,
                             }),
                             H.jsx(`h1`, {
                               className: `text-[26px] font-semibold leading-tight`,
@@ -41415,7 +41626,7 @@ function bx(e, t) {
                                       }),
                                       H.jsx(`p`, {
                                         className: `muted mt-1 text-sm`,
-                                        children: `Versi 2.12.35 memakai data pasar publik tanpa kunci API. MCP jarak jauh memakai server siaga baru. Tab bawah menjadi Pasar, Rencana, Analisa Chart, dan Pengaturan. Watchlist dibuka dari Pasar. Tab Rencana menampilkan rencana statis dengan filter Scalping, Intraday, Swing, Aktif, dan Belum aktif. Rencana batal tidak tampil di daftar itu dan tetap tercatat di Rekap Hasil. Rencana statis menaruh SL dan TP dari struktur candle scalping, intraday, atau swing, bukan dari persen tetap. R:R ke TP1 minimal 1,80. Harga rencana dibulatkan. AI yang terhubung lewat MCP wajib ikut membuat sinyal statis dan tidak boleh mengarang data. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision. Jika pemeriksaan AI gagal, kartu menampilkan alasan aslinya: kunci ditolak, kuota, timeout, atau jawaban tidak terbaca. Notifikasi rencana statis dikirim dari aplikasi ini begitu rencana dikunci.`,
+                                        children: `Versi 2.12.36 menerima rencana statis AI Pendamping di kartu koin dan tab Rencana. Versi 2.12.35 memakai data pasar publik tanpa kunci API. MCP jarak jauh memakai server siaga baru. Tab bawah menjadi Pasar, Rencana, Analisa Chart, dan Pengaturan. Watchlist dibuka dari Pasar. Tab Rencana menampilkan rencana statis dengan filter Scalping, Intraday, Swing, Aktif, dan Belum aktif. Rencana batal tidak tampil di daftar itu dan tetap tercatat di Rekap Hasil. Rencana statis menaruh SL dan TP dari struktur candle scalping, intraday, atau swing, bukan dari persen tetap. R:R ke TP1 minimal 1,80. Harga rencana dibulatkan. AI yang terhubung lewat MCP wajib ikut membuat sinyal statis dan tidak boleh mengarang data. Scan otomatis memeriksa scalping, intraday/H1, dan swing/D1 tanpa menekan timeframe. Sinyal live BUY atau SELL tetap mengirim notifikasi live. Jika MCP terhubung, MCP ikut scan koin broker yang dipilih, cek harga live, dan menolak jebakan. Jebakan tidak membuat rencana statis dan tidak mengirim notifikasi statis. Sinyal yang lolos mendapat rencana sendiri berisi entry, SL, TP1, TP2, TP3, dan R:R di tab Rencana dan di dalam koin. Nama koin selalu tampil. Notifikasi rencana memakai label statis. Menekan rencana statis membuka koin itu pada rencana statis. Berlaku untuk setiap koin yang memberi sinyal live. Di Pengaturan, ketuk sekali untuk menyalakan MCP server lokal dan menampilkan URL-nya. Ketuk lagi untuk mematikan. MCP jarak jauh menitipkan sinyal dan rencana ke server internet supaya chat bisa membaca. MCP lokal di HP tetap ada. Kunci disimpan hanya di perangkat ini. KoboiLLM, OpenAI, Custom (OpenAI-Compatible), atau Gemini juga dipakai untuk Analisa AI dan AI Vision. Jika pemeriksaan AI gagal, kartu menampilkan alasan aslinya: kunci ditolak, kuota, timeout, atau jawaban tidak terbaca. Notifikasi rencana statis dikirim dari aplikasi ini begitu rencana dikunci.`,
                                       }),
                                     ],
                                   }),

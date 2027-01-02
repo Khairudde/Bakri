@@ -53,7 +53,7 @@ try {
   }
   const listed = await rpc("tools/list", {}, 2);
   const names = (listed.result?.tools || []).map((tool) => tool.name);
-  for (const need of ["daftar_sinyal", "daftar_rencana", "baca_sinyal", "baca_rencana", "daftar_koin_broker", "harga_live", "nilai_sinyal", "daftar_analisa_siaga"]) {
+  for (const need of ["daftar_sinyal", "daftar_rencana", "baca_sinyal", "baca_rencana", "daftar_koin_broker", "harga_live", "nilai_sinyal", "daftar_analisa_siaga", "titip_rencana_pendamping", "daftar_rencana_pendamping"]) {
     if (!names.includes(need)) throw new Error(`alat ${need} hilang`);
   }
   const sinyal = await rpc("tools/call", { name: "baca_sinyal", arguments: { symbol: "BTC/USD" } }, 3);
@@ -76,6 +76,25 @@ try {
   }
   const luar = await rpc("tools/call", { name: "nilai_sinyal", arguments: { symbol: "DOGE/USD", bias: "BUY", livePrice: 1 } }, 7);
   if (!String(luar.result?.content?.[0]?.text || "").includes("jebakan")) throw new Error("koin di luar broker harus ditahan");
+  const titipPendamping = await fetch(`http://127.0.0.1:${port}/titip-pendamping/${id}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      rencanaStatis: [
+        { symbol: "BTC/USD", method: "intraday", side: "long", entry: 100, stopLoss: 95, takeProfit1: 110, takeProfit2: 115, takeProfit3: 120, status: "waiting" },
+        { symbol: "ETH/USD", method: "intraday", side: "long", entry: 20, stopLoss: 19, takeProfit1: 20.5, takeProfit2: 21, takeProfit3: 22, status: "waiting" },
+      ],
+    }),
+  });
+  if (!titipPendamping.ok) throw new Error("titip pendamping gagal");
+  const hasilPendamping = await titipPendamping.json();
+  if (hasilPendamping.diterima !== 1 || hasilPendamping.ditolak !== 1) throw new Error("saringan R:R pendamping gagal");
+  const bacaPendamping = await fetch(`http://127.0.0.1:${port}/titip-pendamping/${id}`);
+  const isiPendamping = await bacaPendamping.json();
+  if (!isiPendamping.rencana?.some((item) => item.symbol === "BTC/USD")) throw new Error("baca titip-pendamping gagal");
+  const titipPasar = await fetch(`http://127.0.0.1:${port}/mcp/${id}`);
+  const isiPasar = await titipPasar.json();
+  if (isiPasar.sinyal !== 1 || isiPasar.rencana !== 1) throw new Error("titipan pasar tertimpa");
   console.log("OK  MCP jarak jauh menitip dan membaca sinyal serta rencana");
 } finally {
   child.kill("SIGTERM");

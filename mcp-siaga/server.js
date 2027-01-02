@@ -112,6 +112,96 @@ async function tulisTitipan(id, payload) {
   );
 }
 
+function angkaSah(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function sahkanRencanaPendamping(item) {
+  if (!item || typeof item !== "object") return null;
+  const status = String(item.status || "waiting").trim().toLowerCase();
+  if (status && status !== "layak" && status !== "waiting" && status !== "active") return null;
+  const symbol = String(item.symbol || item.assetId || "").trim();
+  const method = String(item.method || item.metode || "").trim().toLowerCase();
+  if (!symbol || !["scalping", "intraday", "swing"].includes(method)) return null;
+  const entry = angkaSah(item.entry);
+  const stopLoss = angkaSah(item.stopLoss ?? item.sl);
+  const takeProfit1 = angkaSah(item.takeProfit1 ?? item.tp1);
+  const takeProfit2 = angkaSah(item.takeProfit2 ?? item.tp2);
+  const takeProfit3 = angkaSah(item.takeProfit3 ?? item.tp3);
+  if (!(entry > 0 && stopLoss > 0 && takeProfit1 > 0 && takeProfit2 > 0 && takeProfit3 > 0)) return null;
+  let side = String(item.side || "").trim().toLowerCase();
+  const order = String(item.orderKind || "").trim().toUpperCase();
+  if (!side) side = order.startsWith("SELL") ? "short" : order.startsWith("BUY") ? "long" : "";
+  if (!side) side = stopLoss < entry ? "long" : stopLoss > entry ? "short" : "";
+  if (side !== "long" && side !== "short") return null;
+  if (side === "long" && !(stopLoss < entry && takeProfit1 > entry && takeProfit2 > takeProfit1 && takeProfit3 > takeProfit2)) return null;
+  if (side === "short" && !(stopLoss > entry && takeProfit1 < entry && takeProfit2 < takeProfit1 && takeProfit3 < takeProfit2)) return null;
+  const riskReward = Math.abs(takeProfit1 - entry) / Math.abs(entry - stopLoss);
+  if (riskReward + 1e-8 < 1.8) return null;
+  return {
+    source: "ai",
+    sourceLabel: "Pendamping",
+    status: "waiting",
+    tp1Hit: false,
+    symbol,
+    assetId: String(item.assetId || "").trim() || null,
+    method,
+    side,
+    orderKind: String(item.orderKind || (side === "short" ? "SELL LIMIT" : "BUY LIMIT")).slice(0, 24),
+    entry,
+    stopLoss,
+    takeProfit1,
+    takeProfit2,
+    takeProfit3,
+    riskReward,
+    lockedAt: angkaSah(item.lockedAt) || Date.now(),
+    expiresAt: angkaSah(item.expiresAt) || null,
+    alasan: String(item.alasan || "Rencana dari AI Pendamping.").slice(0, 400),
+  };
+}
+
+function rapikanPendamping(raw) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const masuk = Array.isArray(src.rencana)
+    ? src.rencana
+    : Array.isArray(src.rencanaStatis)
+      ? src.rencanaStatis
+      : src.symbol
+        ? [src]
+        : [];
+  const rencana = [];
+  let ditolak = 0;
+  for (const item of masuk.slice(0, 40)) {
+    const plan = sahkanRencanaPendamping(item);
+    if (plan) rencana.push(plan);
+    else ditolak += 1;
+  }
+  return {
+    versi: 1,
+    sumber: "ai-pendamping-pasar",
+    diperbarui: typeof src.diperbarui === "string" ? src.diperbarui.slice(0, 40) : new Date().toISOString(),
+    rencana,
+    ditolak,
+  };
+}
+
+async function bacaPendamping(id) {
+  const rows = await sql("select payload, updated_at from pendamping where id = $1", [id]);
+  if (!rows.length) return null;
+  const payload = rows[0].payload;
+  return typeof payload === "string" ? JSON.parse(payload) : payload;
+}
+
+async function tulisPendamping(id, payload) {
+  await sql(
+    `insert into pendamping (id, payload, updated_at)
+     values ($1, $2::jsonb, now())
+     on conflict (id) do update set payload = excluded.payload, updated_at = now()`,
+    [id, JSON.stringify(payload)],
+  );
+}
+
 function teksJson(value) {
   return JSON.stringify(value, null, 2);
 }
@@ -193,6 +283,19 @@ function alatMcp() {
     {
       name: "daftar_analisa_siaga",
       description: "Baca hasil analisa siaga server. Analisa ini tetap jalan saat chat ditutup, hanya dari data candle yang ada.",
+      inputSchema: { type: "object", properties: {} },
+    },
+    {
+      name: "titip_rencana_pendamping",
+      description: "Titipkan rencana statis AI Pendamping. Tidak menimpa titipan pasar. Jangan mengarang sinyal. R:R ke TP1 minimal 1,80. Server ini tidak mengirim notifikasi.",
+      inputSchema: {
+        type: "object",
+        properties: { rencana: { type: "array" }, rencanaStatis: { type: "array" } },
+      },
+    },
+    {
+      name: "daftar_rencana_pendamping",
+      description: "Baca rencana statis yang dititipkan AI Pendamping. Terpisah dari titipan pasar.",
       inputSchema: { type: "object", properties: {} },
     },
   ];
@@ -287,6 +390,17 @@ function simbolDariArgs(args) {
 }
 
 async function jalankanAlat(id, name, args) {
+  if (name === "titip_rencana_pendamping") {
+    const payload = rapikanPendamping(args || {});
+    await tulisPendamping(id, payload);
+    return teksJson({ ok: true, diterima: payload.rencana.length, ditolak: payload.ditolak, rencana: payload.rencana });
+  }
+  if (name === "daftar_rencana_pendamping") {
+    const dataPendamping = await bacaPendamping(id);
+    return dataPendamping?.rencana?.length
+      ? teksJson({ diperbarui: dataPendamping.diperbarui, jumlah: dataPendamping.rencana.length, rencana: dataPendamping.rencana })
+      : "Belum ada rencana AI Pendamping yang dititipkan.";
+  }
   const data = await bacaTitipan(id);
   if (!data) return "Belum ada titipan dari aplikasi. Nyalakan MCP jarak jauh di Pengaturan, lalu biarkan aplikasi terbuka sebentar.";
   if (name === "daftar_sinyal") {
@@ -342,7 +456,7 @@ async function tanganiRpc(perangkat, rpc) {
     return rpcResult(id, {
       protocolVersion: "2024-11-05",
       capabilities: { tools: {} },
-      serverInfo: { name: "Analisis Pasar AI MCP jarak jauh", version: "2.12.33" },
+      serverInfo: { name: "Analisis Pasar AI MCP jarak jauh", version: "2.12.36" },
       instructions:
         "Server ini tetap menganalisa saat chat ditutup. Analisa hanya dari candle dan harga yang benar-benar ada. Jangan mengarang sinyal. Jika data kurang, jangan buat rencana. Rencana statis memakai struktur candle metode dan R:R ke TP1 minimal 1,80. Notifikasi pasar tetap dari aplikasi Android, bukan dari server ini.",
     });
@@ -394,6 +508,39 @@ async function tangani(req, res) {
     const img = await readFile(new URL("./og.jpg", import.meta.url));
     res.writeHead(200, { "Content-Type": "image/jpeg", "Content-Length": img.length, ...cors() });
     res.end(img);
+    return;
+  }
+
+  const titipPendampingId = perangkatDariPath(pathname, "/titip-pendamping/");
+  if (titipPendampingId) {
+    if (req.method === "GET") {
+      const data = await bacaPendamping(titipPendampingId);
+      send(res, 200, data || { versi: 1, sumber: "ai-pendamping-pasar", rencana: [] });
+      return;
+    }
+    if (req.method !== "POST") {
+      send(res, 405, { error: "method" });
+      return;
+    }
+    if (!izinkanTitip(titipPendampingId)) {
+      send(res, 429, { error: "terlalu_sering" });
+      return;
+    }
+    let raw;
+    try {
+      raw = JSON.parse((await readBody(req)) || "{}");
+    } catch {
+      send(res, 400, { error: "json" });
+      return;
+    }
+    const payload = rapikanPendamping(raw);
+    await tulisPendamping(titipPendampingId, payload);
+    send(res, 200, {
+      ok: true,
+      id: titipPendampingId,
+      diterima: payload.rencana.length,
+      ditolak: payload.ditolak,
+    });
     return;
   }
 
