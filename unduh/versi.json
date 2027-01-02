@@ -1,6 +1,6 @@
 {
-  "versionName": "2.12.32",
-  "versionCode": 57,
-  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/analisis-pasar-ai-v2.12.32.apk",
-  "catatan": "Tab bawah menjadi Pasar, Rencana, Analisa Chart, dan Pengaturan. Watchlist dibuka dari Pasar. Tab Rencana memfilter Scalping, Intraday, Swing, Aktif, Belum aktif, dan Batal, lalu Refresh. Tanda tangan sama dengan v2.12.26 sampai v2.12.31. Jika masih v2.12.25, copot dulu. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
+  "versionName": "2.12.33",
+  "versionCode": 58,
+  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/rencana-statis-mcp-1234/unduh/analisis-pasar-ai-v2.12.33.apk",
+  "catatan": "MCP jarak jauh memakai server siaga https://pasar-siaga.apps.grok.bot. Server itu menganalisa candle yang ada meskipun chat ditutup. Notifikasi tetap dari aplikasi. Tanda tangan sama dengan v2.12.26 sampai v2.12.32. Jika masih v2.12.25, copot dulu. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
 }
