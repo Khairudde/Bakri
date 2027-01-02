@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AI Pendamping Pasar</string>
+    <string name="kanal_latar">Status analisa latar</string>
+    <string name="notif_latar_judul">AI Pendamping Pasar</string>
+    <string name="notif_latar_teks">Analisa latar berjalan. Notifikasi pasar tetap dari Analisis Pasar AI.</string>
+</resources>

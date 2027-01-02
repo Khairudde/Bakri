@@ -1,0 +1,6 @@
+{
+  "versionName": "1.0.8",
+  "versionCode": 9,
+  "apkUrl": "https://raw.githubusercontent.com/Khairudde/Bakri/cursor/apk-pendamping-ai-0685/unduh/ai-pendamping-pasar-v1.0.8.apk",
+  "catatan": "Jalur luar: sinyal live langsung dianalisa. Candle dicek per koin. Jika identitas candle bukan koin itu, rencana tidak dibuat. Rencana lolos dikirim ke /titip-pendamping. R:R ke TP1 minimal 1,80. Tanda tangan sama. Ketuk Update, konfirmasi pasang, lalu buka ulang aplikasi."
+}
